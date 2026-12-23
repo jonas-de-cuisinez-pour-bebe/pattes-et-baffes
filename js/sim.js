@@ -79,6 +79,8 @@ class Fighter {
     const c = rosterById(cfg.char);
     this.sim = sim;
     this.idx = idx;
+    this.team = cfg.team ?? idx; // sans équipes, chacun est la sienne
+    this.slot = cfg.slot ?? idx; // d'où il part
     this.c = c;
     this.alt = Number(cfg.alt || 0);
     this.cpu = cfg.cpu || 0;
@@ -115,14 +117,14 @@ class Fighter {
     this.pct = 0;
     this.stats = { kos: 0, falls: 0, sds: 0, dealt: 0, taken: 0, maxPct: 0 };
     this.in = NOINPUT;
-    const [sx, sy] = sim.stage.spawn[idx];
+    const [sx, sy] = sim.stage.spawn[this.slot];
     const x = sim.opts.spawnX != null ? (idx === 0 ? -sim.opts.spawnX : sim.opts.spawnX) : sx;
     this.reset(x, sy, this.toCenter(sx), true);
   }
 
   // Au départ, on regarde vers les autres (les troisième et quatrième : vers le milieu)
   toCenter(x) {
-    return this.idx < 2 ? (this.idx === 0 ? 1 : -1) : x < 0 ? 1 : -1;
+    return this.slot < 2 ? (this.slot === 0 ? 1 : -1) : x < 0 ? 1 : -1;
   }
 
   reset(x, y, facing, grounded) {
@@ -1229,7 +1231,7 @@ class Fighter {
 
   // ---- Retour après une vie perdue ----
   respawn() {
-    const [x, y] = this.sim.stage.respawn[this.idx];
+    const [x, y] = this.sim.stage.respawn[this.slot];
     this.reset(x, y, this.toCenter(x), false);
     this.state = 'respawn';
     this.poisonT = this.burnT = 0;
@@ -1284,6 +1286,12 @@ export class Sim {
     // Plage : trois scènes, une plateforme qui emmène de l'une à l'autre
     this.plage = this.stage.plage ? new Plage(this, this.stage, this.opts.seed) : null;
     if (this.plage) this.stage = this.plage.stage;
+    if (players.some((p) => p.team !== undefined)) {
+      // En équipes, chacun part de son côté : les rouges à gauche, les bleus à droite
+      const places = players.map((_, i) => i).sort((a, b) => this.stage.spawn[a][0] - this.stage.spawn[b][0]);
+      const ordre = players.map((_, i) => i).sort((a, b) => players[a].team - players[b].team || a - b);
+      players = players.map((p, i) => ({ ...p, slot: places[ordre.indexOf(i)] }));
+    }
     this.fighters = players.map((p, i) => new Fighter(this, i, p));
   }
 
@@ -1370,7 +1378,7 @@ export class Sim {
         }
         if (a.mf < g.f0 || a.mf > g.f1) continue;
         for (const t of F) {
-          if (t === a || !t.hittable()) continue;
+          if (t === a || !t.hittable() || a.team === t.team) continue;
           const key = m.multi ? t.idx * 100 + gi : t.idx;
           if (a.hitList.includes(key)) continue;
           const hb = t.hurtbox();
@@ -1430,7 +1438,7 @@ export class Sim {
     const hy = (cy + py) / 2;
     if (m.weapon) this.ev('hit', t, { x: hx, y: hy, dmg, kb, by: a.idx, lag, charged: a.chargeF > 0 ? 1 : 0, item: m.weapon, homerun });
     else this.ev('hit', t, { x: hx, y: hy, dmg, kb, by: a.idx, lag, charged: a.chargeF > 0 ? 1 : 0 });
-    if (t.stocks === 1 && this.fighters.filter((f) => f.stocks > 0).length === 2 && this.predictKO(t, kb, ang)) {
+    if (this.dernier(t) && this.predictKO(t, kb, ang)) {
       this.ev('final', t, { by: a.idx });
     }
     // La baguette s'émiette au bout de 10 coups
@@ -1458,7 +1466,7 @@ export class Sim {
 
   // Coup porté par un objet (lancé, explosion, abeilles). p : { dmg, ang, bkb, kbg, by, kind, x, y, stun?, dizzy?, cream? }
   itemHit(t, p) {
-    if (!t.hittable() || t.hitlag > 0) return false;
+    if (!t.hittable() || t.hitlag > 0 || this.allies(t, p.by)) return false;
     const dmg = p.dmg;
     if (t.state === 'shield') {
       this.block(t, dmg, Math.cos((p.ang * Math.PI) / 180) < 0 ? -1 : 1, null, p.x, p.y);
@@ -1490,7 +1498,7 @@ export class Sim {
     if (p.cream) t.creamT = p.cream;
     this.credit(t, p.by, dmg);
     this.ev('hit', t, { x: p.x, y: p.y, dmg, kb, by: p.by, lag, charged: 0, item: p.kind });
-    if (t.stocks === 1 && this.fighters.filter((f) => f.stocks > 0).length === 2 && this.predictKO(t, kb, ang)) {
+    if (this.dernier(t) && this.predictKO(t, kb, ang)) {
       this.ev('final', t, { by: p.by });
     }
     return true;
@@ -1508,7 +1516,7 @@ export class Sim {
 
   // Peau de banane : on glisse et on tombe sur le dos (2 %, un peu plus long qu'une chute normale)
   slip(f, by) {
-    if (!f.hittable() || f.hitlag > 0 || f.state === 'shield') return false;
+    if (!f.hittable() || f.hitlag > 0 || f.state === 'shield' || this.allies(f, by)) return false;
     f.pct = Math.min(999, Math.round((f.pct + 2) * 10) / 10);
     f.move = null;
     f.chargeF = 0;
@@ -1528,6 +1536,20 @@ export class Sim {
   }
 
   // Le coup va-t-il sortir la cible (sans compter sa correction) ? Sert au ralenti du coup final.
+  // Même équipe, sans être soi-même : on ne se blesse pas entre alliés. by : numéro d'un combattant, ou −1
+  allies(f, by) {
+    return by >= 0 && by !== f.idx && this.fighters[by].team === f.team;
+  }
+
+  equipesDebout() {
+    return new Set(this.fighters.filter((f) => f.stocks > 0).map((f) => f.team)).size;
+  }
+
+  // Sa dernière vie est-elle la dernière de son équipe, face à une seule autre ?
+  dernier(t) {
+    return t.stocks === 1 && !this.fighters.some((f) => f !== t && f.team === t.team && f.stocks > 0) && this.equipesDebout() === 2;
+  }
+
   predictKO(t, kb, ang) {
     if (kb < 90) return false;
     const a = (ang * Math.PI) / 180;
@@ -1605,7 +1627,7 @@ export class Sim {
     f.vx = f.vy = f.kx = f.ky = 0;
     this.ev('ko', f, { x: ex, y: ey, side, pct: f.pct, last: f.stocks === 0 ? 1 : 0, by: credited ? f.lastHit : -1 });
     const left = this.fighters.filter((o) => o.stocks > 0);
-    if (left.length <= 1 && !this.over) {
+    if (this.equipesDebout() <= 1 && !this.over) {
       this.over = true;
       this.winner = left.length ? left[0].idx : -1;
       this.ev('end', null, { winner: this.winner });

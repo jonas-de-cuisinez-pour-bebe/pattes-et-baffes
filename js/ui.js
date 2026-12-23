@@ -1,7 +1,7 @@
 // Interface HTML par-dessus la 3D : écrans, sélection, barre des pourcentages, bandeaux, commandes tactiles.
 
 import { ROSTER, CUSTOM, allChars, palOf, nomDe, cleDe } from './roster.js';
-import { etiquette, tenue, humains } from './places.js';
+import { etiquette, tenue, humains, parEquipes, campsPrets, EQUIPES } from './places.js';
 import { MAX_PERSO } from './perso.js';
 import { STAGES } from './stages.js';
 import { MINI } from './miniatures.js';
@@ -248,9 +248,10 @@ function sideHTML(S, i) {
     .map(([k, v]) => `<div><span>${STAT_NAMES[k]}</span><i><em style="width:${v * 20}%"></em></i></div>`)
     .join('') : '';
   const photo = c ? `<span class="ph" style="--m:${palOf(c, alt).main}">${img(portrait(c, alt))}</span>` : '<span class="ph" style="--m:var(--key)"></span>';
+  const camp = parEquipes(S) ? `<button class="camp" data-a="camp" title="Changer d’équipe">Équipe ${EQUIPES[S.eq[i]]}</button>` : '';
   return `<div class="who">${photo}<span class="badge">${m ? `O<em>RDI </em>${i + 1}` : etiquette(S, i)}${m === 0 && S.locked[i] ? ' ✓' : ''}</span>
     <div><b>${c ? esc(nomDe(c, alt)) : 'Toi ?'}</b><small>${m ? c?.animal ?? '' : joue}</small></div></div>
-    <div class="stats">${stats}</div>${qui || donne ? `<div class="regl">${qui}${donne}</div>` : ''}${moins}`;
+    ${camp ? '' : `<div class="stats">${stats}</div>`}${qui || donne || camp ? `<div class="regl">${camp}${qui}${donne}</div>` : ''}${moins}`;
 }
 
 // S.A : places occupées, S.vis : leurs couleurs, S.tient : jetons d'ordi tenus par les mains
@@ -281,13 +282,18 @@ export function renderSelect(S) {
     side.classList.toggle('vide', vide);
     side.classList.toggle('tour', !vide && !S.locked[i]);
   }
-  const fini = S.A.every((i) => S.locked[i]);
+  const E = $('#equipebtn');
+  E.hidden = S.A.length < 3;
+  E.textContent = `Équipes : ${S.equipes ? 'Oui' : 'Non'}`;
+  const pose = S.A.every((i) => S.locked[i]);
+  const fini = pose && campsPrets(S);
   const tenu = S.tient.find((t) => t >= 0);
   const libres = humains(S).filter((i) => !S.locked[i]);
   const ordi = S.A.find((i) => S.mode[i] > 0);
   let msg;
   if (S.note) msg = S.note;
   else if (tenu !== undefined) msg = TOUCH ? `Touche le combattant de l’${etiquette(S, tenu).toLowerCase()}` : `Pose le jeton de l’${etiquette(S, tenu).toLowerCase()} sur un combattant`;
+  else if (pose && !fini) msg = 'Il faut quelqu’un dans chaque équipe';
   else if (fini) msg = TOUCH ? (ordi === undefined ? 'Prêts ?' : 'Prêts ? Ou touche le jeton d’un ordi pour le changer') : ordi === undefined ? 'Prêts ? Frappe !' : 'Prêts ? Frappe ! Ou prends le jeton d’un ordi pour le déplacer';
   else if (TOUCH && libres[0] === 0) msg = 'Touche ton combattant';
   else if (libres.length > 1) msg = 'Chacun pose son jeton sur un combattant';
@@ -320,6 +326,7 @@ function zoneDe(el) {
   const s = el?.closest?.('.side');
   if (b?.id === 'fight') return { type: 'go', el: b };
   if (b?.id === 'valisebtn') return { type: 'valise', el: b };
+  if (b?.id === 'equipebtn') return { type: 'equipes', el: b };
   if (b?.id === 'aidebtn') return { type: 'aide', el: b };
   if (s && b) return { type: b.dataset.a, p: +s.dataset.p, v: +b.dataset.v, el: b };
   if (s) return { type: 'fiche', p: +s.dataset.p, el: s };

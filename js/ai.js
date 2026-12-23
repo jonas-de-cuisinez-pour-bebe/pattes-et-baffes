@@ -103,7 +103,7 @@ const GUARD = new Set(['idle', 'run', 'crouch', 'shield']);
 function guardAfter(ai, me, sim, out) {
   if (!me.grounded || !GUARD.has(me.state) || me.stuckT > 0 || me.shield < 14) return;
   for (const f of sim.fighters) {
-    if (f === me || f.state !== 'attack' || !f.move || f.mf > f.move.last) continue;
+    if (f === me || f.team === me.team || f.state !== 'attack' || !f.move || f.mf > f.move.last) continue;
     const charging = f.chargeF > 0 && f.mf === f.move.charge?.at;
     if (f.mf + f.chargeF < ai.p.see || charging) continue; // pas encore vu, ou il charge encore
     const dx = sim.nx(f.x, me.x) - me.x;
@@ -135,12 +135,12 @@ function foe(ai, me, sim, alive) {
   const F = sim.fighters;
   if (F.length === 2) return F.find((f) => f !== me && (alive ? f.alive : f.stocks > 0));
   const cur = F[ai.foe];
-  const ok = (f) => f && f !== me && f.stocks > 0 && f.alive && f.state !== 'respawn';
+  const ok = (f) => f && f.team !== me.team && f.stocks > 0 && f.alive && f.state !== 'respawn';
   if (ok(cur) && sim.frame < ai.foeF) return cur;
   let best = null;
   let bs = Infinity;
   for (const f of F) {
-    if (f === me || f.stocks <= 0) continue;
+    if (f.team === me.team || f.stocks <= 0) continue;
     let s = Math.hypot(sim.nx(f.x, me.x) - me.x, (f.y - me.y) * 1.4);
     if (!ok(f)) s += 60;
     else if (f.intang > 0) s += 5;
@@ -1391,7 +1391,7 @@ function tryCatch(ai, me, sim, out) {
   const cy = me.y + me.h * 0.55;
   const rr = me.h * 0.5 + 0.45;
   for (const it of sim.items) {
-    if (it.state !== 'thrown' || it.owner === me.idx) continue;
+    if (it.state !== 'thrown' || it.owner === me.idx || sim.allies(me, it.owner)) continue;
     const nx = it.x + it.vx / 30;
     const ny = it.y + it.vy / 30;
     if ((nx - cx) ** 2 + (ny - cy) ** 2 > rr * rr) continue;

@@ -1240,7 +1240,7 @@ export class View {
     const list = [];
     if (w) list.push({ char: w.char, alt: w.alt, x: -0.5, faceY: 0.2, state: 'win' });
     const places = autres.length > 1 ? [[-2.0, -1.1, 0.7], [0.75, -1.5, -0.5], [-3.3, -2.0, 0.8]] : [[2.3, -0.7, -0.85]];
-    autres.forEach((l, i) => list.push({ char: l.char, alt: l.alt, x: places[i][0], z: places[i][1], faceY: places[i][2], state: 'clap' }));
+    autres.forEach((l, i) => list.push({ char: l.char, alt: l.alt, x: places[i][0], z: places[i][1], faceY: places[i][2], state: l.state || 'clap' }));
     this.resFoule = autres.length > 1;
     this.setActors(list);
     this.snap = true;

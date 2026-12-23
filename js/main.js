@@ -22,7 +22,7 @@ const touchDevice = typeof matchMedia === 'function' && matchMedia('(pointer: co
 const G = {
   screen: 'title',
   // Quatre places (voir places.js). stage : un niveau, ou 'hasard'
-  sel: { cur: [0, 7, 4, 2], mode: [0, 2, -1, -1], locked: [false, false, false, false], tient: [-1, -1, -1, -1], avant: [0, 0, 0, 0], note: '', stage: 'arene', items: true },
+  sel: { cur: [0, 7, 4, 2], mode: [0, 2, -1, -1], locked: [false, false, false, false], tient: [-1, -1, -1, -1], avant: [0, 0, 0, 0], note: '', stage: 'arene', items: true, equipes: false, eq: [0, 1, 0, 1] },
   noteT: 0,
   // Une main par humain : où elle est (en pixels), si elle a bougé depuis son dernier geste, si on la voit
   mains: [0, 1, 2, 3].map(() => ({ x: 0, y: 0, elan: 0, bouge: false, vue: true })),
@@ -74,7 +74,7 @@ function loadPrefs() {
   }
 }
 
-const prefs = () => ({ cur: G.sel.cur, mode: G.sel.mode, stage: G.sel.stage, items: G.sel.items, muted: audio.isMuted(), musique: audio.isMusic(), vibre: input.isVibrations(), manettes: input.choixManettes(), persos: CUSTOM.map((c) => c.traits) });
+const prefs = () => ({ cur: G.sel.cur, mode: G.sel.mode, stage: G.sel.stage, items: G.sel.items, equipes: G.sel.equipes, eq: G.sel.eq, muted: audio.isMuted(), musique: audio.isMusic(), vibre: input.isVibrations(), manettes: input.choixManettes(), persos: CUSTOM.map((c) => c.traits) });
 
 function savePrefs() {
   try {
@@ -95,6 +95,8 @@ function restore(d) {
   if (d.stage === ui.HASARD || STAGES.some((s) => s.id === d.stage)) G.sel.stage = d.stage;
   if (Array.isArray(d.manettes)) input.remetChoix([...new Set(d.manettes)].filter((j) => [0, 1, 2, 3].includes(j)));
   if (typeof d.items === 'boolean') G.sel.items = d.items;
+  if (typeof d.equipes === 'boolean') G.sel.equipes = d.equipes;
+  if (Array.isArray(d.eq) && d.eq.length === 4 && d.eq.every((v) => v === 0 || v === 1)) G.sel.eq = d.eq.slice();
   if (typeof d.muted === 'boolean') audio.setMuted(d.muted);
   if (typeof d.musique === 'boolean') audio.setMusic(d.musique);
   if (typeof d.vibre === 'boolean') input.setVibrations(d.vibre);
@@ -127,7 +129,9 @@ function goSelect() {
 }
 
 // À deux, l'ordi reste gris ; à trois ou quatre, chaque place a sa couleur
-const couleurPlace = (S, i) => (S.mode[i] > 0 && places.actives(S).length === 2 ? CPU_COLOR : PCOLORS[i]);
+// En équipes, des rouges contre des bleus, une nuance par allié
+const NUANCES = [['#ff4545', '#b81d2c', '#ff7a4d'], ['#2f7bff', '#0f9fc9', '#5a55e0']];
+const couleurPlace = (S, i) => (places.parEquipes(S) ? NUANCES[S.eq[i]][places.actives(S).filter((k) => k < i && S.eq[k] === S.eq[i]).length % 3] : S.mode[i] > 0 && places.actives(S).length === 2 ? CPU_COLOR : PCOLORS[i]);
 
 // Portrait d'une tenue : les teintes de secours ne sont photographiées que si quelqu'un les porte
 function portrait(c, alt) {
@@ -265,7 +269,7 @@ function startFight(niveau = G.sel.stage === ui.HASARD ? auHasard() : G.sel.stag
   const S = G.sel;
   G.niveau = niveau;
   G.qui = places.actives(S);
-  G.sim = new Sim(G.qui.map((i) => ({ char: allChars()[S.cur[i]].id, alt: places.tenue(S, i), cpu: S.mode[i] })), {
+  G.sim = new Sim(G.qui.map((i) => ({ char: allChars()[S.cur[i]].id, alt: places.tenue(S, i), cpu: S.mode[i], team: places.parEquipes(S) ? S.eq[i] : undefined })), {
     stocks: 3, seed: (Math.random() * 2 ** 31) | 0, stage: niveau, items: S.items,
   });
   G.ai = G.qui.map((i) => (S.mode[i] ? createAI(S.mode[i]) : null));
@@ -306,9 +310,11 @@ function goResults() {
   const F = sim.fighters;
   const W = w >= 0 ? F[w] : null;
   // Classement : le dernier debout, puis ceux qui ont tenu le plus longtemps
+  const eq = new Set(F.map((f) => f.team)).size < F.length;
+  const gagne = (f) => !!W && f.team === W.team;
   const rang = (f) => 1 + F.filter((o) => o !== f && (o === W || (f !== W && o.outF > f.outF))).length;
   const autres = F.filter((f) => f !== W).sort((a, b) => b.outF - a.outF);
-  view.setResults(W && { char: W.c.id, alt: W.alt }, W ? autres.map((f) => ({ char: f.c.id, alt: f.alt })) : []);
+  view.setResults(W && { char: W.c.id, alt: W.alt }, W ? autres.map((f) => ({ char: f.c.id, alt: f.alt, state: gagne(f) ? 'win' : 'clap' })) : []);
   const name = (f) => nomDe(f.c, f.alt);
   const stat = (key, fmt, lowWins = false) => {
     const vals = F.map((f) => f.stats[key]);
@@ -319,7 +325,7 @@ function goResults() {
   const pct = (v) => `${Math.round(v)} %`;
   const n = (v) => String(v);
   const rows = [
-    ...(F.length > 2 ? [{ label: 'Place', vals: F.map((f) => (rang(f) === 1 ? '1er' : `${rang(f)}e`)), best: w }] : []),
+    ...(eq ? [{ label: 'Équipe', vals: F.map((f) => (f.team ? 'Bleue' : 'Rouge')), best: -1 }] : F.length > 2 ? [{ label: 'Place', vals: F.map((f) => (rang(f) === 1 ? '1er' : `${rang(f)}e`)), best: w }] : []),
     { label: 'Éjections', ...stat('kos', n) },
     { label: 'Vies perdues', ...stat('falls', n, true) },
     { label: 'Dégâts infligés', ...stat('dealt', pct) },
@@ -328,8 +334,8 @@ function goResults() {
     { label: 'Chutes toutes seules', ...stat('sds', n, true) },
   ];
   ui.showResults({
-    title: W ? `Victoire de ${name(W)}\u00a0!` : 'Égalité !',
-    sub: W ? `${G.labels[w].label} gagne avec ${W.stocks} vie${W.stocks > 1 ? 's' : ''} restante${W.stocks > 1 ? 's' : ''}, en ${fmtTime(sim.frame / FPS)}.` : 'Les derniers sont tombés en même temps.',
+    title: W && eq ? `L’équipe ${places.EQUIPES[W.team]} gagne\u00a0!` : W ? `Victoire de ${name(W)}\u00a0!` : 'Égalité !',
+    sub: W && eq ? `${F.filter(gagne).map((f) => G.labels[f.idx].label).join(' et ')} l’emporte${F.filter(gagne).length > 1 ? 'nt' : ''} en ${fmtTime(sim.frame / FPS)}.` : W ? `${G.labels[w].label} gagne avec ${W.stocks} vie${W.stocks > 1 ? 's' : ''} restante${W.stocks > 1 ? 's' : ''}, en ${fmtTime(sim.frame / FPS)}.` : 'Les derniers sont tombés en même temps.',
     players: F.map((f, i) => ({ label: G.labels[i].label, color: G.labels[i].color, key: portrait(f.c, f.alt), main: palOf(f.c, f.alt).main })),
     rows,
   });
@@ -392,12 +398,13 @@ function changePlace(p, v) {
   G.sel.note = '';
   G.attend = -1;
   if (avant < 0) S.cur[p] = places.libre({ ...S, mode: S.mode.map((m, i) => (i === p ? -1 : m)) }, ROSTER.length);
+  if (avant < 0 && S.equipes) S.eq[p] = +(places.actives(S).filter((i) => i !== p && S.eq[i]).length < places.actives(S).length / 2); // la moins nombreuse
   apresGeste('move');
   if (v === 0) placeMain(p);
 }
 
 function versNiveaux() {
-  if (!places.prets(G.sel)) return;
+  if (!places.prets(G.sel) || !places.campsPrets(G.sel)) return;
   audio.sfx('ok');
   goNiveaux();
 }
@@ -414,6 +421,13 @@ function agit(p, z, pointeur = false) {
     case 'plus': return changePlace(z.p, 2);
     case 'moins': return changePlace(z.p, -1);
     case 'go': return versNiveaux();
+    case 'equipes':
+      S.equipes = !S.equipes;
+      if (S.equipes) places.formeEquipes(S);
+      return apresGeste('move');
+    case 'camp':
+      S.eq[z.p] = 1 - S.eq[z.p];
+      return apresGeste('move');
     case 'valise': return goValise();
     case 'aide': return goAide();
     case 'manette':

@@ -87,3 +87,16 @@ export function debut(S, n) {
     S.locked[i] = S.mode[i] > 0;
   }
 }
+
+// ---- Les équipes. S.equipes : on joue en équipes ; S.eq[i] : 0 rouge, 1 bleue. Il faut être au moins trois.
+export const EQUIPES = ['rouge', 'bleue'];
+export const parEquipes = (S) => !!S.equipes && actives(S).length > 2;
+export const campsPrets = (S) => !parEquipes(S) || new Set(actives(S).map((i) => S.eq[i])).size === 2;
+
+// Les humains ensemble contre les ordis ; sans ce mélange, une place sur deux
+export function formeEquipes(S) {
+  const A = actives(S);
+  const H = humains(S);
+  const mixte = H.length > 1 && H.length < A.length;
+  A.forEach((i, k) => (S.eq[i] = mixte ? +(S.mode[i] > 0) : k % 2));
+}

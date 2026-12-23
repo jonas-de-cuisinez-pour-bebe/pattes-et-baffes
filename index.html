@@ -56,7 +56,7 @@ text-shadow:0 4px 0 var(--out),4px 0 0 var(--out),-4px 0 0 var(--out),0 -4px 0 v
 /* Sélection */
 #select{--c0:var(--p1);--c1:var(--p2);padding:14px 16px 16px;gap:10px}
 .sel-head{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;max-width:1180px;width:100%;margin:0 auto;padding-right:max(0px,calc(172px - (100vw - 1180px)/2))}
-@media (max-width:560px){.sel-head{padding-right:0}.sel-head .big-title{flex:1 1 100%}.sel-btns .btn{font-size:14px;padding:6px 10px;min-height:34px}}
+@media (max-width:560px){.sel-head{padding-right:0}.sel-head .big-title{flex:1 1 100%}.sel-btns{margin-top:12px;gap:7px}.sel-btns .btn{font-size:14px;padding:6px 10px;min-height:34px}.camp{min-height:30px;font-size:15px}}
 #grid{display:grid;grid-template-columns:repeat(var(--c,6),minmax(0,1fr));gap:12px;max-width:clamp(calc(var(--c,6)*72px),calc(((37.8vh + 20px)/var(--r,2) - var(--k,58px))*var(--c,6)/.86),min(1180px,calc(var(--c,6)*180px)));width:100%;margin:4px auto 0}
 @media (max-height:560px){#grid .card b{font-size:14px}#grid .card .edit{width:20px;height:20px;right:3px;top:3px;font-size:11px}}
 #grid.foule{--k:46px;gap:10px}#grid.foule .card{padding:5px 4px 6px}#grid.foule .card small{display:none}#grid.foule .card b{font-size:16px;margin-top:3px}#grid.foule .edit{width:24px;height:24px;right:5px;top:5px;font-size:13px}
@@ -96,6 +96,7 @@ body.mains,body.mains *{cursor:none!important}
 .manette{flex:1 1 auto;min-height:36px;padding:4px 11px;border:0;border-radius:12px;background:var(--key);color:var(--ink);font:17px/1 var(--disp)}
 .manette:hover,.manette.dessus{background:var(--acc);color:#2b1d03}.manette.dessus{outline:3px solid var(--acc)}
 .seg span{padding:0 3px 0 7px;color:var(--sub);font:15px/1 var(--disp)}
+.camp{flex:1 1 100%;min-height:36px;padding:4px 11px;border:0;border-radius:12px;background:var(--c);color:#fff;font:17px/1 var(--disp);box-shadow:0 2px 0 rgba(0,0,0,.25)}.camp:hover,.camp.dessus{outline:3px solid var(--acc)}
 .moins{position:absolute;right:6px;top:4px;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--sub);font:24px/1 var(--text);padding:0}
 .moins:hover,.moins.dessus{background:var(--acc);color:#2b1d03}.side .who{padding-right:20px}.who small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who>div{min-width:0}
 .ajout{width:100%;min-height:58px;border-radius:18px;color:var(--ink);background:color-mix(in srgb,var(--panel) 72%,transparent);border:3px dashed var(--sub);font:18px/1.05 var(--disp)}
@@ -306,7 +307,7 @@ body.touchui .stk i{width:9px;height:9px;border-width:1.5px}
 <section id="select" class="screen" hidden>
   <header class="sel-head">
     <h2 class="big-title">Choisis ton combattant</h2>
-    <div class="sel-btns"><button id="aidebtn" class="btn sm ghost">Commandes</button><button id="valisebtn" class="btn sm ghost">Mes persos</button></div>
+    <div class="sel-btns"><button id="equipebtn" class="btn sm ghost" hidden></button><button id="aidebtn" class="btn sm ghost">Commandes</button><button id="valisebtn" class="btn sm ghost">Mes persos</button></div>
   </header>
   <div id="grid"></div>
   <div class="sel-foot">

@@ -473,3 +473,9 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Le bouclier s'use (4 secondes tenu) et casse : sinon on resterait derrière. La roulade ne se répète pas tout de suite, et s'arrête au bord du vide.
 - À la manette, les gâchettes LT et RT passent au bouclier ; elles doublaient Lancer et Frapper. Un réglage perso déjà fait garde ses boutons.
 - L'ordi s'en sert selon son niveau (rarement au niveau 1). La durée des combats ne change pas.
+
+## 23/12/2026 : équipes
+
+- Rouges contre bleus, à trois ou quatre (deux contre deux, ou un contre trois). Pas de coups entre alliés : plus simple avec des enfants.
+- Une nuance de rouge ou de bleu par allié : on voit l'équipe et on se retrouve. Les rouges partent à gauche.
+- Dans les règles, chacun a une équipe (`team`) ; sans le mode, c'est son numéro, et rien ne change.

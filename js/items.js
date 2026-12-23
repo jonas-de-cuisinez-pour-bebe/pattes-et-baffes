@@ -304,7 +304,7 @@ function contact(sim, it, c) {
 function hitFighters(sim, it) {
   const self = ITEMS[it.kind].self;
   for (const f of sim.fighters) {
-    if (!open(f) || it.hitList.includes(f.idx)) continue;
+    if (!open(f) || it.hitList.includes(f.idx) || sim.allies(f, it.owner)) continue;
     if (f.idx === it.owner && (!self || it.grace > 0)) continue;
     if (!circleBox(sim.nx(it.x, f.x), it.y, it.r, f.hurtbox())) continue;
     onHit(sim, it, f);
@@ -445,7 +445,7 @@ function swarmTarget(sim, it) {
   let best = -1;
   let bd = Infinity;
   for (const f of sim.fighters) {
-    if (!f.alive || f.state === 'respawn' || f.idx === it.owner) continue;
+    if (!f.alive || f.state === 'respawn' || f.idx === it.owner || sim.allies(f, it.owner)) continue;
     const d = Math.hypot(sim.nx(f.x, it.x) - it.x, f.y + f.h * 0.5 - it.y);
     if (d < bd) {
       bd = d;
