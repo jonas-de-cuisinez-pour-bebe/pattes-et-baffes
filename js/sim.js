@@ -10,6 +10,7 @@ import { Noel } from './cadeaux.js';
 import { Mars } from './mars.js';
 import { Jungle } from './jungle.js';
 import { Plage } from './plage.js';
+import { Boss } from './boss.js';
 import { satBox, circleBox, clamp } from './geom.js';
 import { ITEMS, isThrowable, updateItems, releaseItem, nearItem, catchable, reflect, crumble } from './items.js';
 
@@ -347,6 +348,7 @@ class Fighter {
       this.t = 0;
     }
     if (this.state === 'attack') return this.stepMove(I);
+    if (this.state === 'cast' || this.state === 'roar') return; // un boss prépare son coup, ou rugit (boss.js)
     if (this.state === 'dodge' && this.stDodge()) return;
     if (this.state === 'shield' && this.stShield(I, dir)) return;
     if (this.state === 'land') {
@@ -655,7 +657,7 @@ class Fighter {
       }
       if (nx < g.L || nx > g.R) {
         // Pas de chute pendant une attaque, un atterrissage ou au sol
-        if (st === 'attack' || st === 'land' || st === 'jumpsquat' || st === 'knock' || st === 'pickup' || st === 'throw' || st === 'dizzy' || st === 'shield' || st === 'dodge') {
+        if (st === 'attack' || st === 'land' || st === 'jumpsquat' || st === 'knock' || st === 'pickup' || st === 'throw' || st === 'dizzy' || st === 'shield' || st === 'dodge' || st === 'cast' || st === 'roar') {
           nx = clamp(nx, g.L, g.R);
           this.vx = 0;
           this.kx = 0;
@@ -1294,6 +1296,8 @@ export class Sim {
       players = players.map((p, i) => ({ ...p, slot: places[ordre.indexOf(i)] }));
     }
     this.fighters = players.map((p, i) => new Fighter(this, i, p));
+    // Aventure : les pouvoirs des boss
+    this.boss = this.fighters.some((f) => f.c.pouvoir) ? new Boss(this, this.opts.seed) : null;
   }
 
   // Indice de la surface dont le dessus est à la hauteur y sous x (−1 si aucune)
@@ -1346,6 +1350,7 @@ export class Sim {
     if (this.mars) this.mars.step();
     if (this.jungle) this.jungle.step();
     if (this.plage) this.plage.step();
+    if (this.boss) this.boss.step();
     if (this.stage.lava) for (const f of F) if (f.alive && f.state !== 'respawn') f.touchLava();
     if (this.stage.thorns) for (const f of F) if (f.alive && f.state !== 'respawn') f.touchThorns();
     this.resolveHits();
@@ -1415,6 +1420,7 @@ export class Sim {
       t.dizzy = m.dizzy;
       t.dizzyCd = DIZZY_CD;
     }
+    if (t.state === 'cast') this.boss.casse(t, t.t);
     const lag = Math.min(16, Math.floor(4 + dmg * 0.45));
     a.hitlag = lag;
     t.hitlag = lag;
@@ -1478,6 +1484,7 @@ export class Sim {
     if (t.state === 'crouch') kb *= 0.85;
     const ang = p.ang;
     t.pend = { kb, ang, stun: p.stun || 0 };
+    const cast = t.state === 'cast' ? t.t : -1;
     const lag = Math.min(12, Math.floor(3 + dmg * 0.4));
     t.hitlag = lag;
     if (t.state === 'ledge' || t.state === 'climb') {
@@ -1496,6 +1503,7 @@ export class Sim {
       t.dizzy = p.dizzy;
       t.dizzyCd = DIZZY_CD;
     }
+    if (cast >= 0) this.boss.casse(t, cast);
     if (p.cream) t.creamT = p.cream;
     this.credit(t, p.by, dmg);
     this.ev('hit', t, { x: p.x, y: p.y, dmg, kb, by: p.by, lag, charged: 0, item: p.kind });

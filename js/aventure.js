@@ -14,37 +14,38 @@ function boss(id, name, animal, taille, traits, plus) {
 }
 
 BOSS.length = 0;
+// Du plus gentil au plus terrible. parure et arme : le costume (parures.js) ; pouvoir : ses sorts (boss.js) ; mechant : sourcils froncés
 BOSS.push(
   boss('sorcier', 'Braisemort', 'Sorcier de lave', 1.4, {
-    visage: 'long', coiffure: 'long', barbe: 'longue', sourcils: 'epais', yeux: 'amande', nez: 'pointu', bouche: 'neutre', chapeau: 'sorcier', haut: 'sweat', carrure: 'mince',
+    visage: 'long', coiffure: 'long', barbe: 'longue', sourcils: 'epais', yeux: 'amande', nez: 'pointu', bouche: 'neutre', chapeau: 'sorcier', haut: 'sweat', carrure: 'mince', epee: 'oui',
     peau: '#d0946a', cheveux: '#e8e4dc', barbe_c: '#e8e4dc', chapeau_c: '#5a1f8a', haut_c: '#7a2a1e', iris: '#d9541e', taille_nez: 0.9,
-  }, { weight: 118, power: 1.05 }),
-  boss('noel', 'Père Noël', 'Il a trop mangé', 1.45, {
-    visage: 'rond', coiffure: 'court', barbe: 'longue', sourcils: 'epais', yeux: 'ronds', nez: 'rond', bouche: 'dents', lunettes: 'rondes', chapeau: 'noel', haut: 'sweat', carrure: 'costaude', combat: 'costaud',
-    peau: '#f3c6a5', cheveux: '#f3f0ea', barbe_c: '#f3f0ea', chapeau_c: '#c8362e', haut_c: '#c8362e', lunettes_c: '#b98a4a', joues: 1,
-  }, {}),
-  boss('martien', 'Zorglax', 'Martien', 1.5, {
-    visage: 'coeur', coiffure: 'chauve', yeux: 'ronds', nez: 'petit', bouche: 'dents', haut: 'raye', carrure: 'costaude', combat: 'equilibre',
-    peau: '#6fc23a', haut_c: '#7b4fb0', iris: '#d01f3c', levres_c: '#2f7a2a', taille_yeux: 1, oreilles: 1, front: 1, menton: 0.1,
-  }, { power: 1.14 }),
-  boss('pirate', 'Barbe-Salée', 'Terreur des mers', 1.6, {
-    visage: 'carre', coiffure: 'long', barbe: 'longue', sourcils: 'epais', yeux: 'tombants', nez: 'large', bouche: 'dents', chapeau: 'pirate', oeil: 'gauche', crochet: 'gauche', epee: 'oui', haut: 'raye', carrure: 'costaude', combat: 'costaud',
-    peau: '#d0946a', cheveux: '#17120f', barbe_c: '#17120f', chapeau_c: '#24252b', haut_c: '#273a6b',
-  }, { weight: 145, power: 1.16, speed: 1.18 }),
+  }, { weight: 118, power: 1.0, parure: 'sorcier', arme: 'baton', pouvoir: 'sorcier' }),
+  boss('noel', 'Père Noël', 'Version musclée', 1.5, {
+    visage: 'carre', coiffure: 'court', barbe: 'longue', sourcils: 'epais', yeux: 'amande', nez: 'rond', bouche: 'dents', lunettes: 'soleil', chapeau: 'noel', haut: 'tshirt', carrure: 'costaude', combat: 'costaud', epee: 'oui',
+    peau: '#e6b08c', cheveux: '#f3f0ea', barbe_c: '#f3f0ea', chapeau_c: '#b3181f', haut_c: '#b3181f', lunettes_c: '#17161c', menton: 0.9,
+  }, { parure: 'noel', arme: 'sucre', pouvoir: 'noel', mechant: 0.6, pantalon: '#5e1116' }),
+  boss('martien', 'Zorglax', 'Empereur de Mars', 1.6, {
+    visage: 'coeur', coiffure: 'chauve', sourcils: 'epais', yeux: 'amande', nez: 'petit', bouche: 'dents', haut: 'sweat', carrure: 'costaude', combat: 'equilibre',
+    peau: '#3f8226', barbe_c: '#1f4a16', haut_c: '#3a2466', iris: '#ff2f3c', levres_c: '#1f4a16', taille_yeux: 0.9, oreilles: 1, front: 1, menton: 0.4,
+  }, { power: 1.14, parure: 'martien', pouvoir: 'martien', mechant: 0.9, pantalon: '#1d1530' }),
+  boss('pirate', 'Barbe-Salée', 'Capitaine fantôme', 1.72, {
+    visage: 'carre', coiffure: 'long', barbe: 'aucune', sourcils: 'epais', yeux: 'amande', nez: 'large', bouche: 'dents', chapeau: 'pirate', oeil: 'gauche', crochet: 'gauche', epee: 'oui', haut: 'sweat', carrure: 'costaude', combat: 'costaud',
+    peau: '#6fb5a4', cheveux: '#1c4644', barbe_c: '#17383a', levres_c: '#1c5a58', chapeau_c: '#1a1c26', haut_c: '#1d2a40', menton: 0.8,
+  }, { weight: 145, power: 1.16, speed: 1.18, parure: 'pirate', arme: 'lame', pouvoir: 'pirate', mechant: 1, pantalon: '#2a2530' }),
 );
 
 // contre : [combattant, niveau de l'ordi, vies, tenue]
 export const ETAPES = [
   { stage: 'arene', contre: [['lapin', 1, 2]], texte: 'Pour s’échauffer : Pompon t’attend dans l’arène.' },
   { stage: 'foret', contre: [['grenouille', 1, 2], ['renard', 1, 1, 1]], texte: 'Rainette et Filou neige gardent la forêt.' },
-  { stage: 'volcan', contre: [['boss-sorcier', 1, 2]], texte: 'Braisemort, le sorcier de lave, est un géant. Garde ton bouclier prêt !' },
+  { stage: 'volcan', contre: [['boss-sorcier', 1, 2]], texte: 'Braisemort lance des boules de feu. Tape dedans pour les lui renvoyer !' },
   { stage: 'jungle', contre: [['lion', 2, 2], ['chat', 1, 1]], texte: 'Léon règne sur la jungle, et Minuit l’aide.' },
   { stage: 'tour', contre: [['cochon', 1, 1], ['cochon', 1, 1, 1], ['cochon', 1, 1, 2]], texte: 'Les trois petits cochons défendent leur tour.' },
-  { stage: 'noel', contre: [['boss-noel', 2, 2]], texte: 'Tu as été sage ? Le Père Noël vient vérifier.' },
+  { stage: 'noel', contre: [['boss-noel', 2, 2]], texte: 'Tu n’as pas été sage. Le Père Noël a piégé tes cadeaux : renvoie-les-lui !' },
   { stage: 'planete', contre: [['elephant', 2, 2], ['lapin', 2, 1, 1]], texte: 'Barrus et Pompon brun font trembler la planète.' },
-  { stage: 'mars', contre: [['boss-martien', 2, 3]], texte: 'Zorglax ne veut pas de visiteurs sur Mars.' },
+  { stage: 'mars', contre: [['boss-martien', 2, 3]], texte: 'Zorglax appelle sa soucoupe. Attire le rayon sur lui !' },
   { stage: 'prince', contre: [['ours', 2, 1], ['renard', 2, 1], ['chat', 2, 1, 1]], texte: 'Ils sont trois à faire le tour de la petite planète.' },
-  { stage: 'plage', contre: [['boss-pirate', 3, 3]], texte: 'Le capitaine Barbe-Salée garde le trésor. Dernier combat !' },
+  { stage: 'plage', contre: [['boss-pirate', 3, 3]], texte: 'Barbe-Salée, le capitaine fantôme. Frappe-le quand il brille !' },
 ];
 
 export const estBoss = (e) => e.contre.some(([c]) => c.startsWith('boss-'));

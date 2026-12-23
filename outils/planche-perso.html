@@ -4,22 +4,24 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { buildModel, animate } from '../js/models.js';
 import { CHOIX, fiche } from '../js/perso.js';
+import { BOSS } from '../js/roster.js';
+import '../js/aventure.js'; // ?boss=1 : les quatre boss côte à côte
 const q = new URLSearchParams(location.search), an = (q.get('anim') || 'idle').split(',');
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
 r.setPixelRatio(2); r.setSize(innerWidth, innerHeight, false); r.setClearColor('#bcd3e6'); r.toneMapping = THREE.NeutralToneMapping;
 const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, innerWidth / innerHeight, 0.1, 100);
 s.add(new THREE.HemisphereLight('#d9eeff', '#ecc59c', 1.8)); const k = new THREE.DirectionalLight('#fff3df', 2.6); k.position.set(-5, 8, 9); s.add(k);
 const VAR = [{ peau: '#f3c6a5', cheveux: '#5a3a24' }, { peau: '#8a5635', cheveux: '#17120f', haut_c: '#f0c030' }, { peau: '#e6b08c', cheveux: '#17120f', haut_c: '#4aa35a' }, { peau: '#fbdcc8', cheveux: '#a8431f', haut_c: '#7b4fb0', taches: true }];
-const ST = new Set(['idle', 'run', 'crouch', 'air', 'hitstun', 'knock', 'ledge', 'win', 'wave', 'clap', 'dizzy', 'throw', 'pickup', 'climb']);
+const ST = new Set(['idle', 'run', 'crouch', 'air', 'hitstun', 'knock', 'ledge', 'win', 'wave', 'clap', 'dizzy', 'throw', 'pickup', 'climb', 'cast', 'roar']);
 const p = q.get('p') || 'coiffure';
-const L = q.get('json') ? JSON.parse(q.get('json')) : Object.keys(CHOIX[p] || CHOIX.coiffure).map((v, i) => ({ ...VAR[i % 4], barbe_c: VAR[i % 4].cheveux, [p]: v, ...(q.get('plus') ? JSON.parse(q.get('plus')) : {}) }));
+const L = q.get('boss') ? [...BOSS] : q.get('json') ? JSON.parse(q.get('json')) : Object.keys(CHOIX[p] || CHOIX.coiffure).map((v, i) => ({ ...VAR[i % 4], barbe_c: VAR[i % 4].cheveux, [p]: v, ...(q.get('plus') ? JSON.parse(q.get('plus')) : {}) }));
 const col = Math.min(+(q.get('col') || 6), L.length), lig = Math.ceil(L.length / col), tete = q.get('tete');
-const dx = tete ? 0.95 : 1.35, dy = tete ? 1.0 : 1.95;
+const dx = q.get('boss') ? 2.9 : tete ? 0.95 : 1.35, dy = q.get('boss') ? 3.9 : tete ? 1.0 : 1.95;
 window.modeles = L.map((t, i) => {
-  const d = fiche(t, i), R = buildModel(d, q.get('alt') ? d.alt : d.pal), a = an[i % an.length];
+  const d = q.get('boss') ? t : fiche(t, i), R = buildModel(d, q.get('alt') ? d.alt : d.pal), a = an[i % an.length];
   R.blink = 1; R.root.position.set((i % col - (col - 1) / 2) * dx, (lig - 1 - Math.floor(i / col)) * dy, 0); R.face.rotation.y = +(q.get('a') || 0.35);
   if (tete) for (const n of [R.armL, R.armR, R.legL, R.legR]) n.visible = false;
-  const f = ST.has(a) ? { state: a, t: 0, vy: 0, vx: 0, djT: 99, grounded: true } : { state: 'attack', t: 9, mf: 9, vy: 0, djT: 99, grounded: true, move: { anim: a, first: 8, last: 11, total: 30 } };
+  const f = ST.has(a) ? { state: a, t: +(q.get('t') || 0), sort: q.get('sort') || 'canons', vy: 0, vx: 0, djT: 99, grounded: true } : { state: 'attack', t: 9, mf: 9, vy: 0, djT: 99, grounded: true, move: { anim: a, first: 8, last: 11, total: 30 } };
   s.add(R.root); for (let j = 0; j < 25; j++) animate(R, f, 0.9);
   return R;
 });

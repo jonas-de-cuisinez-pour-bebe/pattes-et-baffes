@@ -15,7 +15,7 @@ const CYL = new THREE.CylinderGeometry(1, 1, 1, 14);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 
 // Pièce tournée autour de la tête : profil [rayon, hauteur], de bas en haut par l'extérieur
-function tour(prof, ax, az, deforme) {
+export function tour(prof, ax, az, deforme) {
   const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 44, PI, PI * 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -28,7 +28,7 @@ function tour(prof, ax, az, deforme) {
 }
 
 // Tube dont l'épaisseur change le long du chemin
-function effile(pts, r, seg = 22, rad = 12) {
+export function effile(pts, r, seg = 22, rad = 12) {
   const c = new THREE.CatmullRomCurve3(pts.map(V));
   const g = new THREE.TubeGeometry(c, seg, 1, rad, false);
   const p = g.attributes.position;

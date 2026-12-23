@@ -498,3 +498,11 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Demande de Jonas : le Père Noël quitte le décor (il reste le boss de l'étape 6), deux tout petits lutins cassent les pieds.
 - Ils font trébucher, chipent et lancent des boules de neige, mais n'éjectent jamais. Environ 6 croche-pieds par minute à deux pour qui ne se défend pas. Ils laissent les boss tranquilles.
 - Les cadeaux bleus s'ouvrent maintenant en frappant un lutin.
+
+## 23/12/2026 : des boss de plus en plus terribles
+
+- Demande de Jonas : le premier reste un gentil papy magicien, puis chacun est plus terrible que le précédent. Taille, costume et pouvoirs montent d'une étape de boss à l'autre.
+- Un pouvoir se voit toujours venir (0,7 s au moins, le boss brille) et a une parade. Frapper à ce moment-là casse le coup : c'est l'astuce à découvrir.
+- Rage à la dernière vie, sauf pour Braisemort : pouvoirs plus rapprochés, et plus de cadeaux, de tirs, de boulets ou d'ondes.
+- Le boss se présente 2,5 s avant le compte à rebours. Rien de cette mise en scène n'entre dans les règles.
+- Mesuré avec un ordi de niveau 2 à la place du joueur : 16, 16, 6 et 5 victoires sur 16 contre les quatre boss. Image à 8 ms environ en plein combat de boss, 5 ms au calme.

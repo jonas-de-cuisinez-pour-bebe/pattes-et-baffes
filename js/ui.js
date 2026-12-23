@@ -582,9 +582,10 @@ export function bump(i) {
 
 // ---- Bandeaux et flashs
 let bannerT = 0;
-export function banner(text, cls = '', ms = 900) {
+export function banner(text, cls = '', ms = 900, sous = '') {
   const b = $('#banner');
   b.textContent = text;
+  if (sous) b.appendChild(document.createElement('small')).textContent = sous;
   b.className = '';
   void b.offsetWidth;
   b.className = `show ${cls}`;

@@ -15,6 +15,7 @@ import { FLY } from './cadeaux.js';
 import { polar } from './ronde.js';
 import { buildModel, animate } from './models.js';
 import { ItemViews } from './itemviews.js';
+import { BossVues, COULEUR } from './bossvues.js';
 import { STAGES, stageById } from './stages.js';
 import { ROSTER, rosterById, palOf, cleDe } from './roster.js';
 
@@ -933,6 +934,7 @@ export class View {
     this.showStage('arene');
     this.fx = new FX(scene);
     this.items = new ItemViews(scene, this);
+    this.boss = new BossVues(scene, this);
     this.beams = [];
     this.models = new Map();
     this.actors = [];
@@ -1050,6 +1052,7 @@ export class View {
 
   setActors(list) {
     this.items.clear();
+    this.boss.cache();
     for (const a of this.actors) {
       a.R.root.visible = false;
       if (a.tag) a.tag.remove();
@@ -1229,6 +1232,7 @@ export class View {
       char: f.c.id, alt: f.alt, src: f, pidx: i, z: [0.16, -0.16, 0.5, -0.5][i],
       label: labels[i].label, color: labels[i].color, faceY: f.facing * FACE,
     })));
+    this.boss.prepare(sim);
     this.snap = true;
   }
 
@@ -1765,6 +1769,38 @@ export class View {
     this.fx.spawn({ tex: 'spark', x, y, z: 0.6, life: 0.22, s0: 0.2, s1: 0.75, add: true, color, vr: 4 });
   }
 
+  // ---- Pouvoirs des boss
+  tir(e, f) {
+    const c = COULEUR[f.c.pouvoir];
+    this.fx.spawn({ tex: 'glow', x: e.x, y: e.y, z: 0.6, life: 0.25, s0: 3.4, s1: 0.8, add: true, color: c });
+    this.burst(e.x, e.y, c, 10);
+    if (e.k === 'canons' || e.k === 'onde') this.shake(0.35);
+  }
+
+  renvoi(e) {
+    this.fx.spawn({ tex: 'ring', x: e.x, y: e.y, z: 0.7, life: 0.4, s0: 0.4, s1: 4, a0: 1, add: true, color: '#9be0ff' });
+    this.burst(e.x, e.y, '#ffffff', 12);
+    this.shake(0.25);
+  }
+
+  casse(e) {
+    this.fx.spawn({ tex: 'ring', x: e.x, y: e.y, z: 0.7, life: 0.45, s0: 3.6, s1: 0.4, a0: 1, add: true, color: '#fff3b0' });
+    this.burst(e.x, e.y, '#ffe27a', 16);
+    this.shake(0.4);
+  }
+
+  rage(e, f) {
+    const c = COULEUR[f.c.pouvoir];
+    for (let i = 0; i < 3; i++) this.fx.spawn({ tex: 'ring', x: e.x, y: e.y, z: 0.5, life: 0.5 + i * 0.18, s0: 0.6, s1: 9 + i * 3, a0: 0.6, add: true, color: i === 1 ? '#ffffff' : c });
+    this.fx.spawn({ tex: 'glow', x: e.x, y: e.y, z: 0.4, life: 0.6, s0: 2, s1: 9, a0: 0.55, add: true, color: c });
+    this.shake(1);
+  }
+
+  eclat(e) {
+    if (e.k === 'cadeau' || e.k === 'boulet') this.boom(e);
+    else this.burst(e.x, e.y, e.k === 'feu' ? '#ff9a3a' : '#7dffb4', 14);
+  }
+
   // ---- Objets
   // Étoiles qui tournent au-dessus de la tête d'un perso étourdi
   stars(a, on, time) {
@@ -1946,7 +1982,10 @@ export class View {
       if (a.src) this.updFighter(a, dt, time, alpha);
       else this.updPuppet(a, dt, time);
     }
-    if (this.mode === 'fight' && this.sim) this.items.update(this.sim, this.actors, dt, time, alpha);
+    if (this.mode === 'fight' && this.sim) {
+      this.items.update(this.sim, this.actors, dt, time, alpha);
+      this.boss.update(this.sim, this.actors, dt, time, alpha);
+    }
     this.fx.update(dt);
     for (const b of this.beams) {
       if (!b.mesh.visible) continue;
@@ -2078,6 +2117,10 @@ export class View {
       e = 0.3 + 0.25 * Math.sin(time * 40);
       c = 'y';
       if (Math.random() < dt * 14) this.glint(x + (Math.random() - 0.5) * f.w * 1.4, y + Math.random() * f.h, '#ffe27a');
+    }
+    if (f.state === 'cast' && f.t < 44) { // il prépare son coup : c'est le moment de le frapper
+      e = 0.18 + 0.2 * Math.sin(time * 22);
+      c = 'y';
     }
     if (f.hitlag > 0 && f.state === 'hitstun') {
       e = 0.42;

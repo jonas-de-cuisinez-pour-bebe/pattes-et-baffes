@@ -11,6 +11,7 @@ import { STAGES } from './stages.js';
 import { createAI, aiInput } from './ai.js';
 import { steer } from './ronde.js';
 import { View, makePortraits, PCOLORS, CPU_COLOR } from './render.js';
+import { COULEUR } from './bossvues.js';
 import * as input from './input.js';
 import * as pads from './pads.js';
 import * as audio from './audio.js';
@@ -408,6 +409,7 @@ function lanceCombat(niveau) {
   G.phase = 'count';
   G.phaseT = 0;
   G.count = 0;
+  entreeBoss();
   G.paused = false;
   G.slowUntil = 0;
   G.acc = 0;
@@ -1093,6 +1095,32 @@ function onEvent(e) {
       audio.sfx('sbreak');
       ui.flash(colorOf(e.f), 0.2);
       break;
+    // ---- Pouvoirs des boss
+    case 'cast':
+      audio.sfx('cast', e);
+      break;
+    case 'tir':
+    case 'renvoi':
+    case 'casse':
+      view[e.type](e, f);
+      audio.sfx(e.type, e);
+      break;
+    case 'rage':
+      view.rage(e, f);
+      audio.sfx('rugit');
+      ui.flash(COULEUR[f.c.pouvoir], 0.4);
+      ui.banner(`${f.c.name} est furieux !`, 'boss', 1500);
+      break;
+    case 'eclat':
+      view.eclat(e);
+      audio.sfx(e.k === 'cadeau' || e.k === 'boulet' ? 'boom' : 'flocon');
+      break;
+    case 'vise':
+    case 'rayon':
+    case 'bip':
+      audio.sfx(e.type);
+      if (e.type === 'rayon') view.shake(0.5);
+      break;
     // ---- Objets
     case 'ispawn':
       view.itemSpawn(e);
@@ -1386,8 +1414,38 @@ function stepSim() {
   for (const e of sim.events) onEvent(e);
 }
 
+// Un boss se présente avant le compte à rebours : gros plan, il rugit, son nom s'affiche
+const ENTREE = 2.5;
+function entreeBoss() {
+  const f = G.sim.boss?.liste[0].f;
+  G.entree = f || null;
+  if (!f) return;
+  G.phaseT = -ENTREE;
+  G.rugi = false;
+  view.focusOn(f, ENTREE - 0.45);
+}
+
+function updateEntree() {
+  const f = G.entree;
+  const t = G.phaseT + ENTREE;
+  if (!G.rugi && t > 0.35) {
+    G.rugi = true;
+    f.state = 'roar';
+    ui.banner(f.c.name, 'boss', 1900, f.c.animal);
+    audio.sfx('rugit');
+    if (f.c.mechant) view.rage({ x: f.x, y: f.y + f.h / 2 }, f);
+  }
+  if (G.rugi) f.t = (t - 0.35) * 60;
+  if (t < ENTREE - 0.3) return;
+  // Rien ne reste de cette mise en scène dans le combat
+  f.state = 'idle';
+  f.t = 0;
+  G.entree = null;
+}
+
 function updateCount(dt) {
   G.phaseT += dt;
+  if (G.entree) updateEntree();
   const idx = Math.floor((G.phaseT - 0.25) / 0.68);
   if (G.phaseT > 0.25 && idx < 3 && idx + 1 > G.count) {
     G.count = idx + 1;

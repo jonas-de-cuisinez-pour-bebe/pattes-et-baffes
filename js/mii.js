@@ -5,6 +5,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { SPH, mat, add, group, eyes } from './models.js';
 import * as acc from './accessoires.js';
+import * as par from './parures.js';
 
 const { sin, cos, PI, abs, max, min, hypot, atan2, sqrt } = Math;
 const clamp = (v, a, b) => min(b, max(a, v));
@@ -281,7 +282,7 @@ export function buildMii(def, pal) {
   if (repos) bg.scale.x = 1.25;
   R.mimique = (X) => {
     const [fache, souci, joie, jaw] = X;
-    const o = max(jaw * 2.6, repos * (1 - fache) * (1 - souci));
+    const o = max(jaw * 2.6, repos * (def.mechant ? 1 : 1 - fache) * (1 - souci));
     ouvre.visible = o > 0.12;
     ferme.visible = !ouvre.visible;
     ouvre.scale.set(1 - souci * 0.25, clamp(o, 0.3, 1.15), 1);
@@ -402,6 +403,9 @@ export function buildMii(def, pal) {
     }
   }
 
+  // ---- Costume de boss : ce qui brille est posé à part
+  if (def.parure) for (const [n, g] of par.parure(def.parure, { ...outils, EP, car1 })) os(n).add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
+
   // ---- Lunettes
   if (T.lunettes !== 'aucune') {
     const lc = T.lunettes_c;
@@ -431,7 +435,7 @@ export function buildMii(def, pal) {
   const haut = new THREE.Color(pal.main);
   const clair = haut.r + haut.g + haut.b > 2.1;
   const second = clair ? teinte(pal.main, -0.45) : new THREE.Color('#f6f1e6');
-  const pant = new THREE.Color(clair || haut.b < 0.25 ? '#34486e' : '#3a3d48');
+  const pant = new THREE.Color(def.pantalon || (clair || haut.b < 0.25 ? '#34486e' : '#3a3d48'));
   const manches = T.haut === 'chemise' || T.haut === 'sweat';
   const PROF = [[-0.09, 0.02], [-0.085, 0.13], [-0.04, 0.175], [0.04, 0.186], [0.14, 0.19], [0.26, 0.205], [0.36, 0.218], [0.43, 0.214], [0.485, 0.18], [0.52, 0.115], [0.54, 0.075]];
   const rayon = (y) => { let i = 1; while (i < PROF.length - 1 && PROF[i][0] < y) i++; const [a, b] = [PROF[i - 1], PROF[i]]; return mix(a[1], b[1], clamp((y - a[0]) / (b[0] - a[0]), 0, 1)); };
@@ -486,7 +490,7 @@ export function buildMii(def, pal) {
     if (!croc) pose(place(PTI, [-s * 0.045, -0.035, 0.045], [0.026, 0.045, 0.028], [0.5, 0, -s * 0.5]), peau, `hand${k}`);
     pose(membre(0.112 * gJ, 0.092 * gJ, 0.082 * gJ, 0.19, 0.18, 0.02, -0.032), pant, `leg${k}`, [`shin${k}`, (x, y) => step(-0.14, -0.24, y)]);
     pose(boule((d) => [d[0] * 0.082, max(-0.062, -0.022 + d[1] * 0.068 * (d[2] < 0 ? 1 : 1 - d[2] * 0.25)), 0.045 + d[2] * 0.135], 24, 18), teinte(pal.main, clair ? -0.3 : 0.08), `foot${k}`);
-    pose(boule((d) => [d[0] * 0.088, clamp(-0.062 + d[1] * 0.05, -0.085, -0.048), 0.047 + d[2] * 0.143], 24, 10), '#f7f4ee', `foot${k}`);
+    pose(boule((d) => [d[0] * 0.088, clamp(-0.062 + d[1] * 0.05, -0.085, -0.048), 0.047 + d[2] * 0.143], 24, 10), def.mechant ? '#17141a' : '#f7f4ee', `foot${k}`);
   }
 
   const G = new THREE.BufferGeometry();
@@ -509,7 +513,12 @@ export function buildMii(def, pal) {
     const ms = mat('#ffffff', 0.4);
     ms.vertexColors = true;
     R.mats.push(ms);
-    const lame = acc.sabre(ms);
+    let lame;
+    if (def.arme) {
+      const [g, vif] = par.arme(def.arme);
+      lame = new THREE.Mesh(g, ms);
+      if (vif) lame.add(new THREE.Mesh(vif, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
+    } else lame = acc.sabre(ms);
     lame.castShadow = true;
     if (T.crochet === 'deux') {
       lame.position.set(0.2 * car1, 0.1, 0.02);

@@ -699,6 +699,43 @@ export function animate(R, f, time) {
       P.head = [-0.2, 0, 0];
       break;
     }
+    case 'cast': {
+      // Boss : il prépare son coup (les bras montent en tremblant), puis il lâche
+      stance(P, time);
+      const n = { feu: 48, cadeaux: 42, soucoupe: 44, canons: 44, onde: 40 }[f.sort] || 44;
+      const k = easeOut(clamp01(f.t / (n * 0.6)));
+      const w = Math.sin(time * 46) * 0.05 * k;
+      const leve = f.sort === 'soucoupe' || f.sort === 'canons';
+      if (f.t < n) {
+        P.armR = [-0.4 - (leve ? 2.6 : 2.3) * k + w, 0, -0.35 * k];
+        P.armL = leve ? [-0.4 - 2.4 * k - w, 0, 0.5 * k] : [-0.5 - 0.6 * k, 0, 0.5 * k];
+        P.grip = -1 + (leve ? 1 : -0.4) * k;
+        P.lean = -0.22 * k;
+        P.head = [-0.18 * k, 0, 0];
+        P.sq = 1 + 0.04 * k;
+      } else {
+        const q = easeOut(clamp01((f.t - n) / 6));
+        P.armR = [-3 + 1.7 * q, 0, 0];
+        P.armL = [0.5 * q, 0, 0.5];
+        P.grip = -0.6;
+        P.lean = 0.5 * q;
+        P.sq = 1 - 0.06 * q;
+      }
+      break;
+    }
+    case 'roar': {
+      // Il rugit : il se ramasse, puis ouvre grand les bras
+      stance(P, time);
+      const k = clamp01((f.t - 12) / 8);
+      const w = Math.sin(time * 60) * 0.05 * k;
+      P.armR = [-0.7 + 0.2 * k + w, 0, -0.1 - 1.15 * k];
+      P.armL = [-0.7 + 0.2 * k - w, 0, 0.1 + 1.15 * k];
+      P.lean = 0.45 - 0.75 * k;
+      P.head = [0.3 - 0.75 * k + w, 0, w];
+      P.sq = 0.88 + 0.18 * k;
+      P.grip = -0.2;
+      break;
+    }
     case 'attack':
       attack(P, f, time);
       break;
@@ -829,7 +866,8 @@ export function animate(R, f, time) {
     }
   }
   // Regard : décidé en attaque, inquiet quand il encaisse, ravi quand il gagne
-  P.brow = { attack: 0.75, throw: 0.6, run: 0.4, hitstun: -0.5, knock: -0.4, dizzy: -0.5, ledge: -0.35, win: -0.15 }[f.state] ?? 0.12;
+  P.brow = { attack: 0.75, throw: 0.6, cast: 0.9, roar: 1, run: 0.4, hitstun: -0.5, knock: -0.4, dizzy: -0.5, ledge: -0.35, win: -0.15 }[f.state] ?? 0.12;
+  if (R.def.mechant) P.brow = Math.max(P.brow, R.def.mechant);
   // clignement des yeux
   const bt = (time + R.blink) % 3.7;
   if (bt < 0.12) P.eyes = Math.min(P.eyes, 0.1);

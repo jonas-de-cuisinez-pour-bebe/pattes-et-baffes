@@ -138,7 +138,7 @@ export function addSculpt(R, pal, skinM, hips) {
 }
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const PLANTED = new Set(['idle', 'crouch', 'jumpsquat', 'land', 'attack', 'wave', 'clap', 'dizzy', 'pickup', 'throw', 'respawn']);
+const PLANTED = new Set(['idle', 'crouch', 'jumpsquat', 'land', 'attack', 'wave', 'clap', 'dizzy', 'pickup', 'throw', 'respawn', 'cast', 'roar']);
 
 // Articulations et visage, déduits de la pose générale P (models.js) et de l'état f
 export function poseSculpt(R, P, f, time) {
@@ -182,12 +182,16 @@ export function poseSculpt(R, P, f, time) {
   // Visage : colère, souci, joie, bouche
   let [fache, souci, joie, jaw] = {
     run: [0.45, 0, 0, 0.06], hitstun: [0, 1, 0, 0.42], knock: [0, 1, 0, 0.3], dizzy: [0, 0.8, 0, 0.2], ledge: [0, 0.9, 0, 0.16],
-    win: [0, 0, 1, 0.4], wave: [0, 0, 1, 0.24], clap: [0, 0, 0.8, 0.1], throw: [0.8, 0, 0, 0.2], climb: [0.6, 0, 0, 0.05],
+    win: [0, 0, 1, 0.4], wave: [0, 0, 1, 0.24], clap: [0, 0, 0.8, 0.1], throw: [0.8, 0, 0, 0.2], cast: [1, 0, 0, 0.12], roar: [1, 0, 0, 0.46], climb: [0.6, 0, 0, 0.05],
   }[st] || [0.15, 0, 0.25, 0];
   if (st === 'attack' && f.move) {
     fache = 1;
     joie = 0;
     jaw = f.mf >= f.move.first - 1 && f.mf <= f.move.last + 4 ? 0.36 : 0.05;
+  }
+  if (R.def.mechant) {
+    fache = Math.max(fache, R.def.mechant * (1 - souci));
+    joie = 0;
   }
   const X = R.expr || (R.expr = [fache, souci, joie, jaw]);
   [fache, souci, joie, jaw].forEach((v, i) => { X[i] += (v - X[i]) * 0.3; });
