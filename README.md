@@ -36,7 +36,8 @@ Dans les menus :
 - **De deux à quatre joueurs** : à l'écran de choix, chaque humain déplace une main (stick, croix, clavier, souris ou doigt) et pose son jeton sur un combattant. Les jetons des ordis sont déjà posés ; n'importe quelle main peut les déplacer. Sous chaque combattant : Humain ou Ordi, et pour un ordi son niveau, 1, 2 ou 3. « Ajouter un joueur » et la croix changent le nombre de joueurs. Une manette branchée rejoint la partie en appuyant sur un bouton ; sans manette, deux humains au plus se partagent le clavier. Retour reprend son jeton.
 - **Qui joue avec quoi** : deux humains au plus sur le clavier, et une manette par joueur de plus. Un appui sur une manette sans joueur la fait entrer dans la partie. « Donner la manette », sous un joueur humain, la lui attribue ; avec plusieurs manettes, « Autre manette » passe à la suivante. Le choix est gardé.
 - **Équipes** : à trois ou quatre, « Équipes : Oui », en haut de l'écran de choix, fait jouer les rouges contre les bleus. Le bouton de couleur sous chaque combattant le change d'équipe. On ne se blesse pas entre alliés, et le combat finit quand une équipe entière est sortie. Deux humains avec des ordis sont mis ensemble d'office.
-- Sinon, chacun pour soi : le dernier debout gagne. Le même animal pris plusieurs fois change de couleur à chaque fois.
+- Sinon, chacun pour soi : le dernier debout gagne.
+- **Aventure** : pour un joueur, bouton à côté de « Choisir le niveau ». Dix étapes, une par monde, dont quatre boss géants. Une à trois étoiles selon les vies qui restent, gardées sur l'appareil. Après une défaite, une vie de plus (deux au plus). Le même animal pris plusieurs fois change de couleur à chaque fois.
 - Une fois tous les combattants prêts, Frappe ouvre le choix du niveau : six photos et « Aléatoire », avec les flèches puis Frappe, ou d'un clic. En aléatoire, chaque revanche change de niveau.
 - « Objets : Oui / Non » est sur le même écran (Tab au clavier). Ils sont activés par défaut.
 - À la fin du combat : Revanche, Autre niveau ou Autres combattants.
@@ -183,6 +184,8 @@ node outils/test-objets.mjs --vite
 ```
 
 Il vérifie 25 règles des objets : apparition, ramassage, lancers dans les quatre directions, attraper au vol, explosion, pièges, essaim, boomerang, poêle, baguette, poisson, parapluie, objet perdu à l'éjection. Ensuite, il fait jouer l'ordi difficile avec objets sur les deux niveaux et compte ce qui se passe par combat. `--vite` ne fait que les vérifications.
+
+`node outils/test-aventure.mjs` contrôle les étapes, les boss et la difficulté de l'aventure.
 
 `node outils/test-equipes.mjs` contrôle les combats en équipes.
 

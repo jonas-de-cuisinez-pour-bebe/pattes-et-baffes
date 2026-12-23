@@ -479,3 +479,10 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Rouges contre bleus, à trois ou quatre (deux contre deux, ou un contre trois). Pas de coups entre alliés : plus simple avec des enfants.
 - Une nuance de rouge ou de bleu par allié : on voit l'équipe et on se retrouve. Les rouges partent à gauche.
 - Dans les règles, chacun a une équipe (`team`) ; sans le mode, c'est son numéro, et rien ne change.
+
+## 23/12/2026 : aventure
+
+- Tout est dans `js/aventure.js` : les étapes (`ETAPES`), les boss, les étoiles. Changer un adversaire ou son niveau se fait là.
+- Les boss sont des bonshommes de `perso.js`, déguisés et agrandis : pas de nouveau modèle, donc rien de plus à charger. Ils sont dans `BOSS`, hors de l'écran de choix.
+- Les adversaires sont dans la même équipe (`team: 1`). Chacun a son nombre de vies (`stocks` par combattant).
+- Difficulté mesurée avec un ordi de niveau 2 à la place du joueur : presque toujours gagné au début, 3 fois sur 16 au dernier boss.

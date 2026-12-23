@@ -104,6 +104,8 @@ export const ROSTER = [
 
 // Personnages créés par le joueur (perso.js), rangés après les animaux
 export const CUSTOM = [];
+// Les boss de l'aventure (aventure.js) : ils ne se choisissent pas
+export const BOSS = [];
 export const allChars = () => [...ROSTER, ...CUSTOM];
 
 // Le même combattant pris plusieurs fois change de tenue : 0 = la sienne, 1 = la rechange, 2 et 3 = teintes de secours
@@ -120,4 +122,4 @@ export function nomDe(c, alt = 0) {
   return alt < 2 ? (alt ? c.altName : c.name) : `${c.name} ${teinteDe(c, alt)[2]}`;
 }
 export const cleDe = (c, alt = 0) => c.id + ['', '*', '*2', '*3'][Number(alt)];
-export const rosterById = (id) => ROSTER.find((c) => c.id === id) || CUSTOM.find((c) => c.id === id) || ROSTER[0];
+export const rosterById = (id) => ROSTER.find((c) => c.id === id) || CUSTOM.find((c) => c.id === id) || BOSS.find((c) => c.id === id) || ROSTER[0];

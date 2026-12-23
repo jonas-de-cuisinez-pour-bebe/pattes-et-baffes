@@ -113,7 +113,8 @@ body.mains,body.mains *{cursor:none!important}
 .stats i{height:9px;border-radius:9px;background:var(--line);overflow:hidden;display:block}
 .stats em{display:block;height:100%;background:var(--c);border-radius:9px}
 #go{text-align:center;align-self:center;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 18px;padding-top:12px;position:relative;z-index:1}
-#gotext{font:clamp(18px,2.3vw,25px)/1.15 var(--disp);color:#fff;text-shadow:var(--o2),0 4px 10px rgba(0,0,0,.3);margin:0;text-wrap:balance}
+#gotext{font:clamp(18px,2.3vw,25px)/1.15 var(--disp);color:#fff;text-shadow:var(--o2),0 4px 10px rgba(0,0,0,.3);margin:0;max-width:min(100%,430px);text-wrap:balance}
+#go .btn{flex:none}
 #fight{font-size:clamp(21px,2.6vw,30px);padding:12px 28px}
 @media (max-width:1000px){.stats{display:none}}
 @media (max-width:760px){#grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}#places{grid-template-columns:1fr 1fr;gap:9px}.side{padding:7px 9px;border-top-width:4px}.who .ph{width:38px;height:38px}.who b{font-size:18px}.sel-head{gap:6px}.who small{display:none}.regl{gap:5px;margin-top:6px}.badge em{display:none}.ajout{min-height:50px;font-size:16px}.seg button{min-width:30px;padding:4px 5px;font-size:15px}#select{--j:34px}}
@@ -240,10 +241,10 @@ text-shadow:0 5px 0 var(--out),5px 0 0 var(--out),-5px 0 0 var(--out),0 -5px 0 v
 @media (max-width:760px){.card .edit{width:24px;height:24px;right:5px;top:5px;font-size:13px}#creer{justify-content:flex-end;padding:8px}#creer .panel{width:100%;max-height:60%;padding:12px 14px;border-radius:18px}#creer h2{display:none}}
 
 /* Choix du niveau */
-#niveaux{padding:14px 16px 18px;gap:14px;background:rgba(40,22,30,.42)}
+#niveaux,#carte{padding:14px 16px 18px;gap:14px;background:rgba(40,22,30,.42)}
 .niv-head{display:flex;align-items:center;gap:16px;max-width:1240px;width:100%;margin:0 auto;padding-right:58px}
 .niv-corps{margin:auto;width:100%;max-width:clamp(300px,calc(425vh - 1500px),1240px);display:flex;flex-direction:column;gap:14px}
-#nivgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+#nivgrid,#cartegrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 .niv{position:relative;border:0;border-radius:18px;padding:7px 7px 9px;background:var(--panel);display:block;text-align:center;box-shadow:0 5px 0 var(--line),0 10px 22px rgba(0,0,0,.2);outline:5px solid transparent;outline-offset:2px;transition:transform .12s}
 .niv .vue{display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#54508f}
 .niv img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease-out}
@@ -257,11 +258,17 @@ text-shadow:0 5px 0 var(--out),5px 0 0 var(--out),-5px 0 0 var(--out),0 -5px 0 v
 .hasard .bande::after{content:'?';position:absolute;inset:0;display:grid;place-items:center;font:clamp(44px,7vw,92px)/1 var(--disp);color:#fff;text-shadow:var(--o2)}
 #nivobj{grid-column:1/-1;justify-self:center;width:min(100%,420px);min-height:54px;outline:5px solid transparent;outline-offset:2px;transition:transform .12s;font-size:clamp(17px,2vw,22px)}
 #nivobj.off{color:var(--sub)}
-#nivtexte{margin:0;min-height:2.7em;text-align:center;font-weight:800;font-size:17px;line-height:1.35;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 10px rgba(0,0,0,.6);text-wrap:balance}
+#nivtexte,#cartetexte{margin:0;min-height:2.7em;text-align:center;font-weight:800;font-size:17px;line-height:1.35;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 10px rgba(0,0,0,.6);text-wrap:balance}
+#carte .niv-head{padding-right:140px}#cartetotal{margin:0 0 0 auto;font:20px/1 var(--disp);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap}
+.niv em{display:block;font:normal 18px/1 var(--disp);color:var(--acc);margin-top:5px}
+.niv .num,.niv .boss{position:absolute;top:13px;font:normal 17px/1 var(--disp);color:#fff;border-radius:99px;padding:6px 10px;background:var(--panel)}
+.niv .num{left:13px}.niv .boss{right:13px;background:#d3202f}
+.niv.ferme img{filter:grayscale(1) brightness(.55)}.niv.ferme em{color:var(--sub)}
+@media (max-width:560px){#carte .niv-head{flex-wrap:wrap;gap:8px 14px}#cartetotal{margin:0;font-size:16px}.niv .num,.niv .boss{font-size:14px;top:10px}}
 #niveaux.tirage .niv,#niveaux.tirage #nivobj{transition:none;pointer-events:none}
-#niveaux button:focus-visible{outline:5px solid var(--acc);outline-offset:2px}
-@media (max-width:760px){.niv-corps{max-width:560px}#nivgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#nivobj{width:100%;min-height:52px}}
-@media (max-height:560px) and (min-width:761px){.niv-corps{max-width:740px}#nivgrid{gap:10px}.niv b{font-size:12.5px}#nivtexte{display:none}}
+#niveaux button:focus-visible,#carte button:focus-visible{outline:5px solid var(--acc);outline-offset:2px}
+@media (max-width:760px){.niv-corps{max-width:560px}#nivgrid,#cartegrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#nivobj{width:100%;min-height:52px}}
+@media (max-height:560px) and (min-width:761px){.niv-corps{max-width:740px}#nivgrid,#cartegrid{gap:10px}.niv b{font-size:12.5px}#nivtexte{display:none}}
 @media (prefers-reduced-motion:reduce){.niv,.niv img,.niv.choisi,#nivobj{transition:none;animation:none}}
 
 /* Commandes tactiles */
@@ -311,7 +318,7 @@ body.touchui .stk i{width:9px;height:9px;border-width:1.5px}
   </header>
   <div id="grid"></div>
   <div class="sel-foot">
-    <div id="go"><p id="gotext"></p><button id="fight" class="btn big" hidden>Choisir le niveau</button></div>
+    <div id="go"><p id="gotext"></p><button id="fight" class="btn big" hidden>Choisir le niveau</button><button id="aventure" class="btn big ghost" hidden>Aventure</button></div>
     <div id="places"></div>
   </div>
   <div id="mains" aria-hidden="true"></div>
@@ -320,6 +327,11 @@ body.touchui .stk i{width:9px;height:9px;border-width:1.5px}
 <section id="niveaux" class="screen" hidden>
   <header class="niv-head"><button id="nivretour" class="btn ghost">Retour</button><h2 class="big-title">Choisis le niveau</h2></header>
   <div class="niv-corps"><div id="nivgrid"></div><p id="nivtexte" aria-live="polite"></p></div>
+</section>
+
+<section id="carte" class="screen" hidden>
+  <header class="niv-head"><button id="carteretour" class="btn ghost">Retour</button><h2 class="big-title">Aventure</h2><p id="cartetotal"></p></header>
+  <div class="niv-corps"><div id="cartegrid"></div><p id="cartetexte" aria-live="polite"></p></div>
 </section>
 
 <section id="pause" class="screen dim" hidden>

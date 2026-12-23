@@ -5,6 +5,7 @@ import { etiquette, tenue, humains, parEquipes, campsPrets, EQUIPES } from './pl
 import { MAX_PERSO } from './perso.js';
 import { STAGES } from './stages.js';
 import { MINI } from './miniatures.js';
+import { ETAPES, estBoss, ouverte, prochaine } from './aventure.js';
 import { touch, touchPress, commandesDe, padsNow, padsAreBlocked } from './input.js';
 import { MAIN } from './main-svg.js';
 
@@ -12,7 +13,7 @@ const $ = (s) => document.querySelector(s);
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const LEVELS = ['Humain', 'facile', 'normal', 'difficile'];
 const STAT_NAMES = { vitesse: 'Vitesse', puissance: 'Puissance', poids: 'Poids', saut: 'Saut' };
-const SCREENS = ['title', 'select', 'pause', 'results', 'pads', 'creer', 'niveaux', 'valise', 'aide'];
+const SCREENS = ['title', 'select', 'pause', 'results', 'pads', 'creer', 'niveaux', 'valise', 'aide', 'carte'];
 
 let P = {};
 let cards = [];
@@ -79,6 +80,8 @@ export function initUI(portraits, h) {
   on('#autreniveau', h.niveaux);
   on('#nivretour', h.nivRetour);
   initNiveaux(h);
+  initCarte(h);
+  on('#carteretour', h.carteRetour);
   on('#mute', h.mute);
   on('#musbtn', h.musique);
   on('#pausebtn', h.pause);
@@ -300,6 +303,7 @@ export function renderSelect(S) {
   else msg = `${S.A.length > 1 && libres[0] ? `J${libres[0] + 1} : p` : 'P'}ose ton jeton sur un combattant`;
   $('#gotext').textContent = msg;
   $('#fight').hidden = !fini;
+  $('#aventure').hidden = !S.locked[0] || tenu !== undefined;
   document.body.classList.toggle('mains', !!S.mains && !TOUCH);
 }
 
@@ -325,6 +329,7 @@ function zoneDe(el) {
   const b = el?.closest?.('button');
   const s = el?.closest?.('.side');
   if (b?.id === 'fight') return { type: 'go', el: b };
+  if (b?.id === 'aventure') return { type: 'aventure', el: b };
   if (b?.id === 'valisebtn') return { type: 'valise', el: b };
   if (b?.id === 'equipebtn') return { type: 'equipes', el: b };
   if (b?.id === 'aidebtn') return { type: 'aide', el: b };
@@ -421,8 +426,49 @@ export function renderNiveaux(cur, items, tirage = false, choisi = false) {
   if (!tirage) tuiles[cur]?.scrollIntoView({ block: 'nearest' });
 }
 
+// ---- L'aventure : une carte de dix étapes
+let etapes = {};
+export const etoiles = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+function initCarte(h) {
+  const g = $('#cartegrid');
+  g.innerHTML = ETAPES.map((e, k) => {
+    const s = STAGES.find((x) => x.id === e.stage);
+    return `<button class="niv" data-k="${k}"><span class="vue"><img src="${MINI[s.id] || ''}" alt=""></span><i class="num">${k + 1}</i>${estBoss(e) ? '<i class="boss">Boss</i>' : ''}<b>${esc(s.name)}</b><em></em></button>`;
+  }).join('');
+  etapes = {};
+  for (const el of g.children) etapes[el.dataset.k] = el;
+  g.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-k]');
+    if (!el) return;
+    if (e.detail > 0) el.blur();
+    h.etapeChoix(+el.dataset.k);
+  });
+  g.addEventListener('pointermove', (e) => {
+    const el = e.pointerType === 'mouse' && e.target.closest('[data-k]');
+    if (el) h.etapeSurvol(+el.dataset.k);
+  });
+}
+
+export function renderCarte(cur, L) {
+  for (const k in etapes) {
+    const el = etapes[k];
+    const ok = ouverte(L, +k);
+    el.classList.toggle('on', +k === cur);
+    el.classList.toggle('ferme', !ok);
+    el.setAttribute('aria-disabled', !ok);
+    el.querySelector('em').textContent = ok ? (L[k] ? etoiles(L[k]) : 'À toi !') : 'Fermé';
+  }
+  const total = L.reduce((a, b) => a + b, 0);
+  $('#cartetotal').textContent = `${total} étoiles sur ${ETAPES.length * 3}`;
+  $('#cartetexte').textContent = ouverte(L, cur) ? ETAPES[cur].texte : `Réussis d’abord l’étape ${prochaine(L) + 1}.`;
+  etapes[cur]?.scrollIntoView({ block: 'nearest' });
+}
+export const voisinEtape = (cur, dir) => +voisinNiveau(String(cur), dir, etapes);
+
+const TUILES = () => tuiles;
 // La tuile voisine dans une direction, d'après leur place à l'écran (deux ou cinq colonnes)
-export function voisinNiveau(cur, dir) {
+export function voisinNiveau(cur, dir, tuiles = TUILES()) {
   const mid = (el) => {
     const r = el.getBoundingClientRect();
     return [r.left + r.width / 2, r.top + r.height / 2];
@@ -505,7 +551,7 @@ export function updateHUD(sim) {
     const st = Math.max(0, f.stocks);
     if (st !== c.stocks) {
       c.stocks = st;
-      stkEls[i].innerHTML = Array.from({ length: sim.opts.stocks }, (_, k) => `<i${k < st ? '' : ' class="lost"'}></i>`).join('');
+      stkEls[i].innerHTML = Array.from({ length: f.vies }, (_, k) => `<i${k < st ? '' : ' class="lost"'}></i>`).join('');
     }
     const out = f.state === 'out';
     if (out !== c.out) {
@@ -568,6 +614,7 @@ export function setPauseButton(on) {
 export function showResults(r) {
   $('#restitle').textContent = r.title;
   $('#ressub').textContent = r.sub;
+  ['#again', '#autreniveau', '#change'].forEach((s, k) => ($(s).textContent = (r.boutons || ['Revanche', 'Autre niveau', 'Autres combattants'])[k]));
   const head = r.players
     .map((p) => `<span class="h" style="--c:${p.color};--m:${p.main}">${img(p.key)}${p.label}</span>`)
     .join('');

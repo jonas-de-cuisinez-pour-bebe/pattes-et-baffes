@@ -3,6 +3,7 @@
 import { Sim, FPS } from './sim.js';
 import { ROSTER, CUSTOM, allChars, palOf, nomDe, cleDe } from './roster.js';
 import * as places from './places.js';
+import * as av from './aventure.js';
 import { remplace, nettoie, MAX_PERSO, ESSAI } from './perso.js';
 import * as creer from './creer.js';
 import * as valise from './valise.js';
@@ -35,6 +36,12 @@ const G = {
   nivAt: 0,
   tirage: null,
   resChoice: 0,
+  // Aventure : les étoiles gagnées, l'étape visée sur la carte, celle qu'on joue (−1 : aucune), les défaites de suite
+  etoiles: av.nettoieEtoiles(),
+  etCur: 0,
+  etape: -1,
+  echecs: 0,
+  echecsA: -1,
   sim: null,
   ai: [], // un par combattant, null pour un humain
   qui: [], // la place (0 à 3) de chaque combattant
@@ -74,7 +81,7 @@ function loadPrefs() {
   }
 }
 
-const prefs = () => ({ cur: G.sel.cur, mode: G.sel.mode, stage: G.sel.stage, items: G.sel.items, equipes: G.sel.equipes, eq: G.sel.eq, muted: audio.isMuted(), musique: audio.isMusic(), vibre: input.isVibrations(), manettes: input.choixManettes(), persos: CUSTOM.map((c) => c.traits) });
+const prefs = () => ({ cur: G.sel.cur, mode: G.sel.mode, stage: G.sel.stage, items: G.sel.items, equipes: G.sel.equipes, eq: G.sel.eq, aventure: G.etoiles, muted: audio.isMuted(), musique: audio.isMusic(), vibre: input.isVibrations(), manettes: input.choixManettes(), persos: CUSTOM.map((c) => c.traits) });
 
 function savePrefs() {
   try {
@@ -95,6 +102,7 @@ function restore(d) {
   if (d.stage === ui.HASARD || STAGES.some((s) => s.id === d.stage)) G.sel.stage = d.stage;
   if (Array.isArray(d.manettes)) input.remetChoix([...new Set(d.manettes)].filter((j) => [0, 1, 2, 3].includes(j)));
   if (typeof d.items === 'boolean') G.sel.items = d.items;
+  G.etoiles = av.nettoieEtoiles(d.aventure);
   if (typeof d.equipes === 'boolean') G.sel.equipes = d.equipes;
   if (Array.isArray(d.eq) && d.eq.length === 4 && d.eq.every((v) => v === 0 || v === 1)) G.sel.eq = d.eq.slice();
   if (typeof d.muted === 'boolean') audio.setMuted(d.muted);
@@ -115,6 +123,7 @@ function goTitle() {
 }
 
 function goSelect() {
+  G.etape = -1;
   G.screen = 'select';
   places.debut(G.sel, allChars().length);
   G.attend = -1;
@@ -267,6 +276,7 @@ function niveauxEvent(ev) {
 
 function startFight(niveau = G.sel.stage === ui.HASARD ? auHasard() : G.sel.stage) {
   const S = G.sel;
+  G.etape = -1;
   G.niveau = niveau;
   G.qui = places.actives(S);
   G.sim = new Sim(G.qui.map((i) => ({ char: allChars()[S.cur[i]].id, alt: places.tenue(S, i), cpu: S.mode[i], team: places.parEquipes(S) ? S.eq[i] : undefined })), {
@@ -275,8 +285,107 @@ function startFight(niveau = G.sel.stage === ui.HASARD ? auHasard() : G.sel.stag
   G.ai = G.qui.map((i) => (S.mode[i] ? createAI(S.mode[i]) : null));
   G.turn = G.qui.map(() => ({}));
   input.setHumains(places.humains(S), touchDevice);
-  input.geler();
   G.labels = G.qui.map((i) => ({ label: places.etiquette(S, i), color: couleurPlace(S, i) }));
+  lanceCombat(niveau);
+}
+
+// ---- Aventure
+function goCarte() {
+  G.screen = 'carte';
+  G.etape = -1;
+  G.nivAt = G.realT;
+  G.etCur = Math.min(av.prochaine(G.etoiles), av.ETAPES.length - 1);
+  G.sel.locked[0] = true;
+  ui.hideHUD();
+  ui.setPauseButton(false);
+  ui.setTouchVisible(false);
+  ui.show('select'); // le temps de mesurer où placer les combattants
+  refreshSelect();
+  ui.show('carte');
+  ui.setPadsIcon(false);
+  ui.renderCarte(G.etCur, G.etoiles);
+  audio.music('menu');
+}
+
+function etapeVise(k) {
+  if (k === G.etCur) return;
+  G.etCur = k;
+  audio.sfx('move');
+  ui.renderCarte(k, G.etoiles);
+}
+
+function etapeChoix(k) {
+  if (G.screen !== 'carte') return;
+  G.etCur = k;
+  ui.renderCarte(k, G.etoiles);
+  if (!av.ouverte(G.etoiles, k)) return audio.sfx('back');
+  audio.sfx('go');
+  startEtape(k);
+}
+
+function carteEvent(ev) {
+  if (ev.type === 'back') return sortCarte();
+  if (ev.type === 'ok' || ev.type === 'start') {
+    if (G.realT - G.nivAt > 0.35) etapeChoix(G.etCur);
+  } else if (['left', 'right', 'up', 'down'].includes(ev.type)) etapeVise(ui.voisinEtape(G.etCur, ev.type));
+}
+
+function sortCarte() {
+  audio.sfx('back');
+  goSelect();
+}
+
+function startEtape(k) {
+  const E = av.ETAPES[k];
+  if (G.echecsA !== k) [G.echecsA, G.echecs] = [k, 0];
+  G.etape = k;
+  G.niveau = E.stage;
+  const L = av.combattants(k, { char: allChars()[G.sel.cur[0]].id, alt: 0 }, G.echecs);
+  G.qui = L.map((_, i) => i);
+  G.sim = new Sim(L, { seed: (Math.random() * 2 ** 31) | 0, stage: E.stage, items: G.sel.items });
+  G.ai = L.map((c) => (c.cpu ? createAI(c.cpu) : null));
+  G.turn = L.map(() => ({}));
+  input.setHumains([0], touchDevice);
+  const seul = L.length === 2;
+  G.labels = L.map((c, i) => (i ? { label: c.char.startsWith('boss-') ? 'BOSS' : seul ? 'ORDI' : `ORDI ${i}`, color: c.char.startsWith('boss-') ? '#7a3fe0' : NUANCES[1][i - 1] } : { label: 'J1', color: PCOLORS[0] }));
+  lanceCombat(E.stage);
+}
+
+// Fin d'une étape : les étoiles, et la suite
+function finEtape(W) {
+  const k = G.etape;
+  const bravo = !!W && W.team === 0;
+  const der = k === av.ETAPES.length - 1;
+  if (!bravo) {
+    G.echecs++;
+    return {
+      title: `Étape ${k + 1} : raté !`, boutons: ['Réessayer', 'La carte', 'Autre combattant'],
+      sub: av.viesDe(G.echecs) > av.viesDe(G.echecs - 1) ? 'Coup de pouce : tu auras une vie de plus.' : 'Tu y es presque !',
+    };
+  }
+  const n = av.etoilesDe(W.stocks);
+  G.echecs = 0;
+  G.etoiles[k] = Math.max(G.etoiles[k], n);
+  return {
+    title: der ? 'Aventure terminée, bravo !' : `Étape ${k + 1} réussie !`, sub: `${ui.etoiles(n)} en ${fmtTime(G.sim.frame / FPS)}`,
+    boutons: [der ? 'Rejouer' : 'Étape suivante', 'La carte', 'Autre combattant'],
+  };
+}
+
+// Ce que font les trois boutons des résultats
+function suite(i) {
+  audio.sfx(i ? 'ok' : 'go');
+  if (i === 2) return goSelect();
+  if (G.etape < 0) return i ? goNiveaux() : startFight();
+  if (i) return goCarte();
+  // Réussie : la suivante. Ratée : la même.
+  const bravo = G.sim.winner === 0;
+  startEtape(bravo ? Math.min(G.etape + 1, av.ETAPES.length - 1) : G.etape);
+}
+
+// Le combat est prêt (G.sim, G.ai, G.labels) : on passe à l'écran
+function lanceCombat(niveau) {
+  input.geler();
   view.setFight(G.sim, G.labels);
   ui.setupHUD(G.sim, G.labels);
   ui.show(null);
@@ -333,9 +442,12 @@ function goResults() {
     { label: 'Pourcentage max', ...stat('maxPct', pct, true) },
     { label: 'Chutes toutes seules', ...stat('sds', n, true) },
   ];
+  const fin = G.etape >= 0 ? finEtape(W) : null;
+  if (fin) savePrefs();
   ui.showResults({
-    title: W && eq ? `L’équipe ${places.EQUIPES[W.team]} gagne\u00a0!` : W ? `Victoire de ${name(W)}\u00a0!` : 'Égalité !',
-    sub: W && eq ? `${F.filter(gagne).map((f) => G.labels[f.idx].label).join(' et ')} l’emporte${F.filter(gagne).length > 1 ? 'nt' : ''} en ${fmtTime(sim.frame / FPS)}.` : W ? `${G.labels[w].label} gagne avec ${W.stocks} vie${W.stocks > 1 ? 's' : ''} restante${W.stocks > 1 ? 's' : ''}, en ${fmtTime(sim.frame / FPS)}.` : 'Les derniers sont tombés en même temps.',
+    boutons: fin?.boutons,
+    title: fin ? fin.title : W && eq ? `L’équipe ${places.EQUIPES[W.team]} gagne\u00a0!` : W ? `Victoire de ${name(W)}\u00a0!` : 'Égalité !',
+    sub: fin ? fin.sub : W && eq ? `${F.filter(gagne).map((f) => G.labels[f.idx].label).join(' et ')} l’emporte${F.filter(gagne).length > 1 ? 'nt' : ''} en ${fmtTime(sim.frame / FPS)}.` : W ? `${G.labels[w].label} gagne avec ${W.stocks} vie${W.stocks > 1 ? 's' : ''} restante${W.stocks > 1 ? 's' : ''}, en ${fmtTime(sim.frame / FPS)}.` : 'Les derniers sont tombés en même temps.',
     players: F.map((f, i) => ({ label: G.labels[i].label, color: G.labels[i].color, key: portrait(f.c, f.alt), main: palOf(f.c, f.alt).main })),
     rows,
   });
@@ -421,6 +533,9 @@ function agit(p, z, pointeur = false) {
     case 'plus': return changePlace(z.p, 2);
     case 'moins': return changePlace(z.p, -1);
     case 'go': return versNiveaux();
+    case 'aventure':
+      audio.sfx('ok');
+      return goCarte();
     case 'equipes':
       S.equipes = !S.equipes;
       if (S.equipes) places.formeEquipes(S);
@@ -865,6 +980,8 @@ function handleMenu(ev) {
     selectEvent(ev);
   } else if (G.screen === 'niveaux') {
     niveauxEvent(ev);
+  } else if (G.screen === 'carte') {
+    carteEvent(ev);
   } else if (G.screen === 'fight') {
     if (G.paused) {
       if (ev.type === 'back' || ev.type === 'start') setPaused(false);
@@ -887,13 +1004,11 @@ function handleMenu(ev) {
       ui.setResultChoice(G.resChoice);
       audio.sfx('move');
     } else if (ev.type === 'ok' || ev.type === 'start') {
-      audio.sfx(G.resChoice ? 'ok' : 'go');
-      if (G.resChoice === 1) goNiveaux();
-      else if (G.resChoice === 2) goSelect();
-      else startFight();
+      suite(G.resChoice);
     } else if (ev.type === 'back') {
       audio.sfx('back');
-      goSelect();
+      if (G.etape >= 0) goCarte();
+      else goSelect();
     }
   }
 }
@@ -902,7 +1017,8 @@ function quitFight() {
   G.paused = false;
   ui.setPauseVisible(false);
   audio.sfx('back');
-  goSelect();
+  if (G.etape >= 0) goCarte();
+  else goSelect();
 }
 
 // La musique seule, sans toucher aux bruitages
@@ -1391,10 +1507,10 @@ function start(data) {
     clic,
     souris: sourisBouge,
     portrait,
-    niveaux() {
-      audio.sfx('ok');
-      goNiveaux();
-    },
+    niveaux: () => suite(1),
+    etapeChoix,
+    etapeSurvol: etapeVise,
+    carteRetour: sortCarte,
     nivRetour: quitNiveaux,
     nivChoix,
     nivSurvol: nivVise,
@@ -1405,14 +1521,8 @@ function start(data) {
     },
     resume: () => setPaused(false),
     quit: quitFight,
-    again() {
-      audio.sfx('go');
-      startFight();
-    },
-    change() {
-      audio.sfx('back');
-      goSelect();
-    },
+    again: () => suite(0),
+    change: () => suite(2),
     mute: toggleMute,
     musique: toggleMusique,
     pause: () => setPaused(!G.paused),

@@ -113,7 +113,8 @@ class Fighter {
       this.riseV *= k;
       if (W.weight) this.weight *= W.weight;
     }
-    this.stocks = sim.opts.stocks;
+    this.vies = cfg.stocks ?? sim.opts.stocks; // au départ
+    this.stocks = this.vies;
     this.pct = 0;
     this.stats = { kos: 0, falls: 0, sds: 0, dealt: 0, taken: 0, maxPct: 0 };
     this.in = NOINPUT;
