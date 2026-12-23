@@ -321,6 +321,21 @@ export function sfx(name, p = {}) {
     case 'sizzle':
       noise(0.35, 0.16, 'highpass', 3000, 7000, 0.8);
       break;
+    case 'shield':
+      tone('sine', 420, 640, 0.09, 0.09);
+      break;
+    case 'block':
+      noise(0.07, 0.2, 'bandpass', 1500, 800, 1.1);
+      tone('sine', 300, 180, 0.12, 0.2);
+      if (p.perfect) [1319, 1760].forEach((f, i) => tone('triangle', f, f, 0.22, 0.1, i * 0.05));
+      break;
+    case 'sbreak':
+      noise(0.35, 0.26, 'highpass', 2600, 5200, 0.8);
+      tone('triangle', 900, 160, 0.4, 0.16);
+      break;
+    case 'dodge':
+      noise(0.16, 0.12, 'bandpass', 700, 1800, 0.9);
+      break;
     case 'drop':
       noise(0.05, 0.09, 'bandpass', 1300, 600, 1.2);
       tone('triangle', 380, 240, 0.05, 0.04);

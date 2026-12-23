@@ -10,6 +10,7 @@ export const ACTIONS = [
   { id: 'j', label: 'Sauter' },
   { id: 'a', label: 'Frapper' },
   { id: 't', label: 'Lancer' },
+  { id: 'b', label: 'Bouclier' },
   { id: 'p', label: 'Pause' },
 ];
 // Les quatre directions de la croix, dans l'ordre du réglage
@@ -27,12 +28,12 @@ const HAT = (d) => ({ k: 'h', i: -1, d }); // i = -1 : la croix repérée toute 
 
 const DEFAULTS = {
   // Manette standard (Xbox, PlayStation, Switch, 8BitDo en mode X-input…) : comme avant les réglages
-  standard: { j: [B(0), B(3)], a: [B(1), B(2), B(5), B(7)], t: [B(4), B(6)], p: [B(9)], u: [B(12)], d: [B(13)], l: [B(14)], r: [B(15)] },
+  standard: { j: [B(0), B(3)], a: [B(1), B(2), B(5)], t: [B(4)], b: [B(6), B(7)], p: [B(9)], u: [B(12)], d: [B(13)], l: [B(14)], r: [B(15)] },
   // 8BitDo en Bluetooth (mode D-input, dit « Android ») : A, B, C, X, Y, Z, LB, RB, LT, RT, Select, Start, Home, L3, R3,
   // et la croix en axe. C'est le mode de la 8BitDo Ultimate 2C reliée au Mac en Bluetooth.
-  bitdo: { j: [B(0), B(4)], a: [B(1), B(3), B(7), B(9)], t: [B(6), B(8)], p: [B(11)], u: [HAT('u')], d: [HAT('d')], l: [HAT('l')], r: [HAT('r')] },
+  bitdo: { j: [B(0), B(4)], a: [B(1), B(3), B(7)], t: [B(6)], b: [B(8), B(9)], p: [B(11)], u: [HAT('u')], d: [HAT('d')], l: [HAT('l')], r: [HAT('r')] },
   // Manette inconnue : l'ordre le plus courant, et la croix si on la trouve
-  generic: { j: [B(0), B(3)], a: [B(1), B(2), B(5), B(7)], t: [B(4), B(6)], p: [B(9)], u: [HAT('u')], d: [HAT('d')], l: [HAT('l')], r: [HAT('r')] },
+  generic: { j: [B(0), B(3)], a: [B(1), B(2), B(5)], t: [B(4)], b: [B(6), B(7)], p: [B(9)], u: [HAT('u')], d: [HAT('d')], l: [HAT('l')], r: [HAT('r')] },
 };
 
 const CROSS = ['Croix ↑', 'Croix ↓', 'Croix ←', 'Croix →'];
@@ -151,6 +152,8 @@ export function bindingsOf(info) {
   const c = store()[info.key] || {};
   r = {};
   for (const k of ALL) r[k] = Array.isArray(c[k]) ? c[k].filter(okBind) : base[k];
+  // Réglage fait avant le bouclier : on lui donne les boutons prévus, sans en prendre à une autre action
+  if (hasCustom(info) && !Array.isArray(c.b)) r.b = base.b.filter((x) => !ACT_IDS.some((k) => k !== 'b' && r[k].some((y) => same(x, y))));
   resolved.set(info.key, r);
   return r;
 }
@@ -194,6 +197,7 @@ export function readPad(g, h, m) {
   h.j = +(h.u || on(bind.j));
   h.a = +on(bind.a);
   h.t = +on(bind.t);
+  h.b = +on(bind.b);
   // Menus : le bouton du bas (A) ou Frappe valide, celui de droite (B) revient, Pause met en pause
   const back = isOn(g, B(1), hats);
   m.left = !!h.l;

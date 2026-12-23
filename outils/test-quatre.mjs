@@ -63,7 +63,7 @@ for (const n of [3, 4]) for (const S of STAGES) {
     const s = new Sim(quatre(g, 1 + 2 * (g % 2)).slice(0, n), { stage: S.id, seed: g * 17 + 3, items: g % 2 === 0 });
     const ai = s.fighters.map(() => createAI(1 + (g % 3)));
     const t0 = performance.now();
-    while (!s.over && s.frame < 21600) {
+    while (!s.over && s.frame < 28800) {
       s.step(s.fighters.map((f, i) => aiInput(ai[i], f, s)));
       for (const f of s.fighters) if (!Number.isFinite(f.x + f.y + f.pct)) throw new Error(`position folle ${S.id} ${g}`);
       for (const e of s.events) if (e.type === 'hit') cible[e.f]++;

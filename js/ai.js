@@ -9,17 +9,19 @@
 import { ITEMS, GROUND_LIFE, bombDanger } from './items.js';
 import { lavaAt, inJet, inThorns, craterLava, mushAt } from './stages.js';
 import { satBox } from './geom.js';
+import { moveReach } from './moves.js';
 import { BLOW } from './ronde.js';
 import { LEAP, BUBBLES } from './plage.js';
 
+// guard : chance d'arrêter ou d'esquiver un coup qu'on voit venir ; see : images avant de le voir
 // items : envie d'aller chercher un objet ; catch : chance de rattraper au vol ; avoid : chance d'éviter un piège
 const LEVELS = {
-  1: { react: 18, aggr: 0.35, edge: 0.0, jumpy: 0.12, di: 0.3, holdMax: 0, items: 0.3, catch: 0, avoid: 0.2 },
-  2: { react: 9, aggr: 0.65, edge: 0.5, jumpy: 0.1, di: 0.7, holdMax: 10, items: 0.7, catch: 0.15, avoid: 0.7 },
-  3: { react: 4, aggr: 0.92, edge: 0.9, jumpy: 0.08, di: 1.0, holdMax: 24, items: 1, catch: 0.45, avoid: 1 },
+  1: { react: 18, aggr: 0.35, edge: 0.0, jumpy: 0.12, di: 0.3, holdMax: 0, items: 0.3, catch: 0, avoid: 0.2, guard: 0.08, see: 13 },
+  2: { react: 9, aggr: 0.65, edge: 0.5, jumpy: 0.1, di: 0.7, holdMax: 10, items: 0.7, catch: 0.15, avoid: 0.7, guard: 0.3, see: 8 },
+  3: { react: 4, aggr: 0.92, edge: 0.9, jumpy: 0.08, di: 1.0, holdMax: 24, items: 1, catch: 0.45, avoid: 1, guard: 0.55, see: 5 },
 };
 
-const EMPTY = { l: 0, r: 0, u: 0, d: 0, a: 0, j: 0, t: 0 };
+const EMPTY = { l: 0, r: 0, u: 0, d: 0, a: 0, j: 0, t: 0, b: 0 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export function createAI(level = 2) {
@@ -68,7 +70,7 @@ export function aiInput(ai, me, sim) {
 function input(ai, me, sim) {
   const out = { ...EMPTY };
   if (sim.plage && ai.monde !== sim.stage.cle) newWorld(ai, me, sim);
-  if (me.state === 'croc') return { ...EMPTY, pl: 0, pr: 0, pu: 0, pd: 0, pa: 0, pj: 0, pt: 0 };
+  if (me.state === 'croc') return { ...EMPTY, pl: 0, pr: 0, pu: 0, pd: 0, pa: 0, pj: 0, pt: 0, pb: 0 };
   if (sim.noel || sim.mars || sim.plage) {
     // Le cadeau visé vient d'exploser, ou la fusée est partie : on change de plan
     const S = sim.stage.surf;
@@ -84,14 +86,47 @@ function input(ai, me, sim) {
   if (sim.jungle) jungleAfter(ai, me, sim, out);
   if (sim.plage) plageAfter(ai, me, sim, out);
   if (sim.stage.mushrooms) mushAfter(ai, me, sim, out);
+  guardAfter(ai, me, sim, out);
   const p = ai.prev;
   const res = {
     ...out,
     pl: +(out.l && !p.l), pr: +(out.r && !p.r), pu: +(out.u && !p.u),
-    pd: +(out.d && !p.d), pa: +(out.a && !p.a), pj: +(out.j && !p.j), pt: +(out.t && !p.t),
+    pd: +(out.d && !p.d), pa: +(out.a && !p.a), pj: +(out.j && !p.j), pt: +(out.t && !p.t), pb: +(out.b && !p.b),
   };
   ai.prev = out;
   return res;
+}
+
+// Bouclier : face à un coup qui arrive et qu'il a le temps de voir, l'ordi se protège, ou roule de côté.
+// Il décide une seule fois par coup.
+const GUARD = new Set(['idle', 'run', 'crouch', 'shield']);
+function guardAfter(ai, me, sim, out) {
+  if (!me.grounded || !GUARD.has(me.state) || me.stuckT > 0 || me.shield < 14) return;
+  for (const f of sim.fighters) {
+    if (f === me || f.state !== 'attack' || !f.move || f.mf > f.move.last) continue;
+    const charging = f.chargeF > 0 && f.mf === f.move.charge?.at;
+    if (f.mf + f.chargeF < ai.p.see || charging) continue; // pas encore vu, ou il charge encore
+    const dx = sim.nx(f.x, me.x) - me.x;
+    const loin = (f.reachOf ??= new Map());
+    if (!loin.has(f.move)) loin.set(f.move, moveReach(f.move));
+    if (Math.abs(dx) > loin.get(f.move) + me.w / 2 + 0.35 || Math.abs(f.y - me.y) > 2.2) continue;
+    const key = `${f.idx}:${f.atkN}`;
+    if (ai.garde?.key !== key) {
+      const r = sim.rng();
+      ai.garde = { key, on: r < ai.p.guard, roule: r < ai.p.guard * 0.3 };
+    }
+    if (!ai.garde.on) continue;
+    Object.assign(out, EMPTY, { b: 1 });
+    if (ai.garde.roule && me.dodgeCd <= 0) {
+      const v = dx > 0 ? -1 : 1;
+      const Z = me.ground;
+      const place = v > 0 ? Z.R - me.x : me.x - Z.L;
+      out[(place > 3 ? v : -v) > 0 ? 'r' : 'l'] = 1;
+    }
+    ai.holdA = 0;
+    ai.holdJ = 0;
+    return;
+  }
 }
 
 // L'adversaire visé. À deux, c'est l'autre. À trois ou quatre : le plus proche qu'on puisse toucher, plutôt celui qui

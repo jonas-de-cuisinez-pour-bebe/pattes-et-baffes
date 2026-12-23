@@ -937,6 +937,7 @@ export class View {
     this.models = new Map();
     this.actors = [];
     this.rings = [];
+    this.bulles = [];
     this.plats = [];
     this.mode = 'title';
     this.shakeAmt = 0;
@@ -1055,6 +1056,7 @@ export class View {
     }
     for (const r of this.rings) r.visible = false;
     for (const p of this.plats) p.visible = false;
+    for (const b of this.bulles) b.visible = false;
     this.actors = list.map((o) => this.makeActor(o));
   }
 
@@ -1083,6 +1085,7 @@ export class View {
     if (a.src) {
       a.ring = this.ring(a.pidx, o.color);
       a.plat = this.plat(a.pidx, o.color);
+      a.bulle = this.bulle(a.pidx, o.color);
     }
     return a;
   }
@@ -1103,6 +1106,25 @@ export class View {
     r.material.color.set(color);
     r.visible = false;
     return r;
+  }
+
+  // Bouclier : une bulle à la couleur du joueur, claire au bord
+  bulle(i, color) {
+    let b = this.bulles[i];
+    if (!b) {
+      b = new THREE.Mesh(this.bulles[0]?.geometry || new THREE.SphereGeometry(1, 28, 18), new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: { c: { value: new THREE.Color() }, k: { value: 0 } },
+        vertexShader: 'varying float v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);v=1.-abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz)));gl_Position=projectionMatrix*p;}',
+        fragmentShader: 'uniform vec3 c;uniform float k;varying float v;void main(){gl_FragColor=vec4(mix(c,vec3(1.),v*v*.55+k*.6),.24+.62*v*v+k*.3);}',
+      }));
+      b.renderOrder = 3;
+      this.scene.add(b);
+      this.bulles[i] = b;
+    }
+    b.material.uniforms.c.value.set(color);
+    b.visible = false;
+    return b;
   }
 
   plat(i, color) {
@@ -1659,6 +1681,12 @@ export class View {
     }
   }
 
+  block(e) {
+    const c = e.perfect ? '#fff6c8' : '#dff1ff';
+    this.fx.spawn({ tex: 'ring', x: e.x, y: e.y, z: 0.7, life: e.perfect ? 0.4 : 0.22, s0: 0.3, s1: e.perfect ? 3.6 : 1.6, a0: 0.9, add: true, color: c });
+    if (e.perfect) this.burst(e.x, e.y, c, 10);
+  }
+
   ko(e, color) {
     this.stageViews[this.stage.id].cheer?.();
     const B = this.stage.blast;
@@ -1955,6 +1983,7 @@ export class View {
     const vis = f.state !== 'dead' && f.state !== 'out';
     R.root.visible = vis;
     a.ring.visible = false;
+    a.bulle.visible = false;
     a.hidden = !vis;
     if (!vis) {
       a.plat.visible = false;
@@ -1968,6 +1997,10 @@ export class View {
     a.lie = damp(a.lie, f.state === 'knock' ? 1 : 0, f.state === 'knock' ? 20 : 9, dt);
     if (f.state === 'hitstun' && f.tumble && f.hitlag === 0) {
       a.spin += dt * (9 + Math.hypot(f.kx, f.ky) * 0.45) * f.facing;
+    } else if (f.state === 'dodge') {
+      // Un tour complet, vers où l'on roule
+      const k = clamp((f.t + (f.hitlag > 0 ? 0 : alpha)) / (f.dodgeAir ? 26 : 20), 0, 1);
+      a.spin = -Math.PI * 2 * k * (f.dodgeDir || f.facing);
     } else {
       a.spin %= Math.PI * 2;
       if (a.spin > Math.PI) a.spin -= Math.PI * 2;
@@ -2007,6 +2040,18 @@ export class View {
     if (f.state === 'run') a.runPhase += Math.abs(f.vx) * dt * 2.5 / s;
     f.runPhase = a.runPhase;
     animate(R, f, time + a.toff);
+    if (f.state === 'shield') {
+      // Elle rapetisse en s'usant, et blanchit quand elle arrête un coup
+      const b = a.bulle;
+      const up = f.h * 0.48;
+      const k = 0.62 + 0.38 * clamp(f.shield / 50, 0, 1);
+      const w = this.round ? -R.root.rotation.z : 0;
+      const p = R.root.position;
+      b.position.set(p.x + Math.sin(w) * up, p.y + Math.cos(w) * up, p.z);
+      b.scale.setScalar(f.h * 0.74 * k * Math.min(1, 0.55 + f.t * 0.12));
+      b.material.uniforms.k.value = f.hitlag > 0 ? 0.9 : f.shield < 14 ? 0.3 + 0.3 * Math.sin(time * 26) : 0;
+      b.visible = true;
+    }
     this.stars(a, f.state === 'dizzy', time);
     this.cream(a, f.creamT > 0 ? f.creamT : 0);
 

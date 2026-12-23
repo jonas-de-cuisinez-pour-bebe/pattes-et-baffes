@@ -611,6 +611,26 @@ export function animate(R, f, time) {
       P.armL = [-1.1, 0, 0.3];
       P.lean = 0.35;
       break;
+    case 'shield':
+      // Ramassé derrière ses deux bras
+      stance(P, time);
+      P.sq = 0.86;
+      P.y = -0.05;
+      P.legR = [-0.5, 0, -0.2];
+      P.legL = [-0.3, 0, 0.2];
+      P.armR = [-2.0, 0, 0.45];
+      P.armL = [-2.0, 0, -0.45];
+      P.lean = 0.2;
+      break;
+    case 'dodge':
+      // En boule ; le corps entier tourne dans render.js
+      P.sq = 0.7;
+      P.legR = [-1.7, 0, -0.1];
+      P.legL = [-1.6, 0, 0.1];
+      P.armR = [-1.5, 0, 0.2];
+      P.armL = [-1.5, 0, -0.2];
+      P.lean = 0.5;
+      break;
     case 'jumpsquat':
       stance(P, time);
       P.sq = 0.82;

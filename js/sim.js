@@ -35,8 +35,25 @@ const LADDER_UP = 5.8;
 const LADDER_DOWN = 6.6;
 const DIZZY_CD = 240; // pas de nouvel étourdissement de la poêle pendant 4 s
 
-// t : la touche Lancer (objets)
-export const NOINPUT = Object.freeze({ l: 0, r: 0, u: 0, d: 0, a: 0, j: 0, t: 0, pl: 0, pr: 0, pu: 0, pd: 0, pa: 0, pj: 0, pt: 0 });
+// Bouclier : il s'use quand on le tient et quand il encaisse, et se refait tout seul. À zéro, il casse : on est sonné.
+export const SHIELD = 50;
+const SHIELD_DRAIN = 0.2; // par image tenue
+const SHIELD_REGEN = 0.14; // par image sans bouclier
+const SHIELD_HIT = 1.15; // usure par point de dégât arrêté
+const SHIELD_MIN = 6; // images minimum
+const SHIELD_LAG = 5; // le temps de le baisser
+const PERFECT = 5; // levé si juste avant le coup : rien ne s'use, et l'attaquant reste figé
+const BREAK_DIZZY = 150;
+// Esquive : bouclier et une direction. Au sol une roulade, en l'air une feinte (une par saut)
+const DODGE_LEN = 24;
+const DODGE_AIR = 28;
+const DODGE_FROM = 3; // à partir de cette image, on ne peut plus être touché…
+const DODGE_SAFE = 15; // … pendant autant d'images
+const DODGE_SPEED = 9.4;
+const DODGE_CD = 58; // images entre deux roulades, la roulade comprise
+
+// t : la touche Lancer (objets), b : le bouclier
+export const NOINPUT = Object.freeze({ l: 0, r: 0, u: 0, d: 0, a: 0, j: 0, t: 0, b: 0, pl: 0, pr: 0, pu: 0, pd: 0, pa: 0, pj: 0, pt: 0, pb: 0 });
 
 const approach = (v, target, step) => (v < target ? Math.min(target, v + step) : Math.max(target, v - step));
 
@@ -128,6 +145,8 @@ class Fighter {
       fuel: 1, flying: false, rideCd: 0, sunCd: 0, rideSide: 1, rideY: 0,
       // Jungle : liane tenue et place dessus, délais avant de la reprendre, enfoncement dans le sable (1 : avalé)
       vine: -1, vineR: 0, vinePush: 0, vineCd: 0, vineOld: 0, sink: 0, sandy: false, zapT: 0,
+      // Bouclier et esquive
+      shield: SHIELD, shieldT: 0, dodgeCd: 0, dodgeDir: 0, dodgeAir: false, airDodged: false,
       reach: this.baseReach, reachJab: this.baseReachJab,
     });
   }
@@ -300,6 +319,8 @@ class Fighter {
     if (this.burnT > 0) this.burnT--;
     if (this.poisonT > 0) this.poisoned();
     if (this.alienCd > 0) this.alienCd--;
+    if (this.dodgeCd > 0) this.dodgeCd--;
+    if (this.state !== 'shield' && this.shield < SHIELD) this.shield = Math.min(SHIELD, this.shield + SHIELD_REGEN);
     this.djT++;
     this.t++;
     if (this.state === 'respawn') return this.stRespawn(I);
@@ -323,6 +344,8 @@ class Fighter {
       this.t = 0;
     }
     if (this.state === 'attack') return this.stepMove(I);
+    if (this.state === 'dodge' && this.stDodge()) return;
+    if (this.state === 'shield' && this.stShield(I, dir)) return;
     if (this.state === 'land') {
       if (this.t < this.landLag) return;
       this.setState('idle');
@@ -360,6 +383,14 @@ class Fighter {
       return;
     }
     if (this.grounded) {
+      // La touche tenue attend la fin du geste demandé (frapper, sauter ou lancer depuis le bouclier)
+      if (I.b && this.shield > 4 && !(this.bufA > 0 || this.bufJ > 0 || this.bufT > 0)) {
+        if (dir && I.pb && this.dodgeCd <= 0) return this.startDodge(dir);
+        this.setState('shield');
+        this.shieldT = 0;
+        this.ev('shield');
+        return;
+      }
       if (this.bufT > 0 && this.useThrowKey(I, dir)) return;
       if (this.bufA > 0) {
         this.bufA = 0;
@@ -382,6 +413,7 @@ class Fighter {
       return;
     }
     // En l'air
+    if (I.pb && !this.airDodged) return this.startDodge(dir);
     if (this.bufT > 0 && this.useThrowKey(I, dir)) return;
     if (this.djDelay > 0) {
       if (this.bufA > 0) {
@@ -403,6 +435,79 @@ class Fighter {
       else this.doubleJump(dir);
     }
     if (this.state !== 'air') this.setState('air');
+  }
+
+  // ---- Bouclier et esquive ----
+  // Renvoie faux quand on en sort en faisant autre chose dans la même image
+  stShield(I, dir) {
+    if (!this.grounded) {
+      this.setState('air');
+      return false;
+    }
+    if (this.shieldT > 0) { // le choc du coup arrêté
+      this.shieldT--;
+      return true;
+    }
+    this.shield -= SHIELD_DRAIN;
+    if (this.shield <= 0) {
+      this.breakShield();
+      return true;
+    }
+    if (dir && this.dodgeCd <= 0) {
+      this.startDodge(dir);
+      return true;
+    }
+    if (this.bufA > 0 || this.bufJ > 0 || this.bufT > 0) {
+      this.setState('idle');
+      return false;
+    }
+    if (!I.b && this.t >= SHIELD_MIN) {
+      this.landLag = SHIELD_LAG;
+      this.setState('land');
+    }
+    return true;
+  }
+
+  startDodge(dir) {
+    this.state = 'dodge';
+    this.t = 0;
+    this.dodgeDir = dir;
+    this.dodgeAir = !this.grounded;
+    this.bufA = this.bufJ = this.bufT = 0;
+    this.djDelay = 0;
+    if (this.dodgeAir) {
+      this.airDodged = true;
+      this.fastFall = false;
+      this.vy = Math.max(this.vy, -3);
+      if (dir) this.vx = dir * this.c.air;
+    } else {
+      this.dodgeCd = DODGE_CD;
+      this.facing = dir;
+    }
+    this.ev('dodge', { air: this.dodgeAir ? 1 : 0 });
+  }
+
+  stDodge() {
+    if (!this.dodgeAir && !this.grounded) { // le sol s'est dérobé
+      this.setState('air');
+      return false;
+    }
+    if (this.t === DODGE_FROM) this.intang = Math.max(this.intang, DODGE_SAFE);
+    if (!this.dodgeAir && this.t >= DODGE_FROM && this.t < DODGE_FROM + DODGE_SAFE) this.vx = this.dodgeDir * DODGE_SPEED;
+    if (this.t < (this.dodgeAir ? DODGE_AIR : DODGE_LEN)) return true;
+    // Au bout de la roulade, on se retrouve face à celui qu'on vient de passer
+    if (!this.dodgeAir) this.facing = -this.dodgeDir;
+    this.setState(this.grounded ? 'idle' : 'air');
+    return false;
+  }
+
+  breakShield() {
+    this.shield = SHIELD * 0.5;
+    this.shieldT = 0;
+    this.setState('idle');
+    this.dizzy = BREAK_DIZZY;
+    this.dizzyCd = DIZZY_CD;
+    this.ev('sbreak', { x: this.x, y: this.y + this.h / 2 });
   }
 
   takeoff(dir) {
@@ -478,6 +583,7 @@ class Fighter {
   }
 
   startMove(key) {
+    this.atkN = (this.atkN || 0) + 1; // pour l'ordi : il ne décide qu'une fois par coup
     const m = this.moves[key];
     this.move = m;
     this.mf = 0;
@@ -546,7 +652,7 @@ class Fighter {
       }
       if (nx < g.L || nx > g.R) {
         // Pas de chute pendant une attaque, un atterrissage ou au sol
-        if (st === 'attack' || st === 'land' || st === 'jumpsquat' || st === 'knock' || st === 'pickup' || st === 'throw' || st === 'dizzy') {
+        if (st === 'attack' || st === 'land' || st === 'jumpsquat' || st === 'knock' || st === 'pickup' || st === 'throw' || st === 'dizzy' || st === 'shield' || st === 'dodge') {
           nx = clamp(nx, g.L, g.R);
           this.vx = 0;
           this.kx = 0;
@@ -565,7 +671,7 @@ class Fighter {
       return;
     }
     // En l'air
-    const canDrift = st === 'air' || st === 'attack' || st === 'throw';
+    const canDrift = st === 'air' || st === 'attack' || st === 'throw' || st === 'dodge';
     if (canDrift && dir) this.vx = approach(this.vx, dir * this.c.air, AIR_ACCEL * DT);
     else this.vx = approach(this.vx, 0, AIR_FRICTION * DT);
     this.vy -= this.g * DT;
@@ -731,6 +837,7 @@ class Fighter {
   }
 
   resetAir() {
+    this.airDodged = false;
     this.jumpsLeft = this.c.jumps;
     this.boostUsed = false;
     this.fastFall = false;
@@ -1284,6 +1391,7 @@ export class Sim {
 
   applyHit(a, t, g, cx, cy, hb) {
     const dmg = Math.round(g.dmg * a.chargeMul * 10) / 10;
+    if (t.state === 'shield') return this.block(t, dmg, a.facing, a, cx, cy);
     t.pct = Math.min(999, Math.round((t.pct + dmg) * 10) / 10);
     let kb = knockback(g, t.pct, dmg, t.weight);
     if (t.state === 'crouch') kb *= 0.85;
@@ -1333,10 +1441,29 @@ export class Sim {
     }
   }
 
+  // Un coup arrêté par le bouclier. dir : de quel côté il pousse, a : l'attaquant (rien pour un objet)
+  block(t, dmg, dir, a, x, y) {
+    const perfect = t.t <= PERFECT && t.shieldT <= 0 ? 1 : 0;
+    const lag = Math.min(10, Math.floor(3 + dmg * 0.35));
+    if (a) a.hitlag = lag + (perfect ? 14 : 0);
+    if (!perfect) {
+      t.shield -= dmg * SHIELD_HIT;
+      t.hitlag = lag;
+      t.shieldT = Math.round(2 + dmg * 0.7);
+      t.kx = dir * Math.min(9, 2 + dmg * 0.35);
+    }
+    this.ev('block', t, { x, y, dmg, perfect, by: a ? a.idx : -1 });
+    if (t.shield <= 0) t.breakShield();
+  }
+
   // Coup porté par un objet (lancé, explosion, abeilles). p : { dmg, ang, bkb, kbg, by, kind, x, y, stun?, dizzy?, cream? }
   itemHit(t, p) {
     if (!t.hittable() || t.hitlag > 0) return false;
     const dmg = p.dmg;
+    if (t.state === 'shield') {
+      this.block(t, dmg, Math.cos((p.ang * Math.PI) / 180) < 0 ? -1 : 1, null, p.x, p.y);
+      return true;
+    }
     t.pct = Math.min(999, Math.round((t.pct + dmg) * 10) / 10);
     let kb = knockback(p, t.pct, dmg, t.weight);
     if (t.state === 'crouch') kb *= 0.85;
@@ -1381,7 +1508,7 @@ export class Sim {
 
   // Peau de banane : on glisse et on tombe sur le dos (2 %, un peu plus long qu'une chute normale)
   slip(f, by) {
-    if (!f.hittable() || f.hitlag > 0) return false;
+    if (!f.hittable() || f.hitlag > 0 || f.state === 'shield') return false;
     f.pct = Math.min(999, Math.round((f.pct + 2) * 10) / 10);
     f.move = null;
     f.chargeF = 0;

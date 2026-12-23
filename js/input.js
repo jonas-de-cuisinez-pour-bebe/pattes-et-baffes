@@ -1,20 +1,21 @@
-// Clavier, manettes et commandes tactiles → touches tenues {l,r,u,d,a,j,t} et touches pressées {pl,...}.
-// t : Lancer (ramasser, jeter ou attraper un objet).
+// Clavier, manettes et commandes tactiles → touches tenues {l,r,u,d,a,j,t,b} et touches pressées {pl,...}.
+// t : Lancer (ramasser, jeter ou attraper un objet). b : Bouclier (et esquive, avec une direction).
 // Les touches sont lues par position physique (event.code) : ZQSD sur un clavier AZERTY = WASD en QWERTY.
 // Les manettes passent par pads.js (profils, réglages perso, noms des boutons).
 
 import { readPad, stickDe } from './pads.js';
 
 const KEYS = [
-  // Joueur 1 : ZQSD (AZERTY) / WASD (QWERTY), Espace, F ou G pour frapper, E pour lancer
-  { KeyW: 'u', KeyA: 'l', KeyS: 'd', KeyD: 'r', Space: 'a', KeyF: 'a', KeyG: 'a', KeyE: 't' },
-  // Joueur 2 : flèches, Maj droite (ou Alt / Option droite, 0 du pavé) pour frapper, Entrée (ou . du pavé) pour lancer
+  // Joueur 1 : ZQSD (AZERTY) / WASD (QWERTY), Espace, F ou G pour frapper, E pour lancer, Maj gauche ou C pour le bouclier
+  { KeyW: 'u', KeyA: 'l', KeyS: 'd', KeyD: 'r', Space: 'a', KeyF: 'a', KeyG: 'a', KeyE: 't', ShiftLeft: 'b', KeyC: 'b' },
+  // Joueur 2 : flèches, Maj droite (ou Alt / Option droite, 0 du pavé) pour frapper, Entrée (ou . du pavé) pour lancer,
+  // la touche à gauche de Maj droite (ou 1 du pavé) pour le bouclier
   { ArrowUp: 'u', ArrowLeft: 'l', ArrowDown: 'd', ArrowRight: 'r', ShiftRight: 'a', AltRight: 'a', Numpad0: 'a',
-    Enter: 't', NumpadEnter: 't', NumpadDecimal: 't' },
+    Enter: 't', NumpadEnter: 't', NumpadDecimal: 't', Slash: 'b', Numpad1: 'b' },
 ];
-const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'AltRight', 'Enter']);
-const ACTS = ['l', 'r', 'u', 'd', 'a', 'j', 't'];
-const blank = () => ({ l: 0, r: 0, u: 0, d: 0, a: 0, j: 0, t: 0 });
+const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'AltRight', 'Enter', 'Slash']);
+const ACTS = ['l', 'r', 'u', 'd', 'a', 'j', 't', 'b'];
+const blank = () => ({ l: 0, r: 0, u: 0, d: 0, a: 0, j: 0, t: 0, b: 0 });
 
 const down = new Set();
 const latch = [blank(), blank(), blank(), blank()];
@@ -171,7 +172,7 @@ export function attachInput(onAnyInput) {
     } else if (k) {
       const [p, act] = k;
       const map = { l: 'left', r: 'right', u: 'up', d: 'down', a: 'ok', t: 'ok' };
-      if ((act !== 'a' && act !== 't') || !e.repeat) menuEvent(map[act], p);
+      if (map[act] && ((act !== 'a' && act !== 't') || !e.repeat)) menuEvent(map[act], p);
     } else if (!e.repeat) {
       if (e.code === 'Escape' || e.code === 'Backspace') menuEvent('back', -1);
       else if (e.code === 'Tab') menuEvent('tab', -1);
@@ -330,7 +331,7 @@ export function touchPress(act) {
 // Libellés des touches selon la disposition du clavier
 export async function keyLabels() {
   const fr = (navigator.language || '').toLowerCase().startsWith('fr');
-  const lab = { up: fr ? 'Z' : 'W', left: fr ? 'Q' : 'A', down: 'S', right: 'D' };
+  const lab = { up: fr ? 'Z' : 'W', left: fr ? 'Q' : 'A', down: 'S', right: 'D', garde2: fr ? '=' : '/' };
   try {
     if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
       const m = await navigator.keyboard.getLayoutMap();
@@ -339,6 +340,7 @@ export async function keyLabels() {
       lab.left = g('KeyA', lab.left);
       lab.down = g('KeyS', lab.down);
       lab.right = g('KeyD', lab.right);
+      lab.garde2 = g('Slash', lab.garde2);
     }
   } catch {
     // libellés par défaut

@@ -217,6 +217,7 @@ export function setHold(sel, k) {
 export function setKeyLabels(l) {
   $('#k1move').textContent = `${l.up} ${l.left} ${l.down} ${l.right}`;
   $('#k1up').textContent = l.up;
+  $('#k2garde').textContent = l.garde2;
   COMMANDES.zqsd = `${l.up}${l.left}${l.down}${l.right}`;
 }
 
@@ -635,6 +636,7 @@ export function setupTouch() {
   btn('#thit', 'a');
   btn('#tjump', 'j');
   btn('#tthrow', 't');
+  btn('#tgarde', 'b');
 }
 
 // Le bouton Lancer n'est là que quand il sert (objet en main, objet qui arrive)

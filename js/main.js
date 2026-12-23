@@ -920,6 +920,7 @@ function vibrations(e) {
     input.vibre(joueur(e.f), 0.45 + 0.55 * k, 0.35 + 0.4 * k, 140 + 200 * k);
     if (e.by !== e.f) input.vibre(joueur(e.by), 0.12 + 0.2 * k, 0.3 + 0.3 * k, 90);
   } else if (e.type === 'final') input.vibre(joueur(e.by), 0.6, 0.8, 350);
+  else if (e.type === 'sbreak') input.vibre(joueur(e.f), 0.8, 0.8, 300);
   else if (e.type === 'ko') input.vibre(joueur(e.f), 1, 0.7, 450);
 }
 
@@ -934,6 +935,20 @@ function onEvent(e) {
       if (e.item) audio.sfx('ihit', e);
       if (e.homerun) ui.flash('#fff3b0', 0.45);
       ui.bump(e.f);
+      break;
+    // ---- Bouclier et esquive
+    case 'shield':
+    case 'dodge':
+      audio.sfx(e.type);
+      break;
+    case 'block':
+      view.block(e);
+      audio.sfx('block', e);
+      break;
+    case 'sbreak':
+      view.burst(e.x, e.y, colorOf(e.f), 18);
+      audio.sfx('sbreak');
+      ui.flash(colorOf(e.f), 0.2);
       break;
     // ---- Objets
     case 'ispawn':

@@ -24,6 +24,8 @@ Le jeu n'a qu'un bouton, Frappe. Le coup change selon la direction tenue et selo
 - **En l'air** : un coup neutre, un vers l'avant, un vers l'arrière, un vers le bas et un vers le haut. Le coup vers le bas enfonce l'adversaire.
 - **Haut + Frappe en l'air** fait aussi remonter, une fois par saut. C'est ta remontée quand tu es éjecté.
 - **Accroche au bord** : elle est automatique. Ensuite, vers l'arène pour remonter, Haut pour sauter, Frappe pour remonter en frappant, et l'autre côté ou Bas pour lâcher.
+- **Bouclier** (Maj gauche ou C pour le joueur 1, la touche à gauche de Maj droite pour le joueur 2, LT ou RT à la manette, « Garde » sur écran tactile) : il arrête tous les coups mais s'use, et se refait quand on le baisse. S'il casse, on est sonné. Levé juste avant le coup, il ne s'use pas et l'attaquant reste figé un instant.
+- **Esquive** : Bouclier avec Gauche ou Droite fait une roulade qu'on ne peut pas toucher. En l'air, Bouclier fait une feinte, une fois par saut.
 - **Saut court** : relâche Haut tout de suite.
 - **Garde Bas sur une plaque rouge** (Tour du château) : tu passes à travers et tu tombes sur ce qu'il y a dessous. Un appui bref ne fait pas tomber.
 
@@ -39,17 +41,17 @@ Dans les menus :
 - À la fin du combat : Revanche, Autre niveau ou Autres combattants.
 - M coupe tous les sons. Le bouton en forme de note, à côté du haut-parleur, coupe la musique seule.
 
-**Manettes** : jusqu'à quatre, dans l'ordre des joueurs humains tant qu'on n'a pas choisi. Le navigateur ne montre une manette qu'après un premier appui sur l'un de ses boutons, jeu ouvert. Par défaut : croix ou stick pour bouger, A ou Y pour sauter, B, X, RB ou RT pour frapper, LB ou LT pour lancer, Start pour la pause. Sur une manette PlayStation ou Switch, ce sont les boutons aux mêmes places. Les 8BitDo reliées en Bluetooth, qui rangent leurs boutons autrement, sont reconnues et réglées d'office.
+**Manettes** : jusqu'à quatre, dans l'ordre des joueurs humains tant qu'on n'a pas choisi. Le navigateur ne montre une manette qu'après un premier appui sur l'un de ses boutons, jeu ouvert. Par défaut : croix ou stick pour bouger, A ou Y pour sauter, B, X ou RB pour frapper, LB pour lancer, LT ou RT pour le bouclier, Start pour la pause. Sur une manette PlayStation ou Switch, ce sont les boutons aux mêmes places. Les 8BitDo reliées en Bluetooth, qui rangent leurs boutons autrement, sont reconnues et réglées d'office.
 
 **Régler la manette** : l'icône de manette sur l'écran de sélection ouvre un écran où chaque action s'allume quand on appuie sur son bouton. « Vibrations » y coupe ou remet les secousses sur les gros coups (si la manette et le navigateur savent le faire).
 - « Changer » donne un autre bouton à une action, « + » lui en ajoute un. Un bouton ne sert qu'à une action : il quitte celle qu'il avait.
-- « Tout régler » demande les boutons l'un après l'autre : Sauter, Frapper, Lancer, Pause. « Régler la croix » fait de même pour les quatre directions.
+- « Tout régler » demande les boutons l'un après l'autre : Sauter, Frapper, Lancer, Bouclier, Pause. « Régler la croix » fait de même pour les quatre directions.
 - « Par défaut » revient au réglage d'origine.
 - Le stick gauche fait toujours bouger.
 - Le réglage est gardé dans le navigateur, pour chaque modèle de manette.
 - Sur cet écran, les boutons de la manette ne font que s'allumer : on le pilote à la souris, au doigt ou au clavier (flèches, Entrée, Échap). À la manette seule, garde Start pour tout régler et garde B pour revenir.
 
-**Écran tactile** : un joystick à gauche, Saut et Frappe à droite. Un bouton Lancer apparaît quand tu tiens un objet ou qu'un objet lancé arrive sur toi. Sur téléphone, tu joues contre l'ordi.
+**Écran tactile** : un joystick à gauche, Saut, Frappe et Garde à droite. Un bouton Lancer apparaît quand tu tiens un objet ou qu'un objet lancé arrive sur toi. Sur téléphone, tu joues contre l'ordi.
 
 ## Crée ton perso
 
@@ -180,6 +182,8 @@ node outils/test-objets.mjs --vite
 ```
 
 Il vérifie 25 règles des objets : apparition, ramassage, lancers dans les quatre directions, attraper au vol, explosion, pièges, essaim, boomerang, poêle, baguette, poisson, parapluie, objet perdu à l'éjection. Ensuite, il fait jouer l'ordi difficile avec objets sur les deux niveaux et compte ce qui se passe par combat. `--vite` ne fait que les vérifications.
+
+`node outils/test-bouclier.mjs` contrôle le bouclier, l'esquive et l'usage qu'en fait l'ordi ; `node outils/test-vibrations.mjs` contrôle les vibrations.
 
 `node outils/test-valise.mjs` contrôle le code qui transporte les persos.
 

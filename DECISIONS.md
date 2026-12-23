@@ -461,3 +461,15 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 ## 23/12/2026 : accueil réduit à « Jouer »
 
 - L'accueil n'a plus qu'un bouton, « Jouer ». « Commandes » (touches et coups) et « Mes persos » sont en haut du choix du combattant, à côté de l'icône manette ; la création d'un perso passe par la case « Toi ? ».
+
+## 23/12/2026 : dépôt git, vibrations
+
+- Un commit par nouveauté, dépôt GitHub privé. `dist/`, `sauvegardes/` (persos privés) et `essai-sculpture/` ne sont pas suivis.
+- Les manettes vibrent sur les gros coups seulement (recul de 55 ou plus) : fort pour qui le prend, léger pour qui le donne, long sur une vie perdue. Réglage dans l'écran Manette.
+
+## 23/12/2026 : bouclier et esquive
+
+- Une seule touche de plus pour les deux gestes, pour que ça reste simple : garder = bouclier, avec une direction = roulade, en l'air = feinte.
+- Le bouclier s'use (4 secondes tenu) et casse : sinon on resterait derrière. La roulade ne se répète pas tout de suite, et s'arrête au bord du vide.
+- À la manette, les gâchettes LT et RT passent au bouclier ; elles doublaient Lancer et Frapper. Un réglage perso déjà fait garde ses boutons.
+- L'ordi s'en sert selon son niveau (rarement au niveau 1). La durée des combats ne change pas.
