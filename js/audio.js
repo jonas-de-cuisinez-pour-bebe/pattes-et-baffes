@@ -1,0 +1,514 @@
+// Sons et musique fabriqués à la volée avec WebAudio : aucun fichier son.
+// Le navigateur n'autorise le son qu'après un geste du joueur : init() est appelée au premier clic ou à la première touche.
+
+import { lecteur } from './musique.js';
+
+let ctx = null;
+let master = null;
+let sfxBus = null;
+let musBus = null;
+let noiseBuf = null;
+let muted = false;
+
+export function isMuted() {
+  return muted;
+}
+
+export function setMuted(m) {
+  muted = !!m;
+  if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.85, ctx.currentTime, 0.03);
+}
+
+export function initAudio() {
+  if (ctx) {
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return;
+  }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    ctx = new AC();
+  } catch {
+    ctx = null;
+    return;
+  }
+  master = ctx.createGain();
+  master.gain.value = muted ? 0 : 0.85;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -16;
+  comp.ratio.value = 4;
+  comp.attack.value = 0.004;
+  comp.release.value = 0.2;
+  comp.connect(master);
+  master.connect(ctx.destination);
+  sfxBus = ctx.createGain();
+  sfxBus.gain.value = 0.9;
+  sfxBus.connect(comp);
+  musBus = ctx.createGain();
+  musBus.gain.value = 0.1;
+  musBus.connect(comp);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  if (wantMusic) startMusic();
+}
+
+// ---- Briques de son
+function tone(type, f0, f1, dur, vol, when = 0, dest = sfxBus, attack = 0.005) {
+  const t = ctx.currentTime + when;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g);
+  g.connect(dest);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+function noise(dur, vol, type, f0, f1, q = 1, when = 0, dest = sfxBus) {
+  const t = ctx.currentTime + when;
+  const s = ctx.createBufferSource();
+  s.buffer = noiseBuf;
+  s.loop = true;
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f);
+  f.connect(g);
+  g.connect(dest);
+  s.start(t, Math.random() * 0.5);
+  s.stop(t + dur + 0.02);
+}
+
+// ---- Bruitages
+export function sfx(name, p = {}) {
+  if (!ctx || muted) return;
+  switch (name) {
+    case 'hit': {
+      const k = Math.min(1.6, 0.45 + (p.dmg || 8) / 14);
+      tone('sine', 170 * (1.2 - k * 0.2), 45, 0.12 + 0.06 * k, 0.55 * k);
+      noise(0.07 + 0.03 * k, 0.45 * k, 'bandpass', 2600, 700, 0.9);
+      if ((p.kb || 0) > 100) {
+        tone('sine', 95, 28, 0.42, 0.7);
+        noise(0.35, 0.35, 'lowpass', 2400, 120, 0.7);
+      }
+      if (p.charged) tone('square', 880, 1320, 0.09, 0.05);
+      break;
+    }
+    case 'swing':
+      noise(p.heavy ? 0.2 : 0.12, p.heavy ? 0.16 : 0.1, 'bandpass', p.heavy ? 380 : 700, p.heavy ? 1500 : 2600, 1.4);
+      break;
+    case 'jump':
+      tone('square', 280, 520, 0.08, 0.045);
+      break;
+    case 'djump':
+      tone('triangle', 420, 820, 0.11, 0.09);
+      noise(0.08, 0.05, 'highpass', 2000, 4000, 0.7);
+      break;
+    case 'land':
+      noise(p.hard ? 0.16 : 0.06, p.hard ? 0.4 : 0.12, 'lowpass', p.hard ? 600 : 420, 120, 0.8);
+      if (p.hard) tone('sine', 110, 40, 0.18, 0.4);
+      break;
+    case 'bounce':
+      tone('sine', 130, 50, 0.16, 0.45);
+      noise(0.1, 0.25, 'lowpass', 900, 150, 0.8);
+      break;
+    case 'ledge':
+      tone('square', 1100, 900, 0.035, 0.04);
+      break;
+    case 'spring':
+      // Boing : d'autant plus grave et long que le champignon est gros
+      tone('sine', 200 - 70 * (p.k || 0), 560 + 260 * (p.k || 0), 0.16 + 0.12 * (p.k || 0), 0.3);
+      tone('triangle', 420, 980, 0.12, 0.08, 0.05);
+      break;
+    case 'burn':
+      noise(0.5, 0.32, 'highpass', 2400, 6500, 0.8);
+      tone('sawtooth', 340, 980, 0.2, 0.07);
+      tone('square', 980, 620, 0.16, 0.04, 0.18);
+      break;
+    case 'rumble': {
+      // Grondement qui enfle jusqu'au jaillissement
+      const d = Math.min(4, (p.n || 120) / 60);
+      tone('sine', 38, 62, d, 0.55, 0, sfxBus, d * 0.8);
+      tone('sawtooth', 31, 47, d, 0.1, 0, sfxBus, d * 0.8);
+      for (let i = 0; i < d * 5; i++) noise(0.24, 0.1 + 0.05 * i / d, 'lowpass', 260, 90, 0.8, i * 0.2);
+      break;
+    }
+    case 'geyser': {
+      const d = Math.min(4, (p.n || 160) / 60 + 0.4);
+      tone('sine', 90, 28, 0.9, 0.8);
+      noise(d, 0.5, 'lowpass', 2600, 300, 0.6);
+      noise(d * 0.8, 0.14, 'highpass', 2500, 5000, 0.7, 0.05);
+      break;
+    }
+    case 'rush':
+      noise(0.7, 0.2, 'lowpass', 180, 900, 0.8);
+      tone('sine', 55, 110, 0.6, 0.2, 0, sfxBus, 0.3);
+      break;
+    case 'prick':
+      // Aïe ! Un petit cri aigu et des feuilles froissées
+      noise(0.12, 0.3, 'highpass', 3200, 5200, 0.8);
+      tone('square', 760, 1500, 0.09, 0.07);
+      tone('square', 1500, 900, 0.14, 0.06, 0.09);
+      break;
+    case 'rustle':
+      noise(0.16, 0.2, 'highpass', 3600, 2400, 0.8);
+      break;
+    case 'poison':
+      noise(0.6, 0.18, 'lowpass', 900, 300, 0.8);
+      [220, 165, 247, 139].forEach((f, i) => tone('sine', f, f * 1.7, 0.1, 0.14, i * 0.09));
+      break;
+    case 'ptick':
+      tone('sine', 190, 330, 0.08, 0.12);
+      tone('sine', 150, 270, 0.08, 0.1, 0.07);
+      break;
+    // ---- Planète de Noé
+    case 'ball':
+      // Sifflement qui descend
+      tone('sine', 1500, 420, 1.1, 0.07, 0, sfxBus, 0.2);
+      noise(1, 0.07, 'bandpass', 1400, 500, 1, 0, sfxBus);
+      break;
+    case 'impact':
+      tone('sine', 110, 34, 0.35, 0.6);
+      noise(0.35, 0.4, 'lowpass', 1500, 220, 0.8);
+      if (p.breaks) for (let i = 0; i < 4; i++) noise(0.07, 0.2, 'bandpass', 2200 - i * 300, 900, 1.2, 0.12 + i * 0.13);
+      break;
+    case 'sprout':
+      // Une pousse sort de terre
+      tone('triangle', 180, 420, 0.35, 0.09);
+      noise(0.25, 0.08, 'lowpass', 900, 300, 0.8);
+      break;
+    case 'bwarn':
+      for (let i = 0; i < 4; i++) tone('square', 330 + i * 60, 300 + i * 60, 0.07, 0.05, i * 0.3);
+      break;
+    case 'bboom':
+      tone('sine', 150, 32, 0.55, 0.7);
+      noise(0.6, 0.55, 'lowpass', 2600, 160, 0.8);
+      noise(0.35, 0.15, 'highpass', 2600, 1500, 0.8, 0.08);
+      break;
+    case 'chunk':
+      tone('sawtooth', 90, 30, 0.8, 0.14);
+      noise(0.8, 0.28, 'lowpass', 700, 120, 0.8);
+      break;
+    case 'alien':
+      // Bli-blou-bli : il se moque
+      [660, 990, 740, 1180, 830, 1320].forEach((f, i) => tone('square', f, f * 1.25, 0.09, 0.07, i * 0.09));
+      break;
+    case 'free':
+      tone('triangle', 420, 1260, 0.18, 0.14);
+      break;
+    case 'starin':
+      [1319, 1568, 1976, 2637].forEach((f, i) => tone('sine', f, f, 0.5, 0.07, i * 0.09));
+      break;
+    case 'starwarn':
+      for (let i = 0; i < 4; i++) tone('square', 1760, 1500, 0.07, 0.05, i * 0.35);
+      break;
+    case 'hoho':
+      // Ho, ho, ho, et des grelots
+      [0, 0.2, 0.4].forEach((w, i) => {
+        tone('sawtooth', 165 - i * 12, 110, 0.16, 0.16, w);
+        tone('sine', 330 - i * 24, 220, 0.16, 0.2, w);
+      });
+      for (let i = 0; i < 6; i++) tone('sine', 3136 + (i % 2) * 600, 3136, 0.07, 0.04, i * 0.09);
+      break;
+    case 'gift':
+      [1047, 1319, 1568, 2093].forEach((f, i) => tone('triangle', f, f, 0.35, 0.1, i * 0.06));
+      noise(0.18, 0.12, 'highpass', 2500, 6000, 0.7);
+      break;
+    case 'nwarn':
+      tone('square', 620 + (3 - (p.n || 1)) * 160, 620 + (3 - (p.n || 1)) * 160, 0.14, 0.09);
+      noise(0.5, 0.05, 'highpass', 4000, 7000, 0.5);
+      break;
+    case 'nboom':
+      sfx('boom');
+      tone('sine', 85, 24, 1, 0.6);
+      break;
+    // ---- Mars
+    case 'mstab':
+      noise(0.1, 0.16, 'highpass', 4200, 7000, 0.9);
+      tone('triangle', 1900, 2600, 0.12, 0.06);
+      break;
+    case 'rwarn': {
+      const last = (p.n || 1) === 1;
+      tone('square', last ? 990 : 660, last ? 990 : 660, 0.16, 0.08);
+      tone('sine', 46, 60, 0.9, 0.3, 0, sfxBus, 0.4);
+      noise(0.9, 0.1, 'lowpass', 300, 600, 0.7);
+      break;
+    }
+    case 'rgo':
+      tone('sine', 70, 34, 1.6, 0.7);
+      noise(2.6, 0.42, 'lowpass', 700, 2400, 0.6);
+      noise(2, 0.1, 'highpass', 2200, 4200, 0.7, 0.1);
+      break;
+    case 'ride':
+      tone('triangle', 520, 1040, 0.14, 0.14);
+      break;
+    case 'rback':
+      noise(2.1, 0.22, 'lowpass', 1800, 260, 0.6);
+      break;
+    // ---- Jungle
+    case 'zap':
+      for (let i = 0; i < 7; i++) tone('sawtooth', 90 + (i % 2) * 70, 60 + (i % 3) * 50, 0.05, 0.13, i * 0.05);
+      noise(0.36, 0.2, 'highpass', 3200, 6500, 0.8);
+      break;
+    case 'vine':
+      noise(0.09, 0.1, 'bandpass', 900, 1700, 1);
+      tone('triangle', 300, 460, 0.08, 0.07);
+      break;
+    case 'glou':
+      tone('sine', 150 + (p.k || 0) * 60, 320, 0.13, 0.2);
+      tone('sine', 230, 120, 0.1, 0.12, 0.1);
+      break;
+    case 'swallow':
+      tone('sine', 420, 60, 0.7, 0.3);
+      noise(0.5, 0.16, 'lowpass', 700, 150, 0.8);
+      break;
+    // ---- Plage
+    case 'splash': {
+      const k = p.k || 0.4;
+      noise(0.18 + 0.4 * k, 0.1 + 0.25 * k, 'lowpass', 2600, 500, 0.7);
+      noise(0.12 + 0.2 * k, 0.05 + 0.1 * k, 'highpass', 2400, 5200, 0.7, 0.03);
+      break;
+    }
+    case 'bubbles':
+      for (let i = 0; i < 9; i++) tone('sine', 240 + (i % 4) * 70, 520 + (i % 3) * 90, 0.07, 0.1, i * 0.12);
+      break;
+    case 'croc':
+      noise(0.07, 0.4, 'bandpass', 1500, 500, 1.4);
+      tone('square', 210, 70, 0.14, 0.14);
+      tone('triangle', 900, 1500, 0.16, 0.09, 0.08);
+      break;
+    case 'tide':
+      noise(1.9, 0.26, 'lowpass', 300, 1500, 0.6);
+      break;
+    case 'raftgo':
+      tone('sine', 120, 520, 1.2, 0.22);
+      noise(2.4, 0.26, 'lowpass', 900, 3000, 0.6);
+      [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.3, 0.09, i * 0.1));
+      break;
+    case 'raftin':
+      [784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, 0.3, 0.1, i * 0.08));
+      break;
+    case 'monkey':
+      // Hou hou, ha ha !
+      [520, 700, 520, 780].forEach((f, i) => tone('triangle', f, f * 1.35, 0.08, 0.06, i * 0.09));
+      break;
+    case 'toss':
+      noise(0.14, 0.09, 'bandpass', 700, 1500, 1);
+      break;
+    case 'crack':
+      noise(0.05, 0.2, 'bandpass', p.soft ? 400 : 1700, 500, 1.4);
+      tone('triangle', p.soft ? 160 : 420, 130, 0.07, 0.12);
+      break;
+    case 'nback':
+      noise(0.12, 0.22, 'lowpass', 600, 140, 0.8, 0.5);
+      break;
+    case 'starfall':
+      tone('sine', 2200, 180, 1.6, 0.13, 0, sfxBus, 0.1);
+      break;
+    case 'sizzle':
+      noise(0.35, 0.16, 'highpass', 3000, 7000, 0.8);
+      break;
+    case 'drop':
+      noise(0.05, 0.09, 'bandpass', 1300, 600, 1.2);
+      tone('triangle', 380, 240, 0.05, 0.04);
+      break;
+    case 'charge':
+      tone('sawtooth', 220, 660, 0.9, 0.035, 0, sfxBus, 0.2);
+      break;
+    case 'rise':
+      tone('triangle', 330, 990, 0.16, 0.08);
+      break;
+    case 'ko':
+      tone('sine', 85, 26, 0.75, 0.85);
+      noise(0.9, 0.5, 'lowpass', 4200, 160, 0.6);
+      tone('sawtooth', 200, 1400, 0.45, 0.06, 0.02);
+      break;
+    case 'final':
+      tone('sine', 60, 30, 1.1, 0.9);
+      noise(0.5, 0.5, 'bandpass', 1800, 300, 0.8);
+      tone('triangle', 1568, 1568, 0.9, 0.08, 0.05);
+      tone('triangle', 2093, 2093, 0.8, 0.05, 0.12);
+      break;
+    case 'respawn':
+      [523, 659, 784].forEach((f, i) => tone('triangle', f, f, 0.12, 0.07, i * 0.07));
+      break;
+    case 'move':
+      tone('triangle', 720, 720, 0.04, 0.06);
+      break;
+    case 'ok':
+      tone('triangle', 660, 660, 0.06, 0.09);
+      tone('triangle', 990, 990, 0.1, 0.09, 0.06);
+      break;
+    case 'back':
+      tone('triangle', 520, 330, 0.1, 0.08);
+      break;
+    case 'count':
+      tone('square', 440, 440, 0.14, 0.07);
+      break;
+    case 'go':
+      tone('square', 880, 880, 0.4, 0.07);
+      tone('square', 1318.5, 1318.5, 0.4, 0.05);
+      noise(0.3, 0.12, 'highpass', 3000, 6000, 0.6);
+      break;
+    case 'win':
+      [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) =>
+        tone('square', f, f, i === 5 ? 0.5 : 0.14, 0.06, i * 0.12));
+      break;
+    // ---- Objets
+    case 'spawn':
+      [880, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.1, 0.04, i * 0.06));
+      break;
+    case 'iland':
+      noise(0.05, p.spawn ? 0.06 : 0.1, 'lowpass', 700, 200, 0.8);
+      break;
+    case 'vanish':
+      tone('sine', 700, 300, 0.15, 0.05);
+      noise(0.12, 0.05, 'highpass', 2500, 5000, 0.7);
+      break;
+    case 'pickup':
+      tone('triangle', 520, 780, 0.07, 0.08);
+      break;
+    case 'catch':
+      tone('triangle', 660, 990, 0.06, 0.09);
+      tone('triangle', 990, 1320, 0.08, 0.07, 0.05);
+      break;
+    case 'throw':
+      noise(0.12, 0.12, 'bandpass', 900, 2600, 1.2);
+      tone('triangle', 300, 520, 0.08, 0.04);
+      break;
+    case 'whoosh':
+      noise(0.3, 0.1, 'bandpass', 500, 1800, 2);
+      noise(0.3, 0.06, 'bandpass', 1800, 600, 2, 0.15);
+      break;
+    case 'boom':
+      tone('sine', 120, 30, 0.8, 0.95);
+      noise(1.0, 0.8, 'lowpass', 2600, 90, 0.5);
+      noise(0.25, 0.4, 'bandpass', 1200, 300, 0.8);
+      break;
+    case 'fuse':
+      noise(0.35, 0.06, 'highpass', 4000, 7000, 0.5);
+      break;
+    case 'tick':
+      tone('square', 1500, 1500, 0.03, 0.05);
+      break;
+    case 'trap':
+      tone('triangle', 300, 200, 0.06, 0.06);
+      break;
+    case 'splat':
+      noise(0.18, 0.35, 'lowpass', 1600, 300, 1.4);
+      tone('sine', 220, 90, 0.12, 0.25);
+      break;
+    case 'slip':
+      tone('triangle', 900, 250, 0.35, 0.1);
+      noise(0.15, 0.12, 'bandpass', 2000, 800, 1);
+      break;
+    case 'buzz':
+      noise(0.08, 0.2, 'bandpass', 1500, 900, 1.2);
+      for (let i = 0; i < 3; i++) tone('sawtooth', 205 + i * 9, 228 + i * 6, 0.7, 0.025, i * 0.03);
+      break;
+    case 'sting':
+      tone('sawtooth', 640, 420, 0.07, 0.05);
+      break;
+    case 'crumbs':
+      noise(0.09, 0.2, 'bandpass', 2400, 1600, 1.6);
+      noise(0.07, 0.15, 'bandpass', 1900, 1500, 1.6, 0.05);
+      break;
+    case 'reflect':
+      tone('sine', 523, 520, 0.5, 0.18);
+      tone('sine', 1046, 1040, 0.35, 0.08);
+      break;
+    case 'fullcharge':
+      tone('square', 1046, 1046, 0.08, 0.06);
+      tone('square', 1568, 1568, 0.14, 0.05, 0.07);
+      break;
+    case 'dizzy':
+      [1568, 1760, 1568, 1976].forEach((f, i) => tone('sine', f, f * 1.02, 0.08, 0.05, i * 0.09));
+      break;
+    // Bruit propre à l'objet qui frappe, en plus du coup
+    case 'ihit':
+      switch (p.item) {
+        case 'bat':
+        case 'boomerang':
+          tone('square', 900, 600, 0.05, 0.09);
+          noise(0.05, 0.25, 'bandpass', 2200, 1400, 2.2);
+          break;
+        case 'pan':
+          tone('sine', 392, 388, 0.7, 0.3);
+          tone('sine', 1180, 1170, 0.5, 0.1);
+          tone('triangle', 784, 780, 0.6, 0.08);
+          break;
+        case 'fish':
+          noise(0.08, 0.45, 'highpass', 1800, 900, 0.8);
+          tone('sine', 160, 70, 0.1, 0.3);
+          break;
+        case 'baguette':
+          noise(0.06, 0.3, 'bandpass', 2600, 1800, 1.8);
+          noise(0.05, 0.2, 'bandpass', 2000, 1500, 1.8, 0.04);
+          break;
+        case 'umbrella':
+          noise(0.09, 0.3, 'lowpass', 1400, 500, 1);
+          tone('triangle', 260, 140, 0.08, 0.12);
+          break;
+        case 'bees':
+          tone('sawtooth', 620, 380, 0.06, 0.05);
+          break;
+        case 'hive':
+          tone('square', 500, 300, 0.05, 0.08);
+          break;
+        default:
+          break;
+      }
+      if (p.homerun) {
+        tone('square', 1320, 1320, 0.05, 0.1);
+        noise(0.15, 0.5, 'highpass', 3000, 1500, 0.8);
+        [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.18, 0.07, 0.12 + i * 0.09));
+      }
+      break;
+    default:
+      break;
+  }
+}
+
+// ---- Musique (voir musique.js)
+let wantMusic = null;
+let musique = true; // réglage à part : on peut garder les bruitages sans la musique
+let lect = null;
+let joue = null;
+let timer = null;
+
+export function music(name) {
+  wantMusic = name;
+  if (ctx) startMusic();
+}
+
+export const isMusic = () => musique;
+export function setMusic(on) {
+  musique = !!on;
+  if (ctx) startMusic();
+}
+
+function startMusic() {
+  const name = musique ? wantMusic : null;
+  if (joue === name) return;
+  joue = name;
+  lect ||= lecteur(ctx, musBus, noiseBuf);
+  lect.change(name);
+  if (name && !timer) timer = setInterval(() => ctx.state === 'running' && !muted && lect.avance(ctx.currentTime + 0.25), 60);
+  if (!name && timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "pattes-et-baffes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node outils/test-sim.mjs",
+    "build": "node outils/build.mjs"
+  }
+}

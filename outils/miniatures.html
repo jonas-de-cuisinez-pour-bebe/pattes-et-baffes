@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!-- Photographie les niveaux pour l'écran « Choisis le niveau ». À refaire quand un décor change :
+     node outils/miniatures.mjs, puis ouvrir http://localhost:8780/outils/miniatures.html?envoi=1 -->
+<head><meta charset="utf-8"><title>Miniatures des niveaux</title>
+<style>body{margin:0;background:#222;color:#fff;font:14px system-ui}#gl{position:fixed;left:-9999px}#out{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px}img{width:100%;display:block}</style></head>
+<body><canvas id="gl"></canvas><div id="tags" hidden></div><div id="out"></div><p id="fin"></p>
+<script type="module">
+import { Sim, NOINPUT } from '../js/sim.js';
+import { View } from '../js/render.js';
+import { STAGES } from '../js/stages.js';
+
+// Cadre : centre et recul ; j1 et j2 : animal, x, y, sens, au sol ; n : images jouées avant la photo
+const VUES = {
+  arene: { cam: [0, 1.5, 15], j1: ['renard', -1.5, 1.3, 1, false], j2: ['ours', 1.3, 0, -1, true], n: 7, a: [{}, {}] },
+  tour: { cam: [6.4, 9.6, 27], j1: ['chat', 3.6, 10.6, 1, false], j2: ['lion', 12.4, 14, -1, true], n: 6, a: [{}, {}] },
+  volcan: { cam: [0, 7, 27], j1: ['grenouille', -7.8, 8.6, 1, false], j2: ['cochon', 6.4, 1.6, -1, true], n: 6, a: [{}, {}] },
+  foret: { cam: [1, 5.6, 27], j1: ['lapin', 2.2, 5.8, 1, false], j2: ['renard', 7, 4.6, -1, true], n: 6, a: [{}, {}] },
+  planete: { cam: [0, 3.4, 26], j1: ['elephant', -3.4, 0.6, 1, false], j2: ['grenouille', 4.6, 6, -1, false], n: 6, a: [{}, {}] },
+  noel: { cam: [1.6, 3.4, 24], j1: ['renard', -8.6, 4.2, 1, false], j2: ['lapin', 8.6, 6.4, -1, false], n: 7, a: [{}, {}] },
+  jungle: { cam: [-1.5, 6.4, 27], j1: ['renard', -10.4, 4, 1, false], j2: ['lapin', 6, 7, -1, true], n: 24, a: [{ r: 1 }, {}] },
+  plage: { cam: [0.6, 4.2, 26], j1: ['renard', -7.2, 4.4, 1, false], j2: ['lapin', 1.6, 0, -1, true], n: 6, a: [{}, {}] },
+  mars: { cam: [-0.4, 5.2, 28], j1: ['renard', -10.2, 5.2, 1, false], j2: ['lapin', 8.3, 7.6, -1, false], n: 7, a: [{}, {}] },
+  prince: { cam: [0, -4.4, 24], j1: ['lion', 0.1, 0.8, -1, false], j2: ['lapin', 8, 0, -1, true], n: 6, a: [{}, {}] },
+};
+const W = 1280, H = 720, w = 560, h = 315;
+const view = new View(document.getElementById('gl'), document.getElementById('tags'));
+view.r.setPixelRatio(1);
+view.r.setSize(W, H, false);
+view.cam.aspect = W / H;
+view.cam.fov = 34;
+view.cam.updateProjectionMatrix();
+view.W = W;
+view.H = H;
+window.view = view;
+const out = {};
+for (const S of STAGES) {
+  const V = VUES[S.id];
+  const sim = new Sim([{ char: V.j1[0] }, { char: V.j2[0] }], { stocks: 3, seed: 7, stage: S.id, items: false });
+  const step = (I) => sim.step(I.map((q) => ({ ...NOINPUT, ...q })));
+  for (let i = 0; i < (V.avant || 0); i++) step([{}, {}]);
+  [V.j1, V.j2].forEach((p, i) => sim.fighters[i].reset(p[1], p[2], p[3], p[4]));
+  view.fightTarget = () => ({ cx: V.cam[0], cy: V.cam[1], d: V.cam[2] });
+  view.setFight(sim, [{ label: '', color: '#fff' }, { label: '', color: '#fff' }]);
+  for (let i = 0; i < V.n; i++) {
+    const I = V.a.map((q) => ({ ...q, ...(i === 0 ? { pa: q.a, pj: q.j } : {}) }));
+    step(I);
+    view.snap = true;
+    view.update(1 / 60, 1 / 60, 3 + i / 60, 1);
+  }
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(view.canvas, 0, 0, w, h);
+  out[S.id] = c.toDataURL('image/webp', 0.84);
+  document.getElementById('out').insertAdjacentHTML('beforeend', `<img src="${out[S.id]}">`);
+}
+window.poids = Object.entries(out).map(([k, v]) => `${k} ${(v.length / 1024).toFixed(0)}`).join(', ');
+if (new URLSearchParams(location.search).get('envoi') === '1') {
+  const r = await fetch('http://localhost:8791/', { method: 'POST', body: JSON.stringify(out) });
+  document.getElementById('fin').textContent = await r.text();
+}
+</script></body></html>

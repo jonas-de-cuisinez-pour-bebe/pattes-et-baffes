@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!-- Regarder un niveau sans jouer : outils/scene.html?n=mars. Dans la console : photo(x, y, recul, images, (sim) => …) -->
+<head><meta charset="utf-8"><title>Scène</title><style>body{margin:0;background:#222}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body><canvas id="gl"></canvas><div id="tags" hidden></div>
+<script type="module">
+import { Sim, NOINPUT } from '../js/sim.js';
+import { View } from '../js/render.js';
+const q = new URLSearchParams(location.search);
+const view = new View(document.getElementById('gl'), document.getElementById('tags'));
+let sim, T = 3;
+window.debut = (a = 'lion', b = 'ours') => {
+  sim = window.sim = new Sim([{ char: a }, { char: b }], { stage: q.get('n') || 'mars', seed: 7 });
+  view.setFight(sim, [{ label: '', color: '#fff' }, { label: '', color: '#fff' }]);
+};
+window.photo = (x, y, d, n = 1, avant, touches = [{}, {}]) => {
+  if (avant) avant(sim);
+  view.fightTarget = () => ({ cx: x, cy: y, d });
+  for (let i = 0; i < n; i++) {
+    sim.step(touches.map((k) => ({ ...NOINPUT, ...k })));
+    for (const e of sim.events) if (['spring', 'prick', 'burn', 'mstab', 'rgo', 'ride', 'zap', 'vine', 'swallow', 'crack', 'splash', 'croc', 'raftgo', 'nuage'].includes(e.type)) view[e.type](e);
+    view.snap = true;
+    view.update(1 / 60, 1 / 60, (T += 1 / 60), 1);
+  }
+  return { ap: view.r.info.render.calls, tri: view.r.info.render.triangles };
+};
+window.view = view;
+debut();
+photo(0, 4.6, 34, 5);
+</script></body></html>

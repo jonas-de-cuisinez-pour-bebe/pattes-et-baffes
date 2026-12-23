@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!-- Personne derrière les jauges : outils/jauges.html, puis dans la console await mesure(4) ; ?avant=1 pour la version sans bande -->
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jauges</title></head>
+<body><canvas id="gl" style="position:fixed;inset:0;width:100vw;height:100vh"></canvas><div id="tags"></div><div id="hud" hidden></div>
+<script type="module">
+import { Sim } from '../js/sim.js';
+import { View } from '../js/render.js';
+import { STAGES } from '../js/stages.js';
+import { createAI, aiInput } from '../js/ai.js';
+import * as ui from '../js/ui.js';
+const page = await (await fetch('../index.html')).text();
+document.head.insertAdjacentHTML('beforeend', page.match(/<style[\s\S]*?<\/style>/)[0]);
+const view = (window.view = new View(document.getElementById('gl'), document.getElementById('tags')));
+const COUL = ['#ef5350', '#4285f4', '#43a55b', '#ef8f2f'];
+const NOMS = ['renard', 'lapin', 'elephant', 'chat'];
+window.partie = (id, n = 4, graine = 3) => {
+  const sim = (window.sim = new Sim(NOMS.slice(0, n).map((char) => ({ char })), { stage: id, seed: graine, items: true }));
+  window.ai = sim.fighters.map(() => createAI(2));
+  const L = sim.fighters.map((_, i) => ({ label: i ? `ORDI ${i + 1}` : 'J1', color: COUL[i] }));
+  view.setFight(sim, L);
+  ui.setupHUD(sim, L);
+  view.snap = true;
+};
+let T = 0;
+// Avance d'autant d'images et dit combien de fois un combattant (de la tête aux pieds) touche une jauge
+window.avance = (images, dessine = 6) => {
+  let vus = 0, caches = 0, auSol = 0, pire = 0;
+  const gl = view.r, vrai = gl.render;
+  const V = view.look.clone();
+  for (let i = 0; i < images && !sim.over; i++) {
+    sim.step(sim.fighters.map((f, k) => aiInput(ai[k], f, sim)));
+    ui.updateHUD(sim);
+    if (i % dessine) gl.render = () => {};
+    view.update(1 / 60, 1 / 60, (T += 1 / 60), 1);
+    gl.render = vrai;
+    if (i % 3) continue;
+    const pc = [...document.querySelectorAll('.pc')].map((e) => e.getBoundingClientRect());
+    for (const a of view.actors) {
+      const f = a.src;
+      if (!f || a.hidden || !f.alive || f.state === 'respawn') continue;
+      const p = a.R.root.position, w = view.round ? -a.R.root.rotation.z : 0;
+      const at = (u) => (V.set(p.x + Math.sin(w) * u, p.y + Math.cos(w) * u, p.z).project(view.cam), [(V.x / 2 + 0.5) * innerWidth, (0.5 - V.y / 2) * innerHeight]);
+      const [x, y0] = at(0), [x1, y1] = at(f.h);
+      const haut = Math.min(y0, y1), bas = Math.max(y0, y1);
+      vus++;
+      if (pc.some((r) => x > r.left - 6 && x < r.right + 6 && bas > r.top && haut < r.bottom)) {
+        caches++;
+        if (f.grounded) auSol++;
+      }
+    }
+  }
+  return { vus, caches, auSol };
+};
+window.mesure = (n = 4, images = 1200) => STAGES.map((s) => {
+  partie(s.id, n);
+  const r = avance(images, 20);
+  return `${s.id} ${r.caches}/${r.vus} (au sol ${r.auSol}) bande ${Math.round(view.bandeH)}/${Math.round(view.bandeB)}`;
+}).join('\n');
+window.pret = true;
+</script></body></html>

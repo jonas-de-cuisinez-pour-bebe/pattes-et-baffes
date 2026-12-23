@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+# Fabriqué par outils/build.mjs
+dist/
+# Copies de travail et persos privés
+sauvegardes/
+essai-sculpture/

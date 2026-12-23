@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pattes et Baffes : spectateur</title>
+<!--
+  Outil de développement (pas dans le jeu publié) : deux ordis s'affrontent sans fin, pour regarder un niveau.
+  Paramètres : ?niveau=tour|arene&j1=renard&j2=lapin&ordi=1..3&vitesse=1&objets=1
+  La boucle tourne sur un minuteur et pas sur requestAnimationFrame : elle avance aussi dans un onglet de fond.
+-->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#ffe2c2}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0}
+.tag span{position:absolute;transform:translate(-50%,-100%);background:var(--c);color:#fff;font:bold 13px/1 system-ui,sans-serif;padding:4px 6px;border-radius:6px;white-space:nowrap}
+.tag.off span{transform:translate(-50%,-50%)}
+.tag i{display:none}
+#info{position:fixed;left:8px;top:8px;font:13px/1.3 ui-monospace,monospace;background:rgba(255,255,255,.75);padding:4px 8px;border-radius:6px}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="tags"></div>
+<div id="info"></div>
+<script type="module">
+import { Sim, FPS } from '../js/sim.js';
+import { createAI, aiInput } from '../js/ai.js';
+import { View, PCOLORS } from '../js/render.js';
+import { rosterById } from '../js/roster.js';
+
+const q = new URLSearchParams(location.search);
+const stage = q.get('niveau') || 'tour';
+const chars = [q.get('j1') || 'renard', q.get('j2') || 'lapin'];
+const level = Math.min(3, Math.max(1, +(q.get('ordi') || 3)));
+const speed = +(q.get('vitesse') || 1);
+const items = q.get('objets') === '1';
+const STEP = 1 / FPS;
+const view = new View(document.getElementById('gl'), document.getElementById('tags'));
+const info = document.getElementById('info');
+let sim;
+let ais;
+let wait;
+let endT;
+let acc = 0;
+let time = 0;
+let realT = 0;
+let slowUntil = 0;
+let last = performance.now();
+
+function start() {
+  sim = new Sim([{ char: chars[0] }, { char: chars[1], alt: chars[0] === chars[1] }], { stocks: 3, seed: (Math.random() * 2 ** 31) | 0, stage, items });
+  ais = [createAI(level), createAI(level)];
+  view.setFight(sim, [{ label: 'ORDI 1', color: PCOLORS[0] }, { label: 'ORDI 2', color: PCOLORS[1] }]);
+  wait = 2.3; // le temps du compte à rebours du jeu : vue d'ensemble du niveau
+  endT = 0;
+}
+
+function onEvent(e) {
+  const f = e.f >= 0 ? sim.fighters[e.f] : null;
+  switch (e.type) {
+    case 'hit': view.hit(e); break;
+    case 'final': slowUntil = realT + 1.15; view.focusOn(f, 1.15); break;
+    case 'ko': view.ko(e, PCOLORS[e.f]); break;
+    case 'jump': if (e.ground) view.dust(f.x, f.y, 0, 3); break;
+    case 'drop': view.dust(f.x, f.y + 0.02, 0, 2); break;
+    case 'djump': view.burst(f.x, f.y + 0.1, '#ffffff', 6); break;
+    case 'land': view.dust(f.x, f.y, 0, e.hard ? 8 : 3, !!e.hard); if (e.hard) view.shake(0.18); break;
+    case 'bounce': view.dust(e.x, e.y, 0, 6, true); view.shake(0.25); break;
+    case 'ledge': view.glint(f.ledge.x, f.ledge.y + 0.05); break;
+    case 'leave': view.burst(f.x, f.y, PCOLORS[e.f], 10); break;
+    case 'ispawn': view.itemSpawn(e); break;
+    case 'iland': if (e.spawn) view.dust(e.x, e.y, 0, 3); break;
+    case 'ivanish': view.itemVanish(e); break;
+    case 'pickup': view.glint(e.x, e.y + 0.2, '#fff3b0'); break;
+    case 'catch': view.burst(e.x, e.y, '#fff3b0', 6); break;
+    case 'boom': view.boom(e); break;
+    case 'tick': view.tick(e); break;
+    case 'splat': view.splat(e); break;
+    case 'slip': view.slip(e); break;
+    case 'hive': view.hiveBreak(e); break;
+    case 'sting': view.sting(e); break;
+    case 'crumbs': view.crumbs(e); break;
+    case 'reflect': view.reflect(e); break;
+    case 'spring': view.spring(e); break;
+    case 'burn': view.burn(e); break;
+    case 'prick': view.prick(e); break;
+    case 'poison': view.poison(e); break;
+    case 'rustle': view.rustle(e); break;
+    case 'impact': case 'chunk': case 'free': case 'starfall': case 'alien': view[e.type](e); break;
+    case 'sprout': case 'bboom': view[e.type](e); break;
+    case 'hoho': case 'gift': case 'nboom': case 'nback': view[e.type](e); break;
+    case 'geyser': view.geyser(e); break;
+    case 'sizzle': view.sizzle(e); break;
+    case 'fullcharge': view.glint(f.x + f.facing * f.w * 0.7, f.y + f.h * 1.1, '#fff3b0'); break;
+    default: break;
+  }
+}
+
+function tick() {
+  setTimeout(tick, 16);
+  const now = performance.now();
+  const dtReal = Math.min(0.1, Math.max(0, (now - last) / 1000));
+  last = now;
+  realT += dtReal;
+  const dt = dtReal * (realT < slowUntil ? 0.12 : 1) * speed;
+  let alpha = 1;
+  if (wait > 0) {
+    wait -= dtReal;
+  } else if (sim.over) {
+    endT += dtReal;
+    if (endT > 2.5) start();
+  } else {
+    acc += dt;
+    let n = 0;
+    while (acc >= STEP && n < 12) {
+      sim.step(sim.fighters.map((f, i) => aiInput(ais[i], f, sim)));
+      for (const e of sim.events) onEvent(e);
+      acc -= STEP;
+      n++;
+    }
+    if (n === 12) acc = 0;
+    alpha = acc / STEP;
+  }
+  time += dt;
+  view.update(dtReal, dt, time, alpha);
+  info.textContent = `${stage} · ${(sim.frame / FPS).toFixed(1)} s · ` + sim.fighters
+    .map((f) => `${rosterById(f.c.id).name} ${Math.round(f.pct)} % (${f.stocks} vies)`).join(' contre ');
+}
+
+window.addEventListener('resize', () => view.resize());
+// Pour inspecter depuis la console
+window.spect = { view, get sim() { return sim; }, restart: start };
+start();
+tick();
+</script>
+</body>
+</html>

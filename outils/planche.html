@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Planche des animaux</title><style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="module">
+// Contrôle des modèles : ?anim=idle&alt=1&a=0.4 ; anim = un état (idle, win, ledge…) ou un coup (punch, tongue…), ou une liste
+import * as THREE from '../vendor/three.module.min.js';
+import { buildModel, animate } from '../js/models.js';
+import { ROSTER } from '../js/roster.js';
+const q = new URLSearchParams(location.search), an = (q.get('anim') || 'idle').split(',');
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+r.setPixelRatio(2); r.setSize(innerWidth, innerHeight, false); r.setClearColor('#bcd3e6');
+r.toneMapping = THREE.NeutralToneMapping;
+const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, innerWidth / innerHeight, 0.1, 100);
+s.add(new THREE.HemisphereLight('#d9eeff', '#ecc59c', 1.8)); const k = new THREE.DirectionalLight('#fff3df', 2.6); k.position.set(-5, 8, 9); s.add(k);
+const ST = new Set(['idle', 'run', 'crouch', 'air', 'hitstun', 'knock', 'ledge', 'win', 'wave', 'clap', 'dizzy', 'throw', 'pickup', 'climb']);
+ROSTER.forEach((d, i) => {
+  const R = buildModel(d, q.get('alt') ? d.alt : d.pal), a = an[i % an.length];
+  R.blink = 1; R.root.position.set((i % 4 - 1.5) * 2.1, i < 4 ? 2.1 : 0, 0); R.face.rotation.y = +(q.get('a') || 0.4);
+  const f = ST.has(a) ? { state: a, t: 0, vy: 0, vx: 0, djT: 99, grounded: true } : { state: 'attack', t: 9, mf: 9, vy: 0, djT: 99, grounded: true, move: { anim: a, first: 8, last: 11, total: 30 } };
+  s.add(R.root); for (let j = 0; j < 25; j++) animate(R, f, 0.9);
+});
+cam.position.set(0, 2.1, 13.5); cam.lookAt(0, 1.95, 0); r.render(s, cam);
+</script>

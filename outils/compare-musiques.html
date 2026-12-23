@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>Avant / après</title><script type="module">
+// Mesure l'ancienne et la nouvelle musique sans haut-parleur : await compare('plage')
+const R = 22050; const bruit = (c) => { const b = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+import { lecteur } from '../js/musique.js';
+const src = await (await fetch('../sauvegardes/avant-musiques-douces-23-12/js/audio.js')).text();
+const vieux = await import(URL.createObjectURL(new Blob([src + `
+export function rend(o, bus, nb, nom, s) { ctx = o; musBus = bus; noiseBuf = nb; const m = SONGS[nom]; const u = 60 / m.bpm / 4; for (let k = 0; k * u < s; k++) playStep(m, k, k * u); }`], { type: 'text/javascript' })));
+async function son(q, nom, s) {
+  const o = new OfflineAudioContext(1, R * s, R); const g = o.createGain(); g.gain.value = q ? 0.1 : 0.2; g.connect(o.destination);
+  if (q) { const l = lecteur(o, g, bruit(o)); l.change(nom); l.avance(s); } else vieux.rend(o, g, bruit(o), nom, s);
+  return (await o.startRendering()).getChannelData(0);
+}
+function mesure(d) {
+  let e = 0, pic = 0, h = 0, lo = 0; const a = Math.exp(-2 * Math.PI * 2000 / R);
+  for (const x of d) { e += x * x; pic = Math.max(pic, Math.abs(x)); lo = lo * a + x * (1 - a); h += (x - lo) ** 2; }
+  // Chocs : hausses brusques du volume par tranches de 20 ms
+  const n = 441; let p = 0, c = 0; for (let i = 0; i + n < d.length; i += n) { let v = 0; for (let k = 0; k < n; k++) v += d[i + k] ** 2; v = Math.sqrt(v / n); if (v > p * 1.6 && v > 0.02) c++; p = v; }
+  return { volume_dB: +(10 * Math.log10(e / d.length)).toFixed(1), pic: +pic.toFixed(2), aigu_dB: +(10 * Math.log10(h / d.length)).toFixed(1), chocs_par_s: +(c / (d.length / R)).toFixed(1) };
+}
+window.compare = async (n, s = 40) => ({ avant: mesure(await son(0, n, s)), apres: mesure(await son(1, n, s)) });
+window.nouveau = async (n, s = 40) => mesure(await son(1, n, s));
+window.pret = 1;
+</script>

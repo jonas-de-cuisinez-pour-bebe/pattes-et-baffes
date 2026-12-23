@@ -1,0 +1,248 @@
+# Pattes & Baffes
+
+Un jeu de combat de plateforme en 3D, dans le navigateur. On choisit un animal parmi huit et un niveau parmi huit : l'Arène céleste, qui flotte au-dessus d'une mer de nuages, la Tour du château, où l'on grimpe de plaque en plaque jusqu'au sommet, le Volcan des champignons, avec sa lave, son échelle et ses champignons qui font rebondir, la Forêt géante, avec ses arbres immenses, ses ronces et ses deux champignons ascenseurs, la Planète de Noé, qui se casse en morceaux au milieu de l'espace, ou la Planète du Petit Prince, dont on fait le tour à pied. Plus tes dégâts (en %) montent, plus tu es éjecté loin. Tu perds une vie si tu sors de l'écran, et chacun a 3 vies. Pendant le combat, dix objets tombent du ciel : on les ramasse, on les jette ou on frappe avec. On joue à deux sur le même clavier ou contre l'ordinateur.
+
+**Jouer en ligne :** https://claude.ai/artifact/FWnaQ7yNJnjnxhT4kiGAxF. L'artifact est privé tant que tu ne le partages pas.
+
+Les choix faits en route et leurs raisons sont dans [DECISIONS.md](DECISIONS.md).
+
+## Commandes
+
+| | Joueur 1 | Joueur 2 |
+|---|---|---|
+| Bouger | Z Q S D (W A S D en QWERTY) | flèches |
+| Sauter | Z (Haut) | ↑ |
+| Frapper | Espace, F ou G | Maj droite, Alt/Option droite ou 0 du pavé numérique |
+| Lancer (objets) | E | Entrée ou . du pavé numérique |
+
+**Seul contre l'ordi**, J1 peut aussi jouer avec les flèches, Maj droite (ou le 0 du pavé) et Entrée, au choix ou en mélangeant avec ZQSD, Espace et E. À deux, ces touches restent au joueur 2.
+
+Le jeu n'a qu'un bouton, Frappe. Le coup change selon la direction tenue et selon que tu es au sol ou en l'air :
+
+- **Frappe seule au sol** : enchaînement de trois coups si tu tapes plusieurs fois.
+- **Côté, Haut ou Bas + Frappe au sol** : coups forts. Garde Frappe enfoncée pour les charger, jusqu'à 1 s et +40 % de dégâts.
+- **En l'air** : un coup neutre, un vers l'avant, un vers l'arrière, un vers le bas et un vers le haut. Le coup vers le bas enfonce l'adversaire.
+- **Haut + Frappe en l'air** fait aussi remonter, une fois par saut. C'est ta remontée quand tu es éjecté.
+- **Accroche au bord** : elle est automatique. Ensuite, vers l'arène pour remonter, Haut pour sauter, Frappe pour remonter en frappant, et l'autre côté ou Bas pour lâcher.
+- **Saut court** : relâche Haut tout de suite.
+- **Garde Bas sur une plaque rouge** (Tour du château) : tu passes à travers et tu tombes sur ce qu'il y a dessous. Un appui bref ne fait pas tomber.
+
+Dans les menus :
+
+- Entrée valide.
+- Échap revient en arrière, et met en pause pendant le combat.
+- **De deux à quatre joueurs** : à l'écran de choix, chaque humain déplace une main (stick, croix, clavier, souris ou doigt) et pose son jeton sur un combattant. Les jetons des ordis sont déjà posés ; n'importe quelle main peut les déplacer. Sous chaque combattant : Humain ou Ordi, et pour un ordi son niveau, 1, 2 ou 3. « Ajouter un joueur » et la croix changent le nombre de joueurs. Une manette branchée rejoint la partie en appuyant sur un bouton ; sans manette, deux humains au plus se partagent le clavier. Retour reprend son jeton.
+- **Qui joue avec quoi** : deux humains au plus sur le clavier, et une manette par joueur de plus. Un appui sur une manette sans joueur la fait entrer dans la partie. « Donner la manette », sous un joueur humain, la lui attribue ; avec plusieurs manettes, « Autre manette » passe à la suivante. Le choix est gardé.
+- Chacun pour soi : le dernier debout gagne. Le même animal pris plusieurs fois change de couleur à chaque fois.
+- Une fois tous les combattants prêts, Frappe ouvre le choix du niveau : six photos et « Aléatoire », avec les flèches puis Frappe, ou d'un clic. En aléatoire, chaque revanche change de niveau.
+- « Objets : Oui / Non » est sur le même écran (Tab au clavier). Ils sont activés par défaut.
+- À la fin du combat : Revanche, Autre niveau ou Autres combattants.
+- M coupe tous les sons. Le bouton en forme de note, à côté du haut-parleur, coupe la musique seule.
+
+**Manettes** : jusqu'à quatre, dans l'ordre des joueurs humains tant qu'on n'a pas choisi. Le navigateur ne montre une manette qu'après un premier appui sur l'un de ses boutons, jeu ouvert. Par défaut : croix ou stick pour bouger, A ou Y pour sauter, B, X, RB ou RT pour frapper, LB ou LT pour lancer, Start pour la pause. Sur une manette PlayStation ou Switch, ce sont les boutons aux mêmes places. Les 8BitDo reliées en Bluetooth, qui rangent leurs boutons autrement, sont reconnues et réglées d'office.
+
+**Régler la manette** : l'icône de manette sur l'écran de sélection ouvre un écran où chaque action s'allume quand on appuie sur son bouton.
+- « Changer » donne un autre bouton à une action, « + » lui en ajoute un. Un bouton ne sert qu'à une action : il quitte celle qu'il avait.
+- « Tout régler » demande les boutons l'un après l'autre : Sauter, Frapper, Lancer, Pause. « Régler la croix » fait de même pour les quatre directions.
+- « Par défaut » revient au réglage d'origine.
+- Le stick gauche fait toujours bouger.
+- Le réglage est gardé dans le navigateur, pour chaque modèle de manette.
+- Sur cet écran, les boutons de la manette ne font que s'allumer : on le pilote à la souris, au doigt ou au clavier (flèches, Entrée, Échap). À la manette seule, garde Start pour tout régler et garde B pour revenir.
+
+**Écran tactile** : un joystick à gauche, Saut et Frappe à droite. Un bouton Lancer apparaît quand tu tiens un objet ou qu'un objet lancé arrive sur toi. Sur téléphone, tu joues contre l'ordi.
+
+## Crée ton perso
+
+Case « Toi ? » de la sélection. On peut en garder 24. Un selfie, une photo choisie, collée ou déposée, et un bonhomme en 3D arrive avec tes traits. Tout se retouche ensuite à la main : visage, cheveux, look, style de combat (Équilibré, Rapide, Costaud). L'onglet Look a aussi des chapeaux (pirate, bandana, cow-boy, haut-de-forme, sorcier, couronne, viking, Père Noël, toque, casquette Ramoloss), un bandeau sur l'œil, des crochets et une épée : pour la frime, ils ne changent pas les coups. Les persos sont gardés dans le navigateur. Le crayon sur la carte sert à retoucher ou supprimer.
+
+La lecture de la photo ne marche que dans la page claude.ai, avec le compte de qui joue. En local ou hors ligne, on crée son perso à la main.
+
+## Les objets
+
+Un objet tombe du ciel toutes les 8 à 12 s, sur une surface tirée au hasard (les plus larges plus souvent). Il y en a 3 au plus en même temps. Un objet que personne ne ramasse disparaît au bout de 15 s, en clignotant pendant les 2 dernières secondes. Les dix sortes tombent chacune une fois avant de revenir.
+
+- **Ramasser** : Lancer, ou Frappe seule ou de côté, au sol à côté de l'objet. Haut ou Bas + Frappe frappent quand même. On ne tient qu'un objet à la fois.
+- **Lancer** : Lancer seul jette devant toi. Avec une direction, tu jettes vers le haut, vers l'arrière (tu te retournes) ou vers le bas. Vers le bas au sol, tu poses l'objet à tes pieds : une bombe ou une peau de banane devient un piège, et une ruche se casse.
+- **Attraper au vol** : appuie sur Lancer au moment où un objet lancé arrive sur toi, les mains vides.
+- **Tu gardes ton objet quand tu es touché**, mais tu le perds si tu es éjecté.
+- **En l'air, Haut + Frappe reste le coup pour remonter**, même avec un objet en main.
+
+Cinq objets **se lancent** : Frappe ou Lancer les jette.
+
+| Objet | Effet |
+|---|---|
+| Bombe | Explose au premier contact, avec un combattant ou le décor, et souffle tout ce qui est autour, toi compris. Posée au sol, elle explose au bout de 2 s. |
+| Tarte à la crème | Part tout droit. Peu de dégâts et presque pas de recul, mais elle sonne un instant et laisse de la crème sur la figure. |
+| Peau de banane | Lancée, elle se pose là où elle tombe. Celui qui marche dessus glisse et tombe, toi compris. Elle reste 10 s. |
+| Ruche | Se casse au contact. Un essaim poursuit le combattant le plus proche pendant 4 s et le pique, mais jamais celui qui l'a lancée. |
+| Boomerang | Ralentit, fait demi-tour et touche à l'aller comme au retour. Il revient dans ta main si tu as les mains libres. |
+
+Cinq objets **se gardent** : Frappe frappe avec, au sol et en l'air ; Lancer les jette exprès.
+
+| Objet | Effet |
+|---|---|
+| Batte | Lente et puissante. Chargée à fond sur le coup de côté, c'est le coup de circuit : il part 15 % plus loin, avec un éclair doré. |
+| Poêle | Étourdit celui qu'elle touche. Elle renvoie aussi les objets lancés qui passent dans son coup. |
+| Baguette | Coups rapides et longue portée. Elle raccourcit à chaque coup et s'émiette au 10e. |
+| Poisson | Une rafale de quatre petites gifles, puis une grande qui envoie. |
+| Parapluie | Frappe comme une arme moyenne. En l'air, garde Haut pour l'ouvrir et descendre en planant. |
+
+Une arme lancée exprès touche une fois, puis retombe sans danger et se ramasse.
+
+## Les niveaux
+
+- **Arène céleste** : une grande plateforme de pierre, sans rien dessus, avec un bord à attraper de chaque côté. C'est le niveau de départ.
+- **Tour du château**, d'après ton schéma. Il y a deux supports de pierre en bas : J1 part à gauche, J2 à droite, au pied de la tour. Sept plaques rouges montent en zigzag vers le sommet d'une tour bleue, avec le vide en dessous. On monte en sautant de plaque en plaque. On traverse une plaque en sautant par en dessous, et on redescend en gardant Bas. Le sommet, à créneaux, est la place forte : c'est là qu'il faut le plus de pourcentage pour être éjecté.
+- **Planète du Petit Prince**, d'après le dessin et les règles de Maxence. Une planète ronde : on marche dessus, sur les côtés et en dessous.
+  - La gravité est plus faible et tire vers le centre de la planète. Gauche et Droite suivent l'écran, même la tête en bas ; tant qu'on garde la touche, on continue le tour.
+  - **Météorites** : un cercle rouge montre où elles vont tomber. Elles blessent en vol, et brûlent encore un peu une fois tombées.
+  - **Trou au nuage violet**, près du Petit Prince : il empoisonne.
+  - **Trois cratères de lave** : ils brûlent les fesses.
+  - **Baobabs** : ils poussent, rougissent, explosent et disparaissent (5 s en tout).
+- **Plage aux trois mondes**, d'après trois dessins. On change de scène toutes les 30 secondes.
+  - **Plateforme** : elle sort à 22 secondes, avec un compte à rebours avant le départ. Elle s'élève lentement : on peut encore sauter dessus du sol pendant une bonne seconde. La marée monte derrière elle et noie qui reste en bas (une vie).
+  - **Vol** : tomber ne coûte rien. Six nuages bien blancs servent de marches pour remonter, un matelas de nuages renvoie en l'air tout en bas, et à l'arrivée on se pose sur le nouveau monde. On ne s'y noie pas pendant les sept premières secondes.
+  - **Scène 1, la grande plage** : l'eau est à gauche, on s'y enfonce et on se noie si on y reste. Le toit du marchand de glaces fait rebondir. Trois plateformes dans le palmier.
+  - **Scène 2, la petite île** : très peu de place, un feu de camp qui brûle les fesses, un petit palmier à cinq plateformes.
+  - **Scène 3, la mer au poisson** : du sable aux deux bouts, de l'eau au milieu où l'on tient un moment. Toutes les 10 secondes environ, des bulles, puis le gros poisson saute. Sa gueule emporte au fond (une vie).
+  - Après la scène 3, on revient à la première.
+- **Jungle de Maxence**, d'après le dessin et les règles de Maxence.
+  - **Grande fleur**, en haut de l'arbre de gauche : elle fait rebondir très haut, sans jamais coûter une vie.
+  - **Clôture électrique** : on reste figé, secoué (7 %), puis on est renvoyé en l'air.
+  - **Lianes** : sauter dessus suffit pour s'accrocher. Gauche et Droite balancent, Haut et Bas font grimper et descendre, Saut avec une direction fait lâcher, Frappe lâche et frappe.
+  - **Sables mouvants**, à côté de l'échelle : immobile, on est avalé en 3,5 secondes (une vie). On en sort en marchant ou en sautant.
+  - **Singe** : deux noix de coco toutes les 3 secondes, 5 % chacune.
+  - **Hérisson**, au bout du pont : il pique les fesses (5 %).
+- **Mars de Maxence**, d'après le dessin et les règles de Maxence.
+  - **Gravité** : on saute plus haut et on tombe lentement. En gardant Saut, on vole environ 3 secondes, puis on perd de l'altitude peu à peu.
+  - **Martien** : ses quatre épées piquent les fesses de qui s'approche trop (5 %). On passe par la plaque au-dessus de lui.
+  - **Fusée** : elle décolle environ toutes les 35 secondes, après un compte à rebours de 3 secondes. Elle emporte qui est dessus ou juste à côté. Il faut sauter avant le vide, sinon c'est une vie.
+  - **Cratères** : ils font rebondir, le grand beaucoup plus haut.
+  - **Soleil** : en haut à gauche, il brûle les fesses (6 %) et repousse.
+- **Noël de Noé**, d'après le dessin et les règles de Noé. On marche sur les cadeaux.
+  - **Père Noël** : le toucher (ou le frapper) ouvre un des deux cadeaux bleus, et un objet en sort, même avec Objets : Non.
+  - **Lutin** : toutes les 30 secondes, il fait exploser un des deux cadeaux noirs, après un compte à rebours 3, 2, 1. Un nouveau cadeau noir arrive ensuite.
+- **Planète de Noé**, d'après le dessin et les règles de Noé. Une planète bleue dont neuf bouts sur dix peuvent tomber.
+  - Les boules marron foncent dessus : le bout touché craque pendant une seconde, tombe avec celui qui est resté, puis repousse au bout de 8 s.
+  - L'extraterrestre violet : qui marche dessus ne peut plus bouger pendant 10 s, et l'autre peut frapper. Un gros coup qui éjecte libère.
+  - Les cinq points rouges brûlent les fesses.
+  - L'étoile filante fait trois tours, puis tombe dans le vide. On peut monter dessus.
+- **Forêt géante**, d'après ton dessin. Trois arbres immenses, des branches où l'on marche et deux échelles.
+  - **Ronces** : tomber dedans pique les fesses (5 %) et fait bondir.
+  - **Champignon rouge** : il propulse 10 m plus haut.
+  - **Champignon violet** : 16 m, mais il empoisonne : un nuage suit le personnage 3 secondes et lui coûte 8 % en tout.
+- **Volcan des champignons**, d'après ton dessin. Un volcan ouvert en coupe, de la lave au fond et tout autour.
+  - **Lave** : elle brûle les fesses (6 %) et te fait sauter vers le haut. Dans le cratère, elle monte et descend sans rythme fixe : parfois doucement, parfois d'un coup, parfois en hésitant, et jusqu'à recouvrir les deux plaques.
+  - **Geyser** : toutes les 30 secondes environ (entre 15 et 55 s), la lave se retire, le volcan fume et gronde 2 à 3 s, puis il déborde et crache une colonne de lave. Qui reste au sommet est brûlé (10 %) et projeté. Les îlots sont à l'abri.
+  - **Échelle** : à côté, Haut pour monter ; dessus, Bas pour descendre. Frapper ou recevoir un coup fait lâcher. On peut aussi la quitter avec Gauche ou Droite.
+  - **Champignons** : un sur chaque îlot du haut. Quand l'un grossit, l'autre rapetisse. Plus il est gros, plus il fait décoller haut.
+  - **Plafond** : seul un coup reçu peut t'éjecter par le haut, jamais un saut ni un champignon.
+
+Le niveau se choisit après les combattants, sur son propre écran. Ses photos sont dans `js/miniatures.js` ; quand un décor change, les refaire avec `node outils/miniatures.mjs`, puis http://localhost:8780/outils/miniatures.html?envoi=1. Pendant le compte à rebours, la caméra montre tout le niveau, puis elle suit le combat.
+
+## Lancer en local
+
+Aucune installation : ce sont des modules JavaScript servis tels quels.
+
+```bash
+python3 -m http.server 8780 --directory ~/Documents/Claude/Projects/pattes-et-baffes
+```
+
+Puis ouvre http://localhost:8780. Dans l'app Claude, l'aperçu s'appelle `pattes-et-baffes` dans `.claude/launch.json`.
+
+## Fichier unique (pour publier ou jouer hors ligne)
+
+```bash
+node outils/build.mjs
+```
+
+Le script écrit `dist/pattes-et-baffes.html` (~4 Mo, Three.js compris). Ce fichier s'ouvre d'un double-clic, sans serveur, et c'est lui qui est publié en artifact. Le script utilise esbuild : la copie locale si elle existe, sinon celle du projet voisin `mega-battles`. Sinon, lance `npm i -D esbuild` dans ce dossier.
+
+## Banc d'essai du moteur
+
+```bash
+node outils/test-sim.mjs 8 3
+node outils/test-sim.mjs 3 3 tour
+```
+
+Le premier nombre est le nombre de graines, le deuxième le niveau de l'ordi (1 à 3), le troisième le niveau de jeu (`arene` par défaut, `tour`, `volcan`, `foret`, `planete`, `prince`, `noel` ou `mars`).
+
+- **Sur l'arène**, le banc vérifie trois règles de base : éjection à fort pourcentage, pas d'éjection à 0 %, accroche au bord. Il teste aussi 80 situations de remontée.
+- **Sur la tour**, il vérifie sept règles : départ, plaques traversables dans les deux sens, pied de la tour, sommet. Il fait aussi faire à l'ordi 24 trajets d'un bout à l'autre du niveau et teste 72 retours après une éjection.
+
+Ensuite, il fait jouer l'ordi contre lui-même sur les 64 duels. Il donne la durée des combats, le pourcentage d'éjection, les chutes sans coup et le taux de victoire de chaque animal. Ce banc se joue sans objets, et il doit donner exactement les mêmes chiffres qu'avant l'ajout des objets.
+
+Les objets ont leur propre banc :
+
+```bash
+node outils/test-objets.mjs 3
+node outils/test-objets.mjs --vite
+```
+
+Il vérifie 25 règles des objets : apparition, ramassage, lancers dans les quatre directions, attraper au vol, explosion, pièges, essaim, boomerang, poêle, baguette, poisson, parapluie, objet perdu à l'éjection. Ensuite, il fait jouer l'ordi difficile avec objets sur les deux niveaux et compte ce qui se passe par combat. `--vite` ne fait que les vérifications.
+
+`node outils/test-valise.mjs` contrôle le code qui transporte les persos.
+
+Les persos créés ont le leur, `node outils/test-perso.mjs 6` : traits invalides écartés, puis taux de victoire des trois styles contre les 8 animaux. Contrôle visuel : outils/planche-perso.html?p=coiffure.
+
+`node outils/test-prince.mjs` contrôle la gravité ronde, le tour complet, les commandes la tête en bas, les météorites, le nuage violet, la lave et les baobabs, puis fait jouer l'ordi.
+
+`node outils/test-plage.mjs` contrôle les trois scènes, la noyade, la plateforme, la marée, le feu et le poisson, puis fait jouer l'ordi.
+
+`node outils/test-jungle.mjs` contrôle la fleur, la clôture, les lianes, les sables, le singe et le hérisson, puis fait jouer l'ordi.
+
+`node outils/test-mars.mjs` contrôle le vol, les cratères, le Martien, le soleil et la fusée, puis fait jouer l'ordi. `outils/scene.html?n=mars` permet de regarder un niveau sans jouer.
+
+`node outils/test-noel.mjs` contrôle le Père Noël, les cadeaux bleus et noirs, le lutin, puis fait jouer l'ordi.
+
+`node outils/test-planete.mjs` contrôle les bouts qui tombent, les boules, l'extraterrestre, les points rouges et l'étoile, puis fait jouer l'ordi sur la planète.
+
+`node outils/test-quatre.mjs [graines]` contrôle les combats à trois et quatre dans les dix niveaux. `node outils/test-places.mjs` contrôle les places, le clavier partagé et les manettes.
+
+`node outils/test-foret.mjs` contrôle les échelles, les ronces, les deux champignons et le plafond, puis fait jouer l'ordi en forêt.
+
+`node outils/test-volcan.mjs` contrôle l'échelle, la lave, les champignons et le plafond, puis fait jouer l'ordi au volcan.
+
+Pour regarder deux ordis s'affronter sans fin, ouvre http://localhost:8780/outils/spectateur.html. Paramètres : `?niveau=tour&j1=renard&j2=ours&ordi=3&vitesse=1`, et `&objets=1` pour jouer avec les objets. Les animaux sont renard, ours, lapin, grenouille, chat, elephant, cochon et lion. Cette page sert au développement et ne fait pas partie du jeu publié.
+
+## Organisation du code
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | Page, styles, écrans en HTML |
+| `js/sim.js` | Simulation à pas fixe de 60 images/s : physique, coups, pourcentages, éjections, vies. Sans rendu, elle tourne aussi dans Node. |
+| `js/moves.js` | Tables des coups (fenêtres actives, dégâts, angles, recul) adaptées à chaque animal |
+| `js/roster.js` | Les 8 animaux : stats, couleurs, coups propres |
+| `js/stages.js` | Les niveaux : blocs pleins, plaques, bords à attraper, zones d'éjection, cadrage de la caméra |
+| `js/items.js` | Les objets : apparition, vol, lancers, pièges, explosion, essaim, boomerang. Sans rendu, comme la simulation. |
+| `js/geom.js` | Petits calculs de géométrie partagés par la simulation et les objets |
+| `js/ai.js` | L'ordinateur, en 3 niveaux. Sur la tour, il calcule ses trajets de plaque en plaque. Avec les objets, il les ramasse, les lance et évite les pièges. |
+| `js/models.js`, `js/sculpt.js`, `js/sculpt/` | Les huit animaux sculptés, leurs couleurs et leurs animations, y compris l'objet tenu en main |
+| `js/perso.js`, `js/mii.js` | Les persos créés : traits et styles de combat, puis le modèle 3D |
+| `js/valise.js` | « Mes persos » : le code à copier pour les retrouver dans un autre navigateur |
+| `js/creer.js`, `js/photo.js` | Écran de création, et lecture de la photo par Claude |
+| `js/itemviews.js` | Modèles 3D des dix objets et de l'essaim, posés, tenus ou en vol |
+| `js/render.js` | Scène Three.js : ciels, décors des niveaux, caméra, effets, portraits |
+| `js/space.js` | Règles de la Planète de Noé : surfaces qui bougent, boules, extraterrestre, étoile. Sans rendu. |
+| `js/ronde.js` | Règles de la Planète du Petit Prince : monde rond, météorites, baobabs. Sans rendu. |
+| `js/prince.js` | Décor de la Planète du Petit Prince |
+| `js/cadeaux.js` | Règles du Noël de Noé : Père Noël, lutin, cadeaux. Sans rendu. |
+| `js/noel.js` | Décor du Noël de Noé |
+| `js/mars.js` | Règles de Mars : vol, cratères, Martien, fusée, soleil. Sans rendu. |
+| `js/marsdecor.js` | Décor de Mars |
+| `js/jungle.js` | Règles de la jungle : lianes, clôture, sables mouvants, singe, hérisson. Sans rendu. |
+| `js/jungledecor.js` | Décor de la jungle |
+| `js/plage.js` | Règles de la plage : scènes, plateforme, noyade, marée, poisson |
+| `js/plagedecor.js` | Décors des trois scènes de la plage, mer, poisson, plateforme |
+| `js/espace.js` | Décor de la Planète de Noé |
+| `js/foret.js` | Décor de la forêt : arbres, feuillages, ronces, feuilles au vent |
+| `js/volcan.js` | Décor du volcan : roche en coupe, lave animée, échelle, champignons à visage |
+| `js/details.js` | Détails du décor (îles, montgolfières, public, guirlande, lierre…), tout fondu ou en instances |
+| `js/audio.js` | Bruitages synthétisés (aucun fichier son), réglages du son |
+| `js/musique.js` | Musiques douces composées au fur et à mesure (`outils/musiques.html` pour les écouter, `outils/compare-musiques.html` pour les mesurer) |
+| `js/places.js` | Les quatre places : humain, ordi ou personne |
+| `js/input.js` | Clavier, manettes, tactile |
+| `js/pads.js` | Manettes : profils (boutons par défaut, noms selon la marque), croix vue comme un axe, réglages perso, capture d'un bouton |
+| `js/ui.js`, `js/main.js` | Interface et boucle de jeu |
+| `vendor/` | Three.js r170 (licence MIT) |
+| `outils/` | Fabrication du fichier unique, banc d'essai, spectateur |

@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Musiques</title>
+<p>Écouter : <span id="b"></span> <button onclick="L.change(null)">Stop</button></p><pre id="o"></pre>
+<script type="module">
+// Écoute des morceaux, et mesures sans haut-parleur : await mesure('plage', 60)
+import { lecteur, MORCEAUX } from '../js/musique.js';
+const bruit = (c) => { const b = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+let c;
+for (const n in MORCEAUX) { const x = document.createElement('button'); x.textContent = n; x.onclick = () => { if (!c) { c = new AudioContext(); const g = c.createGain(); g.gain.value = 0.1; g.connect(c.destination); window.L = lecteur(c, g, bruit(c)); setInterval(() => L.avance(c.currentTime + 0.25), 60); } L.change(n); }; b.append(x); }
+window.rendu = async (n, s = 60) => {
+  const o = new OfflineAudioContext(1, 22050 * s, 22050); const g = o.createGain(); g.gain.value = 0.1; g.connect(o.destination);
+  const l = lecteur(o, g, bruit(o)); l.change(n); l.avance(s); return (await o.startRendering()).getChannelData(0);
+};
+window.MORCEAUX = MORCEAUX; window.pret = 1;
+</script>
