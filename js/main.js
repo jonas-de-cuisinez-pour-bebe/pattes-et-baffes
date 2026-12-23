@@ -74,7 +74,7 @@ function loadPrefs() {
   }
 }
 
-const prefs = () => ({ cur: G.sel.cur, mode: G.sel.mode, stage: G.sel.stage, items: G.sel.items, muted: audio.isMuted(), musique: audio.isMusic(), manettes: input.choixManettes(), persos: CUSTOM.map((c) => c.traits) });
+const prefs = () => ({ cur: G.sel.cur, mode: G.sel.mode, stage: G.sel.stage, items: G.sel.items, muted: audio.isMuted(), musique: audio.isMusic(), vibre: input.isVibrations(), manettes: input.choixManettes(), persos: CUSTOM.map((c) => c.traits) });
 
 function savePrefs() {
   try {
@@ -97,6 +97,7 @@ function restore(d) {
   if (typeof d.items === 'boolean') G.sel.items = d.items;
   if (typeof d.muted === 'boolean') audio.setMuted(d.muted);
   if (typeof d.musique === 'boolean') audio.setMusic(d.musique);
+  if (typeof d.vibre === 'boolean') input.setVibrations(d.vibre);
 }
 
 // ---- Écrans
@@ -667,6 +668,12 @@ function padsAction(act, arg) {
     return;
   }
   const g = input.padsNow()[G.padTab];
+  if (act === 'vibre') {
+    input.setVibrations(!input.isVibrations());
+    audio.sfx('move');
+    input.secoue(g, 0.8, 0.6, 250); // on la sent tout de suite
+    return savePrefs();
+  }
   if (!g) return;
   if (act === 'change' || act === 'add') startCapture(g, [arg], act === 'add');
   else if (act === 'all') startCapture(g, pads.ACTIONS.map((a) => a.id), false);
@@ -721,7 +728,7 @@ function restorePadsFocus(key) {
 }
 
 function padsModel(list, g) {
-  const M = { tabs: [], title: '', note: '', hint: '', pad: null };
+  const M = { tabs: [], title: '', note: '', hint: '', pad: null, vibre: !g ? null : input.peutVibrer(g) ? input.isVibrations() : 'non' };
   if (list.length > 1) M.tabs = list.map((p, i) => ({ label: `${i + 1} : ${pads.padInfo(p).name}`, on: i === G.padTab }));
   if (!g) {
     const blocked = input.padsAreBlocked();
@@ -904,7 +911,20 @@ function colorOf(i) {
   return G.labels[i].color;
 }
 
+// Les manettes vibrent sur les gros coups : fort pour qui le prend, un peu pour qui le donne
+const GROS = 55; // recul à partir duquel un coup est « gros »
+function vibrations(e) {
+  const joueur = (k) => (k >= 0 && !G.ai[k] ? G.qui[k] : -1);
+  if (e.type === 'hit' && e.kb >= GROS) {
+    const k = Math.min(1, (e.kb - GROS) / 90);
+    input.vibre(joueur(e.f), 0.45 + 0.55 * k, 0.35 + 0.4 * k, 140 + 200 * k);
+    if (e.by !== e.f) input.vibre(joueur(e.by), 0.12 + 0.2 * k, 0.3 + 0.3 * k, 90);
+  } else if (e.type === 'final') input.vibre(joueur(e.by), 0.6, 0.8, 350);
+  else if (e.type === 'ko') input.vibre(joueur(e.f), 1, 0.7, 450);
+}
+
 function onEvent(e) {
+  vibrations(e);
   const sim = G.sim;
   const f = e.f >= 0 ? sim.fighters[e.f] : null;
   switch (e.type) {

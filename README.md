@@ -41,7 +41,7 @@ Dans les menus :
 
 **Manettes** : jusqu'à quatre, dans l'ordre des joueurs humains tant qu'on n'a pas choisi. Le navigateur ne montre une manette qu'après un premier appui sur l'un de ses boutons, jeu ouvert. Par défaut : croix ou stick pour bouger, A ou Y pour sauter, B, X, RB ou RT pour frapper, LB ou LT pour lancer, Start pour la pause. Sur une manette PlayStation ou Switch, ce sont les boutons aux mêmes places. Les 8BitDo reliées en Bluetooth, qui rangent leurs boutons autrement, sont reconnues et réglées d'office.
 
-**Régler la manette** : l'icône de manette sur l'écran de sélection ouvre un écran où chaque action s'allume quand on appuie sur son bouton.
+**Régler la manette** : l'icône de manette sur l'écran de sélection ouvre un écran où chaque action s'allume quand on appuie sur son bouton. « Vibrations » y coupe ou remet les secousses sur les gros coups (si la manette et le navigateur savent le faire).
 - « Changer » donne un autre bouton à une action, « + » lui en ajoute un. Un bouton ne sert qu'à une action : il quitte celle qu'il avait.
 - « Tout régler » demande les boutons l'un après l'autre : Sauter, Frapper, Lancer, Pause. « Régler la croix » fait de même pour les quatre directions.
 - « Par défaut » revient au réglage d'origine.

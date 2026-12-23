@@ -161,6 +161,11 @@ export function renderPads(M) {
   rows.hidden = !p;
   $('#padall').hidden = !p;
   $('#padreset').hidden = !p || !p.custom;
+  const v = $('#padvibre');
+  v.hidden = M.vibre === null;
+  v.disabled = M.vibre === 'non';
+  v.textContent = M.vibre === 'non' ? 'Vibrations : pas ici' : `Vibrations : ${M.vibre ? 'Oui' : 'Non'}`;
+  v.title = M.vibre === 'non' ? 'Ce navigateur ne sait pas faire vibrer cette manette, ou elle n’a pas de moteur' : '';
   padEls = null;
   if (!p) {
     rows.innerHTML = '';

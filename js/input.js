@@ -270,6 +270,29 @@ export function readPlayer(p) {
   return out;
 }
 
+// ---- Vibrations. fort et fin : les deux moteurs (0 à 1) ; ms : la durée.
+// Une manette sans moteur, ou que le navigateur ne sait pas faire vibrer, est ignorée.
+let vibrations = true;
+export const setVibrations = (on) => { vibrations = !!on; };
+export const isVibrations = () => vibrations;
+export const peutVibrer = (g) => !!g?.vibrationActuator?.playEffect;
+
+export function secoue(g, fort, fin, ms) {
+  if (!vibrations || !peutVibrer(g)) return;
+  try {
+    g.vibrationActuator.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: Math.min(1, fort), weakMagnitude: Math.min(1, fin) })?.catch?.(() => {});
+  } catch {
+    // effet refusé par le navigateur : tant pis
+  }
+}
+
+// La manette du joueur p (0 à 3) vibre, s'il en a une
+export function vibre(p, fort, fin, ms) {
+  lastPads.forEach((g, i) => {
+    if (padOwner[i] === p) secoue(g, fort, fin, ms);
+  });
+}
+
 // Où le joueur p pousse (x, y de −1 à 1), sans toucher aux appuis en attente : pour la main de l'écran de choix
 export function direction(p) {
   let x = 0;
