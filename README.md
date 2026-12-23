@@ -124,7 +124,7 @@ Une arme lancée exprès touche une fois, puis retombe sans danger et se ramasse
   - **Cratères** : ils font rebondir, le grand beaucoup plus haut.
   - **Soleil** : en haut à gauche, il brûle les fesses (6 %) et repousse.
 - **Noël de Noé**, d'après le dessin et les règles de Noé. On marche sur les cadeaux.
-  - **Père Noël** : le toucher (ou le frapper) ouvre un des deux cadeaux bleus, et un objet en sort, même avec Objets : Non.
+  - **Deux lutins farceurs**, tout petits : ils font des croche-pieds (2 %), chipent l'objet qu'on tient et lancent des boules de neige à qui est perché. Le bouclier les fait rater. Une baffe les envoie valser et ouvre un des deux cadeaux bleus : un objet en sort, même avec Objets : Non.
   - **Lutin** : toutes les 30 secondes, il fait exploser un des deux cadeaux noirs, après un compte à rebours 3, 2, 1. Un nouveau cadeau noir arrive ensuite.
 - **Planète de Noé**, d'après le dessin et les règles de Noé. Une planète bleue dont neuf bouts sur dix peuvent tomber.
   - Les boules marron foncent dessus : le bout touché craque pendant une seconde, tombe avec celui qui est resté, puis repousse au bout de 8 s.
@@ -203,7 +203,7 @@ Les persos créés ont le leur, `node outils/test-perso.mjs 6` : traits invalide
 
 `node outils/test-mars.mjs` contrôle le vol, les cratères, le Martien, le soleil et la fusée, puis fait jouer l'ordi. `outils/scene.html?n=mars` permet de regarder un niveau sans jouer.
 
-`node outils/test-noel.mjs` contrôle le Père Noël, les cadeaux bleus et noirs, le lutin, puis fait jouer l'ordi.
+`node outils/test-noel.mjs` contrôle les lutins farceurs, les cadeaux bleus et noirs, le grand lutin, puis fait jouer l'ordi.
 
 `node outils/test-planete.mjs` contrôle les bouts qui tombent, les boules, l'extraterrestre, les points rouges et l'étoile, puis fait jouer l'ordi sur la planète.
 
@@ -236,7 +236,7 @@ Pour regarder deux ordis s'affronter sans fin, ouvre http://localhost:8780/outil
 | `js/space.js` | Règles de la Planète de Noé : surfaces qui bougent, boules, extraterrestre, étoile. Sans rendu. |
 | `js/ronde.js` | Règles de la Planète du Petit Prince : monde rond, météorites, baobabs. Sans rendu. |
 | `js/prince.js` | Décor de la Planète du Petit Prince |
-| `js/cadeaux.js` | Règles du Noël de Noé : Père Noël, lutin, cadeaux. Sans rendu. |
+| `js/cadeaux.js` | Règles du Noël de Noé : lutins farceurs, grand lutin, cadeaux. Sans rendu. |
 | `js/noel.js` | Décor du Noël de Noé |
 | `js/mars.js` | Règles de Mars : vol, cratères, Martien, fusée, soleil. Sans rendu. |
 | `js/marsdecor.js` | Décor de Mars |

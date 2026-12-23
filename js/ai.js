@@ -1078,18 +1078,25 @@ function roundAfter(ai, me, sim, out) {
   hopOver(ai, me, sim, out, 0, list);
 }
 
-// Noël : fuir le cadeau noir qui va exploser, et aller toucher le Père Noël quand l'autre est loin
+// Noël : fuir le cadeau noir qui va exploser, et mettre une baffe aux lutins farceurs
 function noelAfter(ai, me, sim, out) {
   const N = sim.noel;
   if (me.state === 'respawn' || me.state === 'ledge' || me.hitlag > 0 || me.state === 'hitstun' || me.state === 'attack') return;
   let go = 0;
   const b = N.next >= 0 ? N.blacks[N.next] : null;
-  const late = me.x < N.D.blacks[0].L - 6 || me.x > N.D.santa.x + 1.4; // pas jusque dans le vide
+  const late = me.x < N.D.blacks[0].L - 6 || me.x > 13.7; // pas jusque dans le vide
   if (b && N.clock < 80 && !late && Math.abs(me.x - b.x) < b.r + 0.7 && me.y < b.y + b.r && roll(ai, sim, 'lutin', sim.frame + N.clock, ai.p.avoid)) go = me.x < b.x ? -1 : 1;
-  else if (me.grounded && me.gnd === 0 && !me.item && N.santa.cd <= 0 && !N.santa.used[me.idx] && !ai.holdA) {
-    const dx = N.D.santa.x - me.x;
-    const o = foe(ai, me, sim, true);
-    if (Math.abs(dx) < 11 && !(o && Math.abs(o.x - me.x) < 3.2 && Math.abs(o.y - me.y) < 2) && roll(ai, sim, 'noel', N.santa.n, 0.45)) go = Math.sign(dx);
+  else if (me.grounded && me.gnd === 0 && !ai.holdA) {
+    // Un lutin farceur à portée : une baffe
+    const l = N.lutins.find((q) => (q.mode === 'court' || q.mode === 'rire' || q.mode === 'fuit') && Math.abs(q.x - me.x) < 2.6);
+    if (l && !me.c.pouvoir && roll(ai, sim, 'farceur', l.i * 7919 + sim.frame - l.t, ai.p.avoid * 0.6)) {
+      const dx = l.x - me.x;
+      if (Math.abs(dx) > 1.15) go = Math.sign(dx);
+      else if (!ai.prev.a) {
+        Object.assign(out, { l: dx < 0 ? 1 : 0, r: dx < 0 ? 0 : 1, u: 0, d: 0, j: 0, b: 0, a: 1 });
+        return;
+      }
+    }
   }
   if (!go) return;
   out.a = out.u = out.d = 0;

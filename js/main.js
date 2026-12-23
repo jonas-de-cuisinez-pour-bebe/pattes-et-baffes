@@ -1254,7 +1254,16 @@ function onEvent(e) {
       audio.sfx(e.type);
       break;
     // ---- Noël
-    case 'hoho':
+    case 'hihi':
+    case 'chipe':
+    case 'aie':
+    case 'flocon':
+      view[e.type](e);
+      audio.sfx(e.type);
+      break;
+    case 'neige':
+      audio.sfx('throw');
+      break;
     case 'gift':
     case 'nboom':
     case 'nback':

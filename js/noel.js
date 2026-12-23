@@ -1,5 +1,5 @@
 // Le monde de Noël, d'après le dessin de Noé : de gauche à droite, un cadeau bleu à ruban marron, un cadeau noir,
-// le lutin au grand bonnet vert, un petit cadeau noir, l'énorme cadeau bleu à ruban jaune et le Père Noël.
+// le lutin au grand bonnet vert, un petit cadeau noir, l'énorme cadeau bleu à ruban jaune. Le Père Noël du dessin est devenu le boss de l'aventure.
 // Les règles sont dans cadeaux.js ; ici on ne fait que dessiner.
 
 import * as THREE from '../vendor/three.module.min.js';
@@ -96,69 +96,9 @@ function lightGeo(w, h) {
   return g;
 }
 
-function makeSanta() {
+function makeElf(OR = '#f59a4e', V1 = '#6cb52d', V2 = '#7cc436') {
   const g = new THREE.Group();
   const p = [];
-  const RED = '#e02a2a';
-  for (const k of [-1, 1]) {
-    p.push([CYL, '#2b2730', [k * 0.33, 0.42, 0], [0.19, 0.8, 0.2]]);
-    p.push([BALL, '#1c1920', [k * 0.35, 0.14, 0.12], [0.26, 0.17, 0.38]]);
-  }
-  p.push([BALL, RED, [0, 1.3, 0], [0.82, 0.74, 0.68]]);
-  p.push([CYL, '#ffffff', [0, 0.82, 0], [0.64, 0.17, 0.55]]);
-  p.push([CYL, '#26222b', [0, 1.2, 0], [0.835, 0.17, 0.695]]);
-  p.push([BOX, '#ffc93c', [0, 1.2, 0.69], [0.34, 0.27, 0.07]]);
-  p.push([BOX, '#26222b', [0, 1.2, 0.72], [0.17, 0.12, 0.05]]);
-  p.push([BOX, '#ffffff', [0, 1.62, 0.55], [0.15, 0.62, 0.08], [-0.35, 0, 0]]);
-  face(p, 2.24, 0.02, '#ffcfa8', 0.47);
-  // La barbe, en boucles
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 8) * Math.PI;
-    p.push([BALL, '#ffffff', [Math.cos(a) * 0.42, 2.12 - Math.sin(a) * 0.34, 0.2 + Math.sin(a) * 0.16], [0.17, 0.19, 0.15]]);
-  }
-  p.push([BALL, '#ffffff', [0, 1.88, 0.36], [0.31, 0.27, 0.15]]);
-  for (const k of [-1, 1]) {
-    p.push([BALL, '#ffffff', [k * 0.14, 2.1, 0.47], [0.17, 0.085, 0.09], [0, 0, -k * 0.35]]);
-    p.push([BOX, '#ffffff', [k * 0.17, 2.5, 0.42], [0.17, 0.05, 0.06], [0, 0, k * 0.15]]);
-  }
-  p.push([BALL, '#f58f7c', [0, 2.2, 0.5], 0.09]);
-  g.add(new THREE.Mesh(merge(p), paintMat));
-  // Les bras, qui se lèvent quand il est content
-  const arms = [-1, 1].map((k) => {
-    const G = new THREE.Group();
-    G.position.set(k * 0.68, 1.62, 0.05);
-    const m = new THREE.Mesh(merge([
-      [CYL, RED, [0, -0.36, 0], [0.18, 0.72, 0.18]], [BALL, RED, [0, 0, 0], 0.22],
-      [CYL, '#ffffff', [0, -0.7, 0], [0.22, 0.14, 0.22]], [BALL, '#2f8a4e', [0, -0.88, 0], [0.18, 0.18, 0.18]],
-    ]), paintMat);
-    m.castShadow = true;
-    G.add(m);
-    g.add(G);
-    return G;
-  });
-  // Le bonnet, qui se recourbe comme sur le dessin
-  const hat = new THREE.Group();
-  hat.position.set(0, 2.52, 0);
-  const h = [[CYL, '#ffffff', [0, 0.02, 0], [0.5, 0.2, 0.48]]];
-  let hx = 0, hy = 0.1, an = 0;
-  for (let i = 0; i < 9; i++) {
-    const r = 0.42 * (1 - i / 11);
-    an += 0.13;
-    hx += Math.sin(an) * 0.125;
-    hy += Math.cos(an) * 0.125;
-    h.push([BALL, RED, [hx, hy, 0], [r, r * 0.8, r]]);
-  }
-  h.push([BALL, '#ffffff', [hx + 0.17, hy + 0.02, 0], 0.17]);
-  hat.add(new THREE.Mesh(merge(h), paintMat));
-  g.add(hat);
-  g.traverse((m) => m.isMesh && (m.castShadow = true));
-  return { g, arms, hat };
-}
-
-function makeElf() {
-  const g = new THREE.Group();
-  const p = [];
-  const OR = '#f59a4e';
   for (const k of [-1, 1]) {
     p.push([CYL, OR, [k * 0.24, 0.42, 0], [0.12, 0.8, 0.12]]);
     p.push([BALL, '#3f8f3c', [k * 0.26, 0.12, 0.12], [0.18, 0.13, 0.32]]);
@@ -166,7 +106,7 @@ function makeElf() {
     p.push([CONE, '#ffc79c', [k * 0.5, 1.72, 0], [0.11, 0.42, 0.08], [0, 0, -k * 1.35]]); // oreilles pointues
   }
   p.push([BALL, OR, [0, 1.06, 0], [0.5, 0.46, 0.42]]);
-  p.push([CYL, '#6cb52d', [0, 1.38, 0], [0.33, 0.12, 0.3]]);
+  p.push([CYL, V1, [0, 1.38, 0], [0.33, 0.12, 0.3]]);
   p.push([CYL, '#5a3a22', [0, 0.96, 0], [0.505, 0.1, 0.43]]);
   p.push([BOX, '#ffd23c', [0, 0.96, 0.43], [0.18, 0.15, 0.05]]);
   face(p, 1.7, 0.02, '#ffc79c', 0.38);
@@ -186,7 +126,7 @@ function makeElf() {
   for (let i = 0; i < 10; i++) {
     const t = i / 9;
     const r = 0.42 * (1 - t * 0.55);
-    h.push([CYL, i === 5 || i === 7 ? '#3a2340' : i % 2 ? '#7cc436' : '#6cb52d', [t * t * 0.42, t * 1.22, 0], [r, 0.15, r], [0, 0, -t * 0.5]]);
+    h.push([CYL, i === 5 || i === 7 ? '#3a2340' : i % 2 ? V2 : V1, [t * t * 0.42, t * 1.22, 0], [r, 0.15, r], [0, 0, -t * 0.5]]);
   }
   h.push([CYL, '#4a3556', [0, 0.02, 0], [0.47, 0.13, 0.45]]);
   h.push([BALL, '#e33030', [0.13, 0.52, 0.33], 0.075]);
@@ -335,14 +275,24 @@ export function makeNoel(S) {
     return { G, mat, x: (b.L + b.R) / 2, y: b.y };
   });
 
-  const santa = makeSanta();
-  santa.g.position.set(D.santa.x, 0, -1.55);
-  santa.g.scale.setScalar(1.06);
-  g.add(santa.g);
   const elf = makeElf();
   elf.g.position.set(D.elf.x, 0, -1.6);
   elf.g.scale.setScalar(1.12);
   g.add(elf.g);
+  // Les deux lutins farceurs, tout petits : un rouge, un bleu
+  const farceurs = [['#d6303a', '#c8262f', '#f4f1ea'], ['#2f8fd8', '#2b6fd0', '#ffd23c']].map((c) => {
+    const e = makeElf(...c);
+    e.g.visible = false;
+    g.add(e.g);
+    return e;
+  });
+  const neiges = [0, 1, 2, 3].map(() => {
+    const m = new THREE.Mesh(BALL, new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8fb4d8', emissiveIntensity: 0.35 }));
+    m.scale.setScalar(0.17);
+    m.visible = false;
+    g.add(m);
+    return m;
+  });
 
   // ---- Le compte à rebours du lutin
   const cv = document.createElement('canvas');
@@ -376,7 +326,7 @@ export function makeNoel(S) {
 
   // ---- Le traîneau et ses rennes, qui passent au loin
   const sl = [];
-  sl.push([BOX, '#d42a34', [-3.4, 0.6, 0], [2.4, 0.7, 1]], [BOX, '#d42a34', [-4.4, 1.2, 0], [0.4, 1.1, 1]], [BOX, '#ffd23c', [-3.4, 0.05, 0], [3.2, 0.12, 1.1]], [BALL, '#8f661d', [-3.9, 1.5, 0], [0.7, 0.8, 0.5]], [BALL, '#e02a2a', [-2.9, 1.3, 0], [0.4, 0.5, 0.4]], [BALL, '#ffcfa8', [-2.8, 1.9, 0], 0.26], [CONE, '#e02a2a', [-2.85, 2.3, 0], [0.25, 0.6, 0.25]]);
+  sl.push([BOX, '#d42a34', [-3.4, 0.6, 0], [2.4, 0.7, 1]], [BOX, '#d42a34', [-4.4, 1.2, 0], [0.4, 1.1, 1]], [BOX, '#ffd23c', [-3.4, 0.05, 0], [3.2, 0.12, 1.1]], [BALL, '#8f661d', [-3.9, 1.5, 0], [0.7, 0.8, 0.5]]);
   for (let i = 0; i < 4; i++) {
     const x = i * 1.9;
     sl.push([BALL, '#8a5a38', [x, 0.7, 0], [0.62, 0.34, 0.3]], [BALL, '#9b6844', [x + 0.68, 1.22, 0], [0.32, 0.22, 0.2]], [BALL, i === 3 ? '#ff3a3a' : '#33221a', [x + 1, 1.2, 0], i === 3 ? 0.14 : 0.08]);
@@ -409,7 +359,7 @@ export function makeNoel(S) {
   return {
     group: g,
     cheer: crowd.cheer,
-    update(dt, t, f, tide, sim) {
+    update(dt, t, f, tide, sim, alpha = 1) {
       crowd.update(dt, t);
       for (const s of snow) s.material.uniforms.time.value = t;
       lamps.forEach((q, k) => q.m.material.color.copy(q.c).multiplyScalar(REDUCED ? 1 : 0.75 + 0.45 * Math.max(0, Math.sin(t * 3 + k * 1.57))));
@@ -419,13 +369,30 @@ export function makeNoel(S) {
       sleigh.rotation.z = Math.cos(t * 0.5) * 0.06;
       const N = sim && sim.noel;
       const warn = N && N.next >= 0;
-      const joy = N ? Math.min(1, N.santa.joy / 15) : 0;
-      // Le Père Noël : il salue, et saute de joie quand on le touche
-      santa.g.position.y = Math.abs(flat(t * 11, 0.28)) * joy;
-      santa.g.rotation.set(0, -0.32, flat(t * 1.6, 0.03) * (1 - joy));
-      santa.arms[0].rotation.z = -0.35 - joy * 2.3 + flat(t * 12, 0.25) * joy;
-      santa.arms[1].rotation.z = joy > 0 ? 0.35 + joy * 2.3 - flat(t * 12, 0.25) * joy : 0.4 + flat(t * 2, 0.08);
-      santa.hat.rotation.z = flat(t * 2.2, 0.05) - joy * flat(t * 11, 0.12);
+      farceurs.forEach((e, i) => {
+        const l = N && N.lutins[i];
+        e.g.visible = !!l && l.mode !== 'cache';
+        if (!e.g.visible) return;
+        const court = l.mode === 'fuit' || (l.mode === 'court' && l.x !== l.px);
+        const sort = l.mode === 'sort' ? Math.min(1, l.t / 16) : l.mode === 'fuit' && Math.abs(l.but - l.x) < 0.7 ? Math.max(0.05, Math.abs(l.but - l.x) / 0.7) : 1;
+        const vole = l.mode === 'vole';
+        const rit = l.mode === 'rire' || l.pause > 0;
+        const bond = vole ? 0 : l.mode === 'sort' ? Math.sin(sort * Math.PI) * 0.7 : Math.abs(Math.sin(t * (court ? 17 : rit ? 13 : 5))) * (court ? 0.13 : rit ? 0.22 : 0.04);
+        e.g.position.set(l.px + (l.x - l.px) * alpha, l.py + (l.y - l.py) * alpha + bond, vole ? 0.6 : 0.55 - (1 - sort) * 1.4);
+        e.g.scale.setScalar(0.4 * (0.25 + 0.75 * sort));
+        e.g.rotation.set(vole ? t * 15 : court ? 0.22 : 0, rit ? 0 : l.dir * 1.15, vole ? t * 11 : court ? Math.sin(t * 17) * 0.12 : rit ? Math.sin(t * 13) * 0.16 : 0);
+        const w = Math.sin(t * 17);
+        e.arms[0].rotation.z = vole || rit ? -2.4 + w * 0.3 : -0.4;
+        e.arms[1].rotation.z = vole || rit ? 2.4 - w * 0.3 : 0.4;
+        e.arms[0].rotation.x = court ? w : 0;
+        e.arms[1].rotation.x = court ? -w : 0;
+        e.hat.rotation.z = Math.sin(t * 9) * 0.1;
+      });
+      neiges.forEach((m, i) => {
+        const n = N && N.neiges[i];
+        m.visible = !!n;
+        if (n) m.position.set(n.px + (n.x - n.px) * alpha, n.py + (n.y - n.py) * alpha, 0.5);
+      });
       // Le lutin : il gigote, puis montre le cadeau qui va sauter
       const T = warn ? N.blacks[N.next] : null;
       const side = T ? Math.sign(T.x - D.elf.x) : 0;

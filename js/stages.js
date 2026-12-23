@@ -233,7 +233,7 @@ const DEFS = [
   {
     id: 'noel',
     name: 'Noël de Noé',
-    blurb: 'Touche le Père Noël : un cadeau bleu s’ouvre et un objet en sort. Mais toutes les 30 secondes, le lutin fait exploser un cadeau noir !',
+    blurb: 'Deux petits lutins farceurs font des croche-pieds et chipent les objets : une baffe, et un cadeau bleu s’ouvre ! Toutes les 30 secondes, le grand lutin fait exploser un cadeau noir.',
     blocks: [{ L: -14.4, R: 14.4, top: 0, bottom: -3 }],
     // Le dessus des cadeaux, à leur place sur le dessin (voir cadeaux.js)
     plates: [
@@ -243,7 +243,6 @@ const DEFS = [
       { L: 4.0, R: 10.2, y: 4.6 },
     ],
     noel: {
-      santa: { x: 12.3, hw: 0.85, h: 3.1 },
       elf: { x: -1.9 },
       blues: [{ L: -11.4, R: -8.0, y: 2.9 }, { L: 4.0, R: 10.2, y: 4.6, big: true }],
       blacks: [{ L: -7.2, R: -4.4, y: 2.6, r: 3.1 }, { L: 0.8, R: 3.0, y: 1.8, r: 2.7 }],

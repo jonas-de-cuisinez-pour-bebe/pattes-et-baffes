@@ -492,3 +492,9 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - « Baston » (à plusieurs ou contre des ordis) ou « Aventure » (en solo) : demande de Jonas. L'aventure ne passe plus par l'écran des quatre joueurs.
 - En aventure, `S.solo` fait que seule la place du joueur 1 compte (`actives`). Les réglages de la baston sont gardés.
 - Un bouton « Accueil » sur le choix du combattant, pour changer de mode à la souris.
+
+## 23/12/2026 : Noël, deux lutins farceurs
+
+- Demande de Jonas : le Père Noël quitte le décor (il reste le boss de l'étape 6), deux tout petits lutins cassent les pieds.
+- Ils font trébucher, chipent et lancent des boules de neige, mais n'éjectent jamais. Environ 6 croche-pieds par minute à deux pour qui ne se défend pas. Ils laissent les boss tranquilles.
+- Les cadeaux bleus s'ouvrent maintenant en frappant un lutin.

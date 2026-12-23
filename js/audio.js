@@ -215,13 +215,55 @@ export function sfx(name, p = {}) {
     case 'starwarn':
       for (let i = 0; i < 4; i++) tone('square', 1760, 1500, 0.07, 0.05, i * 0.35);
       break;
-    case 'hoho':
-      // Ho, ho, ho, et des grelots
-      [0, 0.2, 0.4].forEach((w, i) => {
-        tone('sawtooth', 165 - i * 12, 110, 0.16, 0.16, w);
-        tone('sine', 330 - i * 24, 220, 0.16, 0.2, w);
-      });
-      for (let i = 0; i < 6; i++) tone('sine', 3136 + (i % 2) * 600, 3136, 0.07, 0.04, i * 0.09);
+    // ---- Boss
+    case 'cast':
+      tone('sawtooth', 90, 420, 0.75, 0.09, 0, sfxBus, 0.2);
+      tone('sine', 180, 840, 0.75, 0.1);
+      break;
+    case 'tir':
+      if (p.k === 'canons') [0, 0.13, 0.26].forEach((w) => { tone('sine', 110, 34, 0.35, 0.7, w); noise(0.16, 0.35, 'lowpass', 1800, 200, 0.7, w); });
+      else {
+        noise(0.35, 0.4, 'bandpass', 900, 2600, 0.8);
+        tone('triangle', 700, 180, 0.3, 0.16);
+      }
+      break;
+    case 'renvoi':
+      tone('square', 520, 1560, 0.12, 0.09);
+      tone('triangle', 1568, 2093, 0.25, 0.14, 0.05);
+      break;
+    case 'casse':
+      [1568, 1175, 784, 523].forEach((f, i) => tone('triangle', f, f * 0.92, 0.16, 0.14, i * 0.05));
+      noise(0.25, 0.3, 'highpass', 3000, 6000, 0.6);
+      break;
+    case 'rugit':
+      tone('sawtooth', 150, 52, 1.0, 0.3);
+      tone('sawtooth', 97, 40, 1.1, 0.3, 0.03);
+      noise(0.9, 0.4, 'lowpass', 900, 160, 1.2);
+      break;
+    case 'vise':
+      [0, 0.12, 0.24, 0.36].forEach((w) => tone('square', 1200, 1200, 0.05, 0.07, w));
+      break;
+    case 'rayon':
+      tone('sawtooth', 1400, 160, 0.55, 0.16);
+      tone('sine', 220, 60, 0.6, 0.45);
+      noise(0.5, 0.3, 'bandpass', 3000, 700, 0.8);
+      break;
+    case 'bip':
+      tone('square', 1700, 1700, 0.04, 0.06);
+      break;
+    case 'hihi': // le petit rire d'un lutin farceur
+      [0, 0.09, 0.18, 0.27].forEach((w, i) => tone('triangle', 1250 + (i % 2) * 260, 1500 + (i % 2) * 260, 0.07, 0.07, w));
+      break;
+    case 'chipe':
+      tone('triangle', 500, 1500, 0.14, 0.12);
+      tone('triangle', 1700, 2100, 0.1, 0.08, 0.13);
+      break;
+    case 'aie':
+      tone('triangle', 1900, 600, 0.4, 0.12);
+      noise(0.08, 0.25, 'bandpass', 1800, 700, 0.9);
+      break;
+    case 'flocon':
+      noise(0.09, 0.1, 'bandpass', 2600, 1200, 0.7);
       break;
     case 'gift':
       [1047, 1319, 1568, 2093].forEach((f, i) => tone('triangle', f, f, 0.35, 0.1, i * 0.06));

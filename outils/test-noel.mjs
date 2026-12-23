@@ -1,4 +1,4 @@
-// Contrôles du monde de Noël : Père Noël, cadeaux bleus, lutin et cadeaux noirs, ordi.
+// Contrôles du monde de Noël : lutins farceurs, cadeaux bleus, grand lutin et cadeaux noirs, ordi.
 //   node outils/test-noel.mjs [graines]
 import { Sim, NOINPUT } from '../js/sim.js';
 import { ROSTER } from '../js/roster.js';
@@ -37,32 +37,57 @@ const press = (sim, k = {}, n = 1) => {
   const kinds = new Set();
   let un = true;
   for (let seed = 1; seed <= 40; seed++) {
-    const sim = mk('lion', seed); // objets coupés : le Père Noël en donne quand même
+    const sim = mk('lion', seed); // objets coupés : les lutins en donnent quand même
     const f = sim.fighters[0];
-    f.reset(9.5, 0, 1, true);
-    let E = press(sim, { r: 1 }, 14);
-    E = E.concat(press(sim, {}, 400));
+    const l = sim.noel.lutins[0];
+    sim.noel.lutins[1].cd = 1e6;
+    f.reset(12, 0, 1, true);
+    Object.assign(l, { mode: 'court', cible: 1, x: 12.9, px: 12.9, t: 0 });
+    const E = press(sim, { a: 1 }, 20).concat(press(sim, {}, 400));
     const G = E.filter((e) => e.type === 'gift');
-    if (E.filter((e) => e.type === 'hoho').length !== 1 || G.length !== 1 || sim.items.length !== 1 || sim.items[0].state !== 'ground') un = false;
+    if (E.filter((e) => e.type === 'aie').length !== 1 || G.length !== 1 || sim.items.length !== 1) un = false;
     else {
       vus[G[0].x < 0 ? 0 : 1]++;
       kinds.add(G[0].kind);
     }
   }
-  ok(un, 'le toucher : un seul cadeau s’ouvre, un seul objet en sort et se pose');
+  ok(un, 'une baffe à un lutin farceur : il s’envole, un cadeau bleu s’ouvre, un objet en sort');
   ok(vus[0] > 8 && vus[1] > 8, `les deux cadeaux bleus servent (${vus.join(' / ')}), ${kinds.size} sortes d’objets`);
   ok(kinds.size === 10, 'les dix objets peuvent sortir');
-  const sim = mk();
-  const f = sim.fighters[0];
-  f.reset(9.5, 0, 1, true);
-  press(sim, { r: 1 }, 14);
-  press(sim, {}, 200);
-  press(sim, { l: 1 }, 30);
-  const E = press(sim, { r: 1 }, 40);
-  ok(E.some((e) => e.type === 'hoho'), 's’éloigner et revenir : un deuxième cadeau');
-  const s2 = mk();
-  s2.fighters[0].reset(10.45, 0, 1, true);
-  ok(press(s2, { a: 1 }, 1).concat(press(s2, {}, 30)).some((e) => e.type === 'hoho'), 'un coup compte aussi');
+  // Seul contre un lutin : croche-pied, objet chipé, boule de neige, bouclier
+  const seul = (x, y) => {
+    const s = mk('lion', 4);
+    const [f, o] = s.fighters;
+    f.reset(x, y, 1, true);
+    o.reset(-13, 0, 1, true);
+    s.noel.lutins[1].cd = 1e6;
+    Object.assign(s.noel.lutins[0], { mode: 'court', cible: 0, x: x - 3, px: x - 3, t: 0 });
+    return s;
+  };
+  let s = seul(3, 0);
+  let E = press(s, {}, 90);
+  ok(E.filter((e) => e.type === 'slip').length === 1 && s.fighters[0].pct === 2, 'il court vers toi : croche-pied, 2 %');
+  s = seul(3, 0);
+  E = press(s, { b: 1 }, 60);
+  ok(!E.some((e) => e.type === 'slip') && !s.fighters[0].pct, 'bouclier levé : raté');
+  s = seul(3, 0);
+  const it = { kind: 'bat', state: 'held', holder: 0, owner: -1, x: 3, y: 1, px: 3, py: 1, vx: 0, vy: 0, t: 0, hitList: [], rot: 0, id: 99 };
+  s.items.push(it);
+  s.fighters[0].item = it;
+  E = press(s, {}, 60);
+  ok(E.some((e) => e.type === 'chipe') && !s.fighters[0].item && !E.some((e) => e.type === 'slip'), 'un objet en main : il le chipe et le jette');
+  const P = s.noel.blues[1];
+  s = seul(P.x, P.y);
+  E = press(s, {}, 200);
+  ok(E.some((e) => e.type === 'neige') && E.some((e) => e.type === 'hit' && e.item === 'neige') && s.fighters[0].grounded, 'perché sur un cadeau : boules de neige');
+  let n = 0;
+  for (let q = 0; q < 6; q++) {
+    s = mk('lion', q + 1);
+    for (const e of press(s, {}, 3600)) if (e.type === 'slip') n++;
+  }
+  ok(n > 12 && n < 100, `sans bouger, ${(n / 12).toFixed(1)} croche-pieds par minute à deux`);
+}
+{
   const s3 = mk();
   const g = s3.fighters[1];
   const B = s3.noel.blues[1];
@@ -155,7 +180,7 @@ const press = (sim, k = {}, n = 1) => {
   }
   ok(fini >= n * 0.99, `${fini}/${n} combats finis, ${(t / n).toFixed(0)} s en moyenne, ${long.toFixed(0)} s au plus`);
   ok(!C.vide, 'personne ne tient debout sur un cadeau disparu');
-  console.log('     par combat : ' + ['hoho', 'gift', 'nboom', 'touche', 'pickup', 'ko'].map((k) => `${k} ${((C[k] || 0) / n).toFixed(1)}`).join(', '));
+  console.log('     par combat : ' + ['slip', 'chipe', 'neige', 'aie', 'gift', 'nboom', 'touche', 'pickup', 'ko'].map((k) => `${k} ${((C[k] || 0) / n).toFixed(1)}`).join(', '));
   console.log('     victoires : ' + Object.keys(J).map((k) => `${k} ${Math.round((100 * (W[k] || 0)) / J[k])} %`).join(', '));
 }
 ok(JSON.stringify(STAGES) === ref, 'la description des niveaux n’a pas été abîmée');

@@ -1395,7 +1395,7 @@ export class View {
   }
 
   // ---- Noël
-  // La magie du Père Noël file jusqu'au cadeau qui s'ouvre ; la mèche du cadeau noir crépite
+  // L'étincelle du lutin frappé file jusqu'au cadeau qui s'ouvre ; la mèche du cadeau noir crépite
   noelTrails(N, dt) {
     this.trailT = (this.trailT || 0) + dt * 60;
     while (this.trailT > 1) {
@@ -1404,9 +1404,9 @@ export class View {
         if (g.mode !== 'open') continue;
         if (g.t <= FLY) {
           const u = Math.min(1, (g.t + Math.random()) / FLY);
-          const S = N.D.santa;
+          const S = g.from;
           const x = S.x + (g.x - S.x) * u;
-          const y = S.h + (g.y + 0.4 - S.h) * u + Math.sin(u * Math.PI) * 3;
+          const y = S.y + (g.y + 0.4 - S.y) * u + Math.sin(u * Math.PI) * 3;
           for (let i = 0; i < 2; i++) this.fx.spawn({ tex: 'spark', x: x + (Math.random() - 0.5) * 0.5, y: y + (Math.random() - 0.5) * 0.5, z: 0.4, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 2, life: 0.6, s0: 0.8, s1: 0.1, add: true, color: ['#fff0a0', '#ff8a8a', '#9be8ff'][Math.floor(Math.random() * 3)] });
         } else if (g.t < FLY + 40 && Math.random() < 0.5) this.fx.spawn({ tex: 'spark', x: g.x + (Math.random() - 0.5) * (g.R - g.L) * 0.8, y: g.y, z: -0.9, vy: 2 + Math.random() * 4, life: 0.7, s0: 0.5, s1: 0.1, add: true, color: '#ffe78a' });
       }
@@ -1559,9 +1559,23 @@ export class View {
     this.fx.spawn({ tex: 'ring', x: e.x, y: e.y, z: 0.6, life: 0.3, s0: 0.3, s1: 2, a0: 0.9, add: true, color: '#fff0a0' });
   }
 
-  hoho(e) {
-    this.fx.spawn({ tex: 'ring', x: e.x, y: e.y * 0.6, z: 0.4, life: 0.45, s0: 0.8, s1: 5, a0: 0.8, add: true, color: '#ffd98a' });
+  // Lutins farceurs : ils sortent en riant, chipent un objet, lancent une boule de neige, ou prennent une baffe
+  hihi(e) {
+    this.dust(e.x, e.y - 0.5, 0.2, 5);
+  }
+
+  chipe(e) {
+    this.burst(e.x, e.y, '#ffd98a', 8);
+  }
+
+  aie(e) {
+    this.burst(e.x, e.y, '#ffffff', 10);
+    this.shake(0.15);
     this.stageViews[this.stage.id].cheer?.();
+  }
+
+  flocon(e) {
+    for (let i = 0; i < 6; i++) this.fx.spawn({ tex: 'glow', x: e.x, y: e.y, z: 0.6, vx: (Math.random() - 0.5) * 5, vy: 1 + Math.random() * 3, g: 12, life: 0.4, s0: 0.24, s1: 0.08, color: '#ffffff' });
   }
 
   gift(e) {
