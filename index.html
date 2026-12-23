@@ -40,14 +40,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .logo{font:clamp(48px,10.5vw,108px)/.95 var(--disp);margin:0;color:#fff;text-align:center;
 text-shadow:0 4px 0 var(--out),4px 0 0 var(--out),-4px 0 0 var(--out),0 -4px 0 var(--out),3px 3px 0 var(--out),-3px 3px 0 var(--out),3px -3px 0 var(--out),-3px -3px 0 var(--out),0 11px 0 var(--out),0 18px 30px rgba(70,30,0,.35)}
 .tagline{margin:14px 0 0;text-align:center;font:clamp(17px,2.2vw,22px)/1.2 var(--disp);color:#fff;text-shadow:var(--o2)}
-.title-low{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%}
+.title-low{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 22px;width:100%;margin-bottom:max(12px,7vh)}
+.title-low .big{min-width:min(340px,86vw)}.title-low small{display:block;font:700 16px/1.2 var(--text);margin-top:8px}
+#select.solo #places{grid-template-columns:minmax(0,320px);justify-content:center}
 .howto{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:1040px;width:100%}
 .keys{background:var(--panel);border-radius:16px;padding:10px 16px 12px;border-top:6px solid var(--c);flex:1 1 250px;max-width:330px;font-size:15px}
 .keys h3{margin:0 0 4px;font:20px/1.1 var(--disp);color:var(--c)}
 .keys p{margin:4px 0}
 .keys .alt{font-size:13px;color:var(--sub);margin-top:6px}
 .k1{--c:var(--p1)}.k2{--c:var(--p2)}.k3{--c:#d99000}.kp{--c:#2f9e66}
-.title-low .big{margin-bottom:max(12px,7vh)}
 .sel-btns{display:flex;gap:10px;flex:none}.sel-btns .btn{flex:none;white-space:nowrap}
 #aide .panel{max-width:1080px}#aide .howto{margin:0 auto 18px;text-align:left}#aide .keys{background:var(--key)}#aide .k3{flex:1 1 100%;max-width:none;columns:2 340px;column-gap:28px;font-size:14px}#aide .k3 h3{column-span:all}#aide .k3 p{break-inside:avoid}#aide .panel{padding:16px 20px}#aide h2{margin-bottom:10px}
 .kt{display:none}body.touch .kt{display:block}body.touch .keys.k1:not(.kt),body.touch .k2{display:none}
@@ -308,17 +309,18 @@ body.touchui .stk i{width:9px;height:9px;border-width:1.5px}
   </div>
   <div class="title-low">
     <button id="play" class="btn big" disabled>Chargement…</button>
+    <button id="solo" class="btn big ghost" hidden>Aventure<small>En solo, dix mondes, quatre boss</small></button>
   </div>
 </section>
 
 <section id="select" class="screen" hidden>
   <header class="sel-head">
     <h2 class="big-title">Choisis ton combattant</h2>
-    <div class="sel-btns"><button id="equipebtn" class="btn sm ghost" hidden></button><button id="aidebtn" class="btn sm ghost">Commandes</button><button id="valisebtn" class="btn sm ghost">Mes persos</button></div>
+    <div class="sel-btns"><button id="accueilbtn" class="btn sm ghost">Accueil</button><button id="equipebtn" class="btn sm ghost" hidden></button><button id="aidebtn" class="btn sm ghost">Commandes</button><button id="valisebtn" class="btn sm ghost">Mes persos</button></div>
   </header>
   <div id="grid"></div>
   <div class="sel-foot">
-    <div id="go"><p id="gotext"></p><button id="fight" class="btn big" hidden>Choisir le niveau</button><button id="aventure" class="btn big ghost" hidden>Aventure</button></div>
+    <div id="go"><p id="gotext"></p><button id="fight" class="btn big" hidden>Choisir le niveau</button></div>
     <div id="places"></div>
   </div>
   <div id="mains" aria-hidden="true"></div>

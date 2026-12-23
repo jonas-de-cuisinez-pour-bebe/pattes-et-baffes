@@ -23,7 +23,7 @@ const touchDevice = typeof matchMedia === 'function' && matchMedia('(pointer: co
 const G = {
   screen: 'title',
   // Quatre places (voir places.js). stage : un niveau, ou 'hasard'
-  sel: { cur: [0, 7, 4, 2], mode: [0, 2, -1, -1], locked: [false, false, false, false], tient: [-1, -1, -1, -1], avant: [0, 0, 0, 0], note: '', stage: 'arene', items: true, equipes: false, eq: [0, 1, 0, 1] },
+  sel: { cur: [0, 7, 4, 2], mode: [0, 2, -1, -1], locked: [false, false, false, false], tient: [-1, -1, -1, -1], avant: [0, 0, 0, 0], note: '', solo: false, stage: 'arene', items: true, equipes: false, eq: [0, 1, 0, 1] },
   noteT: 0,
   // Une main par humain : où elle est (en pixels), si elle a bougé depuis son dernier geste, si on la voit
   mains: [0, 1, 2, 3].map(() => ({ x: 0, y: 0, elan: 0, bouge: false, vue: true })),
@@ -32,6 +32,7 @@ const G = {
   attend: -1, // la place qui attend une manette pour devenir humaine
   niveau: 'arene', // le niveau du combat, une fois le sort jeté
   // Écran de choix du niveau : tuile visée, heure d'ouverture, tirage au sort en cours
+  accueil: 0, // le mode visé à l'accueil : 0 baston, 1 aventure
   nivCur: 'arene',
   nivAt: 0,
   tirage: null,
@@ -116,10 +117,20 @@ function goTitle() {
   ui.setPadsIcon(false);
   view.setTitle();
   ui.show('title');
+  ui.setTitleChoice(G.accueil);
   ui.hideHUD();
   ui.setPauseButton(false);
   ui.setTouchVisible(false);
   audio.music('menu');
+}
+
+// Depuis l'accueil : 0 une baston à plusieurs, 1 l'aventure en solo
+function goMode(i) {
+  audio.initAudio();
+  audio.sfx('ok');
+  G.accueil = i;
+  G.sel.solo = i === 1;
+  goSelect();
 }
 
 function goSelect() {
@@ -518,7 +529,8 @@ function changePlace(p, v) {
 function versNiveaux() {
   if (!places.prets(G.sel) || !places.campsPrets(G.sel)) return;
   audio.sfx('ok');
-  goNiveaux();
+  if (G.sel.solo) goCarte();
+  else goNiveaux();
 }
 
 // La main p appuie sur ce qu'elle a dessous. pointeur : à la souris ou au doigt
@@ -533,9 +545,9 @@ function agit(p, z, pointeur = false) {
     case 'plus': return changePlace(z.p, 2);
     case 'moins': return changePlace(z.p, -1);
     case 'go': return versNiveaux();
-    case 'aventure':
-      audio.sfx('ok');
-      return goCarte();
+    case 'accueil':
+      audio.sfx('back');
+      return goTitle();
     case 'equipes':
       S.equipes = !S.equipes;
       if (S.equipes) places.formeEquipes(S);
@@ -658,7 +670,7 @@ function rejoint(ev) {
 function selectEvent(ev) {
   const S = G.sel;
   if (ev.player === -2) {
-    if (ev.type === 'ok' || ev.type === 'start') rejoint(ev);
+    if (!S.solo && (ev.type === 'ok' || ev.type === 'start')) rejoint(ev);
     return;
   }
   if (ev.type === 'start') return versNiveaux();
@@ -971,10 +983,11 @@ function handleMenu(ev) {
     return;
   }
   if (G.screen === 'title') {
-    if (ev.type === 'ok' || ev.type === 'start') {
-      audio.initAudio();
-      audio.sfx('ok');
-      goSelect();
+    if (ev.type === 'ok' || ev.type === 'start') goMode(G.accueil);
+    else if (['left', 'right', 'up', 'down'].includes(ev.type)) {
+      G.accueil = 1 - G.accueil;
+      ui.setTitleChoice(G.accueil);
+      audio.sfx('move');
     }
   } else if (G.screen === 'select') {
     selectEvent(ev);
@@ -1514,11 +1527,7 @@ function start(data) {
     nivRetour: quitNiveaux,
     nivChoix,
     nivSurvol: nivVise,
-    play() {
-      audio.initAudio();
-      audio.sfx('ok');
-      goSelect();
-    },
+    mode: goMode,
     resume: () => setPaused(false),
     quit: quitFight,
     again: () => suite(0),

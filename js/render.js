@@ -1180,7 +1180,7 @@ export class View {
     // Assez grands pour remplir la bande, sans se toucher ni disparaître derrière les fiches
     const libre = Math.max(90, bande.bas - bande.haut - 14);
     const cote = this.W / (n + 0.4);
-    const ppu = Math.min(libre / 2.15, (bande.range ? Math.min(cote, Math.abs(bande.x[1] - bande.x[0])) : cote) / 1.35, 150);
+    const ppu = Math.min(libre / 2.15, (bande.range && n > 1 ? Math.min(cote, Math.abs(bande.x[1] - bande.x[0])) : cote) / 1.35, 150);
     this.selCam = { ppu, cy: (bande.bas - 8 - this.H / 2) / ppu };
     const xs = list.map((o, i) => (bande.range ? bande.x[i] - this.W / 2 : (i - (n - 1) / 2) * cote) / ppu);
     const key = list.map((o, i) => `${o.char}${o.alt}${o.locked}${xs[i].toFixed(1)}`).join('|');

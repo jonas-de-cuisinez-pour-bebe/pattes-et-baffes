@@ -72,7 +72,8 @@ export function initUI(portraits, h) {
     e.currentTarget.blur();
     fn();
   });
-  on('#play', h.play);
+  on('#play', () => h.mode(0));
+  on('#solo', () => h.mode(1));
   on('#resume', h.resume);
   on('#quit', h.quit);
   on('#again', h.again);
@@ -96,7 +97,13 @@ export function initUI(portraits, h) {
   });
   const play = $('#play');
   play.disabled = false;
-  play.textContent = 'Jouer';
+  play.innerHTML = 'Baston<small>À plusieurs ou contre des ordis</small>';
+  $('#solo').hidden = false;
+}
+
+export function setTitleChoice(i) {
+  $('#play').classList.toggle('sel', i === 0);
+  $('#solo').classList.toggle('sel', i === 1);
 }
 
 export function show(name) {
@@ -260,6 +267,7 @@ function sideHTML(S, i) {
 // S.A : places occupées, S.vis : leurs couleurs, S.tient : jetons d'ordi tenus par les mains
 export function renderSelect(S) {
   const el = $('#select');
+  el.classList.toggle('solo', !!S.solo);
   S.A.forEach((i, k) => el.style.setProperty(`--c${i}`, S.vis[k]));
   cards.forEach((card, n) => {
     const ici = S.A.filter((i) => S.cur[i] === n);
@@ -276,6 +284,8 @@ export function renderSelect(S) {
   });
   for (let i = 0; i < 4; i++) {
     const side = $(`#side${i}`);
+    side.hidden = !!S.solo && i > 0;
+    if (side.hidden) continue;
     const vide = S.mode[i] < 0;
     const html = sideHTML(S, i);
     if (side.dataset.html !== html) {
@@ -297,13 +307,14 @@ export function renderSelect(S) {
   if (S.note) msg = S.note;
   else if (tenu !== undefined) msg = TOUCH ? `Touche le combattant de l’${etiquette(S, tenu).toLowerCase()}` : `Pose le jeton de l’${etiquette(S, tenu).toLowerCase()} sur un combattant`;
   else if (pose && !fini) msg = 'Il faut quelqu’un dans chaque équipe';
+  else if (fini && S.solo) msg = TOUCH ? 'C’est parti ?' : 'C’est parti ? Frappe !';
   else if (fini) msg = TOUCH ? (ordi === undefined ? 'Prêts ?' : 'Prêts ? Ou touche le jeton d’un ordi pour le changer') : ordi === undefined ? 'Prêts ? Frappe !' : 'Prêts ? Frappe ! Ou prends le jeton d’un ordi pour le déplacer';
   else if (TOUCH && libres[0] === 0) msg = 'Touche ton combattant';
   else if (libres.length > 1) msg = 'Chacun pose son jeton sur un combattant';
   else msg = `${S.A.length > 1 && libres[0] ? `J${libres[0] + 1} : p` : 'P'}ose ton jeton sur un combattant`;
   $('#gotext').textContent = msg;
   $('#fight').hidden = !fini;
-  $('#aventure').hidden = !S.locked[0] || tenu !== undefined;
+  $('#fight').textContent = S.solo ? 'Voir la carte' : 'Choisir le niveau';
   document.body.classList.toggle('mains', !!S.mains && !TOUCH);
 }
 
@@ -329,7 +340,7 @@ function zoneDe(el) {
   const b = el?.closest?.('button');
   const s = el?.closest?.('.side');
   if (b?.id === 'fight') return { type: 'go', el: b };
-  if (b?.id === 'aventure') return { type: 'aventure', el: b };
+  if (b?.id === 'accueilbtn') return { type: 'accueil', el: b };
   if (b?.id === 'valisebtn') return { type: 'valise', el: b };
   if (b?.id === 'equipebtn') return { type: 'equipes', el: b };
   if (b?.id === 'aidebtn') return { type: 'aide', el: b };

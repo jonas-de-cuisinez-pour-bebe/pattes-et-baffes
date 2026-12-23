@@ -3,7 +3,8 @@
 // locked[i] : le jeton de la place i est posé sur la case cur[i].
 // Un humain dont le jeton n'est pas posé l'a dans la main. tient[p] : le jeton d'ordi que tient la main p (−1 : aucun).
 
-export const actives = (S) => [0, 1, 2, 3].filter((i) => S.mode[i] >= 0);
+// S.solo : l'aventure, le joueur 1 seul ; les autres places gardent leurs réglages pour la baston
+export const actives = (S) => S.solo ? [0] : [0, 1, 2, 3].filter((i) => S.mode[i] >= 0);
 export const humains = (S) => actives(S).filter((i) => S.mode[i] === 0);
 export const prets = (S) => actives(S).every((i) => S.locked[i]);
 

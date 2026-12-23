@@ -95,5 +95,11 @@ manettes = []; I.pollPads(); I.remetChoix([]); I.setHumains([0, 2], false);
 ok(I.donneManette(2) && I.commandesDe(2).join() === 'fleches', 'choisie avant que le navigateur la voie');
 manettes = [pad(0)]; I.pollPads();
 ok(quiPad(0) === '2' && I.choixManettes().join() === '2', 'au premier appui, elle va au joueur 3');
+{
+  const S = { mode: [0, 0, 2, 2], locked: [true, false, true, true], cur: [1, 1, 2, 3], tient: [-1, -1, -1, -1], equipes: true, eq: [0, 0, 0, 0], solo: true };
+  ok(P.actives(S).join() === '0' && P.humains(S).join() === '0' && P.prets(S) && P.campsPrets(S), 'aventure : le joueur 1 suffit');
+  S.solo = false;
+  ok(P.actives(S).length === 4 && !P.prets(S), 'retour à la baston : les quatre places sont gardées');
+}
 console.log(bad ? `\n${bad} raté(s)` : '\nTout est bon');
 process.exit(bad ? 1 : 0);

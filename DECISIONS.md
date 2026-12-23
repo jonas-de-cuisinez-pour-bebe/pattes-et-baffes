@@ -486,3 +486,9 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Les boss sont des bonshommes de `perso.js`, déguisés et agrandis : pas de nouveau modèle, donc rien de plus à charger. Ils sont dans `BOSS`, hors de l'écran de choix.
 - Les adversaires sont dans la même équipe (`team: 1`). Chacun a son nombre de vies (`stocks` par combattant).
 - Difficulté mesurée avec un ordi de niveau 2 à la place du joueur : presque toujours gagné au début, 3 fois sur 16 au dernier boss.
+
+## 23/12/2026 : le mode se choisit à l'accueil
+
+- « Baston » (à plusieurs ou contre des ordis) ou « Aventure » (en solo) : demande de Jonas. L'aventure ne passe plus par l'écran des quatre joueurs.
+- En aventure, `S.solo` fait que seule la place du joueur 1 compte (`actives`). Les réglages de la baston sont gardés.
+- Un bouton « Accueil » sur le choix du combattant, pour changer de mode à la souris.
