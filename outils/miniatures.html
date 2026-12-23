@@ -59,7 +59,7 @@ for (const S of STAGES) {
 }
 window.poids = Object.entries(out).map(([k, v]) => `${k} ${(v.length / 1024).toFixed(0)}`).join(', ');
 if (new URLSearchParams(location.search).get('envoi') === '1') {
-  const r = await fetch('http://localhost:8791/', { method: 'POST', body: JSON.stringify(out) });
+  const r = await fetch('http://localhost:8797/', { method: 'POST', body: JSON.stringify(out) });
   document.getElementById('fin').textContent = await r.text();
 }
 </script></body></html>
