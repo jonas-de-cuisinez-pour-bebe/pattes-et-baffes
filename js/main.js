@@ -45,12 +45,10 @@ const G = {
   resChoice: 0,
   // Aventure : les étoiles gagnées, l'étape visée sur la carte, celle qu'on joue (−1 : aucune)
   etoiles: av.nettoieEtoiles(),
-  etCur: 0,
   etape: -1,
-  parties: {}, // une par combattant ou par duo (partie.js)
-  partie: null, // celle du combat en cours ; null : une étape rejouée pour s'entraîner
+  partie: null, // l'aventure en cours (partie.js), jamais gardée : on la fait d'une traite
   avant: [], // les vies de chaque joueur au début du combat
-  sur: false, // « Recommencer » a été appuyé une fois
+  sur: false, // « Retour » a été appuyé une fois pendant une aventure
   trophees: {},
   vitrine: [], // la collection affichée, et la case visée
   vitCur: 0,
@@ -96,7 +94,7 @@ function loadPrefs() {
   }
 }
 
-const prefs = () => ({ cur: G.sel.cur, mode: places.modesBaston(G.sel), duo: G.sel.duo, stage: G.sel.stage, items: G.sel.items, equipes: G.sel.equipes, eq: G.sel.eq, aventure: G.etoiles, parties: G.parties, trophees: G.trophees, muted: audio.isMuted(), musique: audio.isMusic(), vibre: input.isVibrations(), manettes: input.choixManettes(), persos: CUSTOM.map((c) => c.traits) });
+const prefs = () => ({ cur: G.sel.cur, mode: places.modesBaston(G.sel), duo: G.sel.duo, stage: G.sel.stage, items: G.sel.items, equipes: G.sel.equipes, eq: G.sel.eq, aventure: G.etoiles, trophees: G.trophees, muted: audio.isMuted(), musique: audio.isMusic(), vibre: input.isVibrations(), manettes: input.choixManettes(), persos: CUSTOM.map((c) => c.traits) });
 
 function savePrefs() {
   try {
@@ -109,7 +107,7 @@ function savePrefs() {
 
 // La copie gardée dans le compte arrive après le démarrage : on réunit les deux
 function duCompte(d) {
-  const f = pt.fusionne({ etoiles: G.etoiles, parties: G.parties, trophees: G.trophees }, { etoiles: av.nettoieEtoiles(d?.etoiles), parties: pt.nettoieParties(d?.parties), trophees: pt.nettoieTrophees(d?.trophees) });
+  const f = pt.fusionne({ etoiles: G.etoiles, trophees: G.trophees }, { etoiles: av.nettoieEtoiles(d?.etoiles), trophees: pt.nettoieTrophees(d?.trophees) });
   Object.assign(G, f);
   try {
     localStorage.setItem(STORE, JSON.stringify(prefs()));
@@ -132,7 +130,6 @@ function restore(d) {
   if (Array.isArray(d.manettes)) input.remetChoix([...new Set(d.manettes)].filter((j) => [0, 1, 2, 3].includes(j)));
   if (typeof d.items === 'boolean') G.sel.items = d.items;
   G.etoiles = av.nettoieEtoiles(d.aventure);
-  G.parties = pt.nettoieParties(d.parties);
   G.trophees = pt.nettoieTrophees(d.trophees);
   if (typeof d.duo === 'boolean') G.sel.duo = d.duo;
   if (typeof d.equipes === 'boolean') G.sel.equipes = d.equipes;
@@ -180,6 +177,7 @@ function viseMode(i) {
 
 function goSelect() {
   G.etape = -1;
+  G.partie = null;
   G.screen = 'select';
   places.debut(G.sel, allChars().length);
   G.attend = -1;
@@ -349,26 +347,16 @@ function startFight(niveau = G.sel.stage === ui.HASARD ? auHasard() : G.sel.stag
 }
 
 // ---- Aventure
-// Les joueurs, rangés toujours pareil : la partie de Filou et Léon est aussi celle de Léon et Filou
+// Toujours depuis le premier monde, et d'une traite : la carte montre le chemin, on n'y choisit rien
 const joueurs = () => places.actives(G.sel).map((i) => allChars()[G.sel.cur[i]]);
-const ordre = (L) => L.map((_, i) => i).sort((a, b) => (pt.cleDe(L[a]) < pt.cleDe(L[b]) ? -1 : pt.cleDe(L[a]) > pt.cleDe(L[b]) ? 1 : a - b));
-
-// La partie en cours de ces joueurs, ou une toute neuve
-function partieDe(L) {
-  const p = G.parties[pt.cleEquipe(L)];
-  return p && !p.finie && p.vies.length === L.length ? p : pt.nouvelle(L.length);
-}
-const entamee = (p) => p.t > 0;
-function gardePartie(L, p) {
-  p.t = Date.now();
-  G.parties[pt.cleEquipe(L)] = pt.perdue(p) || p.etape >= av.ETAPES.length ? { finie: true, t: p.t } : p;
-}
+const finie = (p) => !p || pt.perdue(p) || p.etape >= av.ETAPES.length;
+const enCours = () => !finie(G.partie) && G.partie.lancee;
 
 function goCarte() {
   G.screen = 'carte';
   G.etape = -1;
   G.nivAt = G.realT;
-  G.etCur = partieDe(joueurs()).etape;
+  if (finie(G.partie)) G.partie = pt.nouvelle(joueurs().length);
   G.sur = false;
   G.sel.locked = [true, true, true, true];
   ui.hideHUD();
@@ -384,69 +372,43 @@ function goCarte() {
 
 function montreCarte() {
   const L = joueurs();
-  const p = partieDe(L);
   ui.renderCarte({
-    cur: G.etCur, etoiles: G.etoiles, duo: L.length > 1, partie: p, entamee: entamee(p), sur: G.sur,
-    vies: ordre(L).map((i, j) => ({ nom: L[i].name, key: portrait(L[i], 0), n: p.vies[j] })),
+    etoiles: G.etoiles, duo: L.length > 1, partie: G.partie, enCours: enCours(), sur: G.sur,
+    vies: L.map((c, i) => ({ nom: c.name, key: portrait(c, 0), n: G.partie.vies[i] })),
   });
 }
 
-function etapeVise(k) {
-  if (k === G.etCur) return;
-  G.etCur = k;
-  G.sur = false;
-  audio.sfx('move');
-  montreCarte();
-}
-
-function etapeChoix(k) {
+function carteGo() {
   if (G.screen !== 'carte') return;
-  if (k !== G.etCur) G.sur = false;
-  G.etCur = k;
-  if (k === ui.NEUF) {
-    // Deux appuis pour effacer la partie en cours
-    if (G.sur) {
-      const L = joueurs();
-      G.parties[pt.cleEquipe(L)] = { finie: true, t: Date.now() };
-      savePrefs();
-      G.etCur = 0;
-    }
-    G.sur = !G.sur;
-    audio.sfx(G.sur ? 'move' : 'ok');
-    return montreCarte();
-  }
-  montreCarte();
-  const libre = k !== partieDe(joueurs()).etape;
-  if (libre && !av.ouverte(G.etoiles, k)) return audio.sfx('back');
   audio.sfx('go');
-  startEtape(k, libre);
+  startEtape();
 }
 
 function carteEvent(ev) {
   if (ev.type === 'back') return sortCarte();
-  if (ev.type === 'ok' || ev.type === 'start') {
-    if (G.realT - G.nivAt > 0.35) etapeChoix(G.etCur);
-  } else if (['left', 'right', 'up', 'down'].includes(ev.type)) etapeVise(ui.voisinEtape(G.etCur, ev.type));
+  if ((ev.type === 'ok' || ev.type === 'start') && G.realT - G.nivAt > 0.35) carteGo();
 }
 
+// Quitter la carte arrête l'aventure : deux appuis si elle est commencée
 function sortCarte() {
   audio.sfx('back');
+  if (enCours() && !G.sur) {
+    G.sur = true;
+    return montreCarte();
+  }
   goSelect();
 }
 
-// libre : une étape rejouée pour s'entraîner, hors de la partie
-function startEtape(k, libre) {
+// L'étape où en est l'aventure ; à terre, cela coûte un continue
+function startEtape() {
   const S = G.sel;
-  const E = av.ETAPES[k];
   const A = places.actives(S);
   const J = joueurs();
-  const vies = J.map(() => pt.VIES);
-  G.partie = null;
-  if (!libre) {
-    G.partie = pt.repart(partieDe(J));
-    gardePartie(J, G.partie);
-    ordre(J).forEach((i, j) => (vies[i] = G.partie.vies[j]));
-  }
+  if (finie(G.partie)) G.partie = pt.nouvelle(J.length);
+  pt.repart(G.partie).lancee = true;
+  const k = G.partie.etape;
+  const E = av.ETAPES[k];
+  const vies = G.partie.vies.slice();
   G.avant = vies;
   G.etape = k;
   G.niveau = E.stage;
@@ -462,13 +424,9 @@ function startEtape(k, libre) {
   lanceCombat(E.stage);
 }
 
-// Une vie perdue compte tout de suite : quitter le combat ne la rend pas
+// Une vie perdue compte tout de suite : abandonner le combat ne la rend pas
 function noteVies() {
-  if (!G.partie || G.phase !== 'play') return;
-  const J = joueurs();
-  G.partie.vies = ordre(J).map((i) => Math.max(0, G.sim.fighters[i].stocks));
-  gardePartie(J, G.partie);
-  savePrefs();
+  if (G.partie && G.phase === 'play') G.partie.vies = G.partie.vies.map((_, i) => Math.max(0, G.sim.fighters[i].stocks));
 }
 
 const sac = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -478,22 +436,17 @@ function finEtape(W) {
   const p = G.partie;
   const J = joueurs();
   const duo = J.length > 1;
-  const der = k === av.ETAPES.length - 1;
   if (!W || W.team !== 0) {
-    if (!p) return { title: `Étape ${k + 1} : raté !`, sub: duo ? 'C’était pour vous entraîner : votre partie n’a pas bougé.' : 'C’était pour t’entraîner : ta partie n’a pas bougé.', boutons: ['Réessayer', 'La carte', 'Autre combattant'] };
-    if (pt.perdue(p)) return { title: 'Game over', sub: `Plus de vies, plus de continues. Il faut repartir de l’étape 1.`, boutons: ['Nouvelle partie', 'La carte', 'Autre combattant'] };
+    if (pt.perdue(p)) return { title: 'Game over', sub: `Plus de vies, plus de continues. Il faut repartir de l’étape 1.`, boutons: ['Recommencer', 'La carte', 'Autre combattant'] };
     const r = pt.reste(p);
-    return { title: 'Continuer ?', sub: `Plus de vies ! Un continue ${duo ? 'vous en rend cinq chacun' : 't’en rend cinq'}, à la même étape. Il en reste ${r}.`, boutons: ['Continuer', 'La carte', 'Autre combattant'] };
+    return { title: 'Continuer ?', sub: `Plus de vies ! Un continue ${duo ? 'vous en rend cinq chacun' : 't’en rend cinq'}, à la même étape. Il en reste ${r}.`, boutons: ['Continuer', 'La carte', 'Arrêter'] };
   }
   const n = pt.etoilesDe(J.map((_, i) => G.avant[i] - G.sim.fighters[i].stocks));
   G.etoiles[k] = Math.max(G.etoiles[k], n);
-  let sub = `${ui.etoiles(n)} en ${fmtTime(G.sim.frame / FPS)}`;
-  if (p) {
-    p.etape = k + 1;
-    gardePartie(J, p);
-    sub += duo ? `. Vies : ${ordre(J).map((i, j) => `${J[i].name} ${Math.max(1, p.vies[j])}`).join(', ')}.` : `. Il te reste ${sac(p.vies[0], 'vie')}.`;
-  }
-  return { title: der ? 'Dernière étape réussie !' : `Étape ${k + 1} réussie !`, sub, boutons: [der ? 'Rejouer' : 'Étape suivante', 'La carte', 'Autre combattant'] };
+  p.etape = k + 1;
+  p.vies = p.vies.map((v) => Math.max(1, v)); // celui qui est tombé revient avec une vie
+  const reste = duo ? `Vies : ${J.map((c, i) => `${c.name} ${p.vies[i]}`).join(', ')}.` : `Il te reste ${sac(p.vies[0], 'vie')}.`;
+  return { title: `Étape ${k + 1} réussie !`, sub: `${ui.etoiles(n)} en ${fmtTime(G.sim.frame / FPS)}. ${reste}`, boutons: ['Étape suivante', 'La carte', 'Arrêter'] };
 }
 
 // Ce que font les trois boutons des résultats
@@ -502,9 +455,7 @@ function suite(i) {
   if (i === 2) return goSelect();
   if (G.etape < 0) return i ? goNiveaux() : startFight();
   if (i) return goCarte();
-  if (G.partie) return startEtape(partieDe(joueurs()).etape, false); // la suivante, la même avec un continue, ou la première
-  const bravo = G.sim.fighters[G.sim.winner]?.team === 0;
-  startEtape(bravo ? Math.min(G.etape + 1, av.ETAPES.length - 1) : G.etape, true);
+  startEtape(); // la suivante, la même avec un continue, ou la première
 }
 
 // ---- L'aventure est finie : le podium, le trophée
@@ -513,7 +464,7 @@ const finAventure = () => G.partie && G.etape === av.ETAPES.length - 1 && G.sim.
 
 function goSacre() {
   const J = joueurs();
-  const fin = finEtape(G.sim.fighters[G.sim.winner]);
+  finEtape(G.sim.fighters[G.sim.winner]);
   const c = G.partie.continues;
   let metal;
   for (const [i, d] of J.entries()) if (J.findIndex((o) => pt.cleDe(o) === pt.cleDe(d)) === i) metal = pt.gagne(G.trophees, d, c, Date.now());
@@ -528,7 +479,7 @@ function goSacre() {
   ui.setTouchVisible(false);
   ui.setPadsIcon(false);
   view.setSacre(J.map((d, i) => ({ char: d.id, alt: G.sim.fighters[i].alt, def: d, metal })), G.sim.fighters.find((f) => f.team !== 0).c.id, ROSTER.filter((r) => !J.includes(r)).slice(0, 6).map((r) => r.id));
-  G.sacre = { metal, nom: J.map((d) => d.name).join(' et '), duo: J.length > 1, continues: c, temps: fin.sub };
+  G.sacre = { metal, nom: J.map((d) => d.name).join(' et '), duo: J.length > 1, continues: c };
   audio.music('menu');
 }
 
@@ -1851,8 +1802,7 @@ function start(data) {
     souris: sourisBouge,
     portrait,
     niveaux: () => suite(1),
-    etapeChoix,
-    etapeSurvol: etapeVise,
+    carteGo,
     carteRetour: sortCarte,
     sacre: sacreSuite,
     tropheeChoix: vitrineVise,
@@ -1897,7 +1847,7 @@ function start(data) {
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(prefs);
   goTitle();
-  nuage.branche(() => ({ etoiles: G.etoiles, parties: G.parties, trophees: G.trophees }), duCompte);
+  nuage.branche(() => ({ etoiles: G.etoiles, trophees: G.trophees }), duCompte);
   requestAnimationFrame(frame);
 }
 

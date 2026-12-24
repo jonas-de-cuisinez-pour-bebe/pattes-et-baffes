@@ -53,13 +53,6 @@ export const estBoss = (e) => e.contre.some(([c]) => c.startsWith('boss-'));
 
 // Les étoiles gardées : 0 = pas encore réussi, 1 à 3 selon les vies perdues (partie.js)
 export const nettoieEtoiles = (L) => ETAPES.map((_, i) => (Array.isArray(L) && Number.isInteger(L[i]) && L[i] > 0 ? Math.min(3, L[i]) : 0));
-// La prochaine étape à réussir (ETAPES.length : tout est fini). On peut rejouer toutes celles d'avant.
-export function prochaine(etoiles) {
-  const i = etoiles.indexOf(0);
-  return i < 0 ? ETAPES.length : i;
-}
-export const ouverte = (etoiles, k) => k <= prochaine(etoiles) && k < ETAPES.length;
-
 export const texteDe = (k, duo) => (duo && ETAPES[k].texteDuo) || ETAPES[k].texte;
 
 // Les combattants d'une étape, les joueurs en premier. joueurs : un ou deux { char, alt, stocks }

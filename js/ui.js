@@ -6,7 +6,7 @@ import { MAX_PERSO } from './perso.js';
 import { STAGES } from './stages.js';
 import { MINI } from './miniatures.js';
 import { METAUX, VIES, aTerre, reste, total } from './partie.js';
-import { ETAPES, estBoss, ouverte, prochaine, texteDe } from './aventure.js';
+import { ETAPES, estBoss, texteDe } from './aventure.js';
 import { touch, touchPress, commandesDe, padsNow, padsAreBlocked } from './input.js';
 import { MAIN } from './main-svg.js';
 
@@ -445,7 +445,6 @@ export function renderNiveaux(cur, items, tirage = false, choisi = false) {
 
 // ---- L'aventure : une carte de dix étapes
 let etapes = {};
-export const NEUF = 'neuf'; // la case « Recommencer »
 export const etoiles = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 function initCarte(h) {
@@ -456,56 +455,35 @@ function initCarte(h) {
   }).join('');
   etapes = {};
   for (const el of g.children) etapes[el.dataset.k] = el;
-  const neuf = $('#cartneuf');
-  neuf.addEventListener('click', (e) => {
-    if (e.detail > 0) neuf.blur();
-    h.etapeChoix(NEUF);
-  });
-  neuf.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse') h.etapeSurvol(NEUF);
-  });
+  $('#cartgo').addEventListener('click', h.carteGo);
   g.addEventListener('click', (e) => {
-    const el = e.target.closest('[data-k]');
+    const el = e.target.closest('.ici');
     if (!el) return;
     if (e.detail > 0) el.blur();
-    h.etapeChoix(+el.dataset.k);
-  });
-  g.addEventListener('pointermove', (e) => {
-    const el = e.pointerType === 'mouse' && e.target.closest('[data-k]');
-    if (el) h.etapeSurvol(+el.dataset.k);
+    h.carteGo();
   });
 }
 
-export function renderCarte({ cur, etoiles: L, duo, partie: p, entamee, vies, sur }) {
+export function renderCarte({ etoiles: L, duo, partie: p, enCours, vies, sur }) {
   const terre = aTerre(p);
   for (const k in etapes) {
     const el = etapes[k];
     const ici = +k === p.etape;
-    const ok = ici || ouverte(L, +k);
-    el.classList.toggle('on', +k === cur);
-    el.classList.toggle('ferme', !ok);
+    const fait = +k < p.etape;
+    el.classList.toggle('on', ici);
     el.classList.toggle('ici', ici);
-    el.setAttribute('aria-disabled', !ok);
-    el.querySelector('em').textContent = !ok ? 'Fermé' : ici ? (terre ? 'Continuer ?' : entamee ? 'À toi !' : 'Départ') : L[k] ? etoiles(L[k]) : 'Ouvert';
+    el.classList.toggle('ferme', !ici && !fait);
+    el.setAttribute('aria-disabled', !ici);
+    el.querySelector('em').textContent = ici ? (terre ? 'Continuer ?' : enCours ? 'À toi !' : 'Départ') : fait ? etoiles(L[k]) : 'À venir';
   }
   $('#cartetotal').textContent = `${L.reduce((a, b) => a + b, 0)} étoiles sur ${ETAPES.length * 3}`;
   $('#cartvies').innerHTML = vies.map((v) => `<span class="jv">${img(v.key)}<b>${esc(v.nom)}</b><span class="stk">${Array.from({ length: VIES }, (_, i) => `<i${i < v.n ? '' : ' class="lost"'}></i>`).join('')}</span></span>`).join('')
     + `<span class="cont">Continues : ${reste(p)}</span>`;
-  const neuf = $('#cartneuf');
-  neuf.hidden = !entamee;
-  neuf.textContent = sur ? 'Sûr ? Appuie encore' : 'Recommencer';
-  neuf.classList.toggle('sel', cur === NEUF);
-  const vous = (a, b) => (duo ? b : a);
-  $('#cartetexte').textContent = cur === NEUF ? vous('Repartir de l’étape 1, avec cinq vies et deux continues. Tes étoiles et tes trophées restent.', 'Repartir de l’étape 1, avec cinq vies chacun et deux continues. Vos étoiles et vos trophées restent.')
-    : cur !== p.etape && !ouverte(L, cur) ? `Réussis d’abord l’étape ${prochaine(L) + 1}.`
-      : cur !== p.etape ? `${texteDe(cur, duo)} Pour s’entraîner : ${vous('ta', 'votre')} partie ne bouge pas.`
-        : terre ? `Plus de vies ! Repartir d’ici coûte un continue et ${vous('t’en rend cinq', 'vous en rend cinq chacun')}.` : texteDe(cur, duo);
-  (cur === NEUF ? neuf : etapes[cur])?.scrollIntoView({ block: 'nearest' });
-}
-export function voisinEtape(cur, dir) {
-  const neuf = $('#cartneuf');
-  const k = voisinNiveau(String(cur), dir, neuf.hidden ? etapes : { ...etapes, [NEUF]: neuf });
-  return k === NEUF ? k : +k;
+  $('#cartgo').textContent = terre ? 'Continuer' : enCours ? 'Étape suivante' : 'C’est parti !';
+  const vous = duo ? 'vous en rend cinq chacun' : 't’en rend cinq';
+  $('#cartetexte').textContent = sur ? 'Quitter arrête l’aventure : il faudra repartir du premier monde. Encore Retour pour quitter.'
+    : terre ? `Plus de vies ! Repartir d’ici coûte un continue et ${vous}.` : texteDe(p.etape, duo);
+  etapes[p.etape]?.scrollIntoView({ block: 'nearest' });
 }
 
 const TUILES = () => tuiles;

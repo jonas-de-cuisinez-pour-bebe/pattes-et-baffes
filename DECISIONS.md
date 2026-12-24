@@ -567,3 +567,9 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - À deux, celui qui est tombé revient avec une vie si l'autre a gagné ; un continue rend cinq vies aux deux.
 - Jonas repartait toujours du début : cause pas prouvée. Dans son Chrome, les dix étapes étaient bien gardées ; ailleurs (panneau de l'app Claude, autre navigateur), le stockage est à part et vide. La carte s'ouvre sur l'étape de la partie en cours, et la progression est aussi gardée dans son compte (`data/users/<id>/aventure`), en réunissant toujours les deux copies.
 - Trophée : le modèle du combattant figé, avec un reflet dessiné (matcap). Ni lumière ni reflet calculé, donc rien à payer.
+
+## 24/12/2026 : aventure d'une traite
+
+- Demande de Jonas : toujours partir du premier monde, ne pas pouvoir naviguer sur la carte ni commencer en cours de route. Remplace la partie gardée et les étapes rejouées à part, décidées plus haut.
+- La carte ne fait que montrer le chemin, les vies et les continues. En sortir arrête l'aventure, après un second appui.
+- Étoiles et trophées restent gardés, dans le navigateur et dans le compte.

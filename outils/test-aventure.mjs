@@ -18,7 +18,6 @@ ok(BOSS.length === 4 && BOSS.every((b) => rosterById(b.id) === b && b.h > 2.1), 
 let E = A.nettoieEtoiles(['x', 9, -1]);
 ok(E.join('') === '0300000000' && A.nettoieEtoiles(null).length === 10, 'une sauvegarde abîmée est nettoyée');
 E = A.nettoieEtoiles([2, 1]);
-ok(A.prochaine(E) === 2 && A.ouverte(E, 2) && A.ouverte(E, 0) && !A.ouverte(E, 3), 'on avance étape par étape, et on peut rejouer');
 // ---- La partie : cinq vies, deux continues, trophée
 const p = P.nouvelle(1);
 p.vies = [2];
@@ -39,11 +38,9 @@ ok(['or', 'argent', 'bronze'].every((m, i) => P.gagne(T, rosterById('ours'), i, 
 P.gagne(T, perso, 2, 1);
 const relu = P.nettoieTrophees(JSON.parse(JSON.stringify({ ...T, dragon: { or: 1, argent: 0, bronze: 0 }, chat: { or: -1 } })));
 ok(Object.keys(relu).join() === 'ours,perso:léa' && relu['perso:léa'].traits.nom === 'Léa' && P.meilleur(relu['perso:léa']) === 'bronze', 'les trophées se relisent, et ce qui est faux est écarté');
-const pp = P.nettoieParties({ a: { etape: 3, vies: [2], continues: 1, t: 5 }, b: { etape: 30, vies: [2], continues: 0 }, c: { finie: true, t: 9 }, d: null });
-ok(Object.keys(pp).join() === 'a,c', 'une partie abîmée est écartée');
-const vide = () => ({ etoiles: A.nettoieEtoiles(), parties: {}, trophees: {} });
-const f = P.fusionne({ ...vide(), parties: { x: { etape: 1, vies: [5], continues: 0, t: 1 } }, trophees: { ours: { or: 1, argent: 0, bronze: 0, t: 1 } } }, { ...vide(), etoiles: A.nettoieEtoiles([3]), parties: { x: { finie: true, t: 2 } }, trophees: { ours: { or: 0, argent: 2, bronze: 0, t: 2 } } });
-ok(f.etoiles[0] === 3 && f.parties.x.finie && f.trophees.ours.or === 1 && f.trophees.ours.argent === 2, 'deux sauvegardes se réunissent sans rien perdre');
+const vide = () => ({ etoiles: A.nettoieEtoiles(), trophees: {} });
+const f = P.fusionne({ ...vide(), trophees: { ours: { or: 1, argent: 0, bronze: 0, t: 1 } } }, { ...vide(), etoiles: A.nettoieEtoiles([3]), trophees: { ours: { or: 0, argent: 2, bronze: 0, t: 2 } } });
+ok(f.etoiles[0] === 3 && f.trophees.ours.or === 1 && f.trophees.ours.argent === 2, 'deux sauvegardes se réunissent sans rien perdre');
 const L = A.combattants(0, [{ char: 'lapin', alt: 0 }]);
 ok(L[1].char === 'lapin' && L[1].alt !== 0, 'le même animal que le joueur se change');
 for (const [a, b] of [['lapin', 'lapin'], ['cochon', 'cochon'], ['ours', 'renard']]) for (let k = 0; k < 10; k++) {
