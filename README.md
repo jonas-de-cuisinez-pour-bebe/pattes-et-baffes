@@ -104,7 +104,9 @@ Une arme lancée exprès touche une fois, puis retombe sans danger et se ramasse
   - **Trois cratères de lave** : ils brûlent les fesses.
   - **Baobabs** : ils poussent, rougissent, explosent et disparaissent (5 s en tout).
 - **Montagne du dahu**, d'après un dessin. Deux montagnes à trois paliers, sur un sol orange.
-  - **Dahu** : avec ses deux pattes plus courtes, il ne sait que tourner autour de la première montagne (un tour en 3,4 s). Il change de sentier derrière : en bas, au milieu, en haut, au milieu… Une cloche sonne avant qu'il passe devant. Sur son passage, un coup de corne dans les fesses (8 %). On saute par-dessus ; le sommet et les bouts des sentiers sont à l'abri.
+  - **Dahu** : avec ses deux pattes plus courtes, il ne sait que tourner autour des montagnes (un tour en 3,4 s). Il monte la première jusqu'au sommet, saute sur la seconde, la redescend, et revient par derrière. Une cloche sonne avant qu'il passe devant. Sur son passage, un coup de corne dans les fesses (8 %). On saute par-dessus ; les bouts des sentiers et du sol sont à l'abri.
+  - **Avalanche** : toutes les 25 s environ, une montagne après l'autre. Ça gronde 2 s au sommet, puis la neige dévale le versant extérieur et emporte vers le vide (7 %). L'autre versant est à l'abri, et on peut encore revenir.
+  - **Marmottes** : quatre trous au sol. Elles sifflent quand le dahu arrive et sortent toutes avant une avalanche. Marcher dessus fait trébucher (2 %) ; une baffe les envoie valser.
   - **Douze nuages** : chacun fait rebondir une fois, disparaît, puis revient au bout de 3,7 s.
   - **Plante carnivore** : elle vise qui s'approche (une demi-seconde), puis mord là où il était. La toucher empoisonne pendant 10 secondes (3 %, puis 1 % par seconde).
 - **Plage aux trois mondes**, d'après trois dessins. On change de scène toutes les 30 secondes.
@@ -250,8 +252,8 @@ Pour regarder deux ordis s'affronter sans fin, ouvre http://localhost:8780/outil
 | `js/boss.js` | Pouvoirs des boss. Sans rendu. |
 | `js/bossvues.js` | Rendu de ces pouvoirs et de la rage |
 | `js/parures.js` | Costumes et armes des boss |
-| `js/montagne.js` | Règles de la montagne : ronde du dahu, nuages, plante carnivore. Sans rendu. |
-| `js/montagnedecor.js` | Décor de la montagne : pics, dahu, nuages, plante, chalet |
+| `js/montagne.js` | Règles de la montagne : ronde du dahu, nuages, plante carnivore, avalanche, marmottes. Sans rendu. |
+| `js/montagnedecor.js` | Décor de la montagne : pics, dahu, nuages, plante, marmottes, neige, chalet |
 | `js/mars.js` | Règles de Mars : vol, cratères, Martien, fusée, soleil. Sans rendu. |
 | `js/marsdecor.js` | Décor de Mars |
 | `js/jungle.js` | Règles de la jungle : lianes, clôture, sables mouvants, singe, hérisson. Sans rendu. |

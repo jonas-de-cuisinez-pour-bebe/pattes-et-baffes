@@ -285,6 +285,21 @@ export function sfx(name, p = {}) {
       });
       for (let i = 0; i < 6; i++) noise(0.05, 0.16, 'bandpass', 420, 260, 1.4, 0.08 + i * 0.09);
       break;
+    case 'siffle': // les marmottes
+      for (let i = 0; i < (p.n || 1); i++) {
+        tone('sine', 2100, 2750, 0.13, 0.09, i * 0.26);
+        tone('sine', 2750, 2300, 0.1, 0.07, i * 0.26 + 0.12);
+      }
+      break;
+    case 'avalanche':
+      noise(2.4, 0.5, 'lowpass', 320, 1300, 0.6);
+      noise(2, 0.1, 'highpass', 2600, 4200, 0.6, 0.1);
+      tone('sine', 62, 34, 2.2, 0.5);
+      break;
+    case 'enneige':
+      noise(0.3, 0.4, 'lowpass', 1800, 300, 0.7);
+      tone('sine', 170, 60, 0.25, 0.35);
+      break;
     case 'corne':
       sfx('prick');
       noise(0.14, 0.4, 'lowpass', 900, 200, 0.8);

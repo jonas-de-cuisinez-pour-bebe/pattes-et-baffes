@@ -2,7 +2,7 @@
 // D'après un dessin. Tout ce qui est fixe tient en un maillage ; seuls le dahu, la plante et les nuages bougent.
 import * as THREE from '../vendor/three.module.min.js';
 import { merge, paintMat, makeMotes, makeCrowd } from './details.js';
-import { chemin, TOUR, VISE, MORD, MACHE } from './montagne.js';
+import { cap, chemin, coulee, GRONDE, SORT, TOUR, VISE, MORD, MACHE } from './montagne.js';
 
 // Les nuages restent bien blancs, même à l'ombre
 const blanc = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#8b93a1' });
@@ -158,6 +158,29 @@ function makeDahu() {
   return { g, corps, tete, pattes };
 }
 
+function makeMarmotte() {
+  const POIL = '#a9743f';
+  const CLAIR = '#e8c48f';
+  const NOIR = '#2b2028';
+  const p = [
+    [BALL, (x, y, z) => (z > 0.55 ? CLAIR : POIL), [0, 0.42, 0], [0.32, 0.45, 0.28]],
+    [BALL, POIL, [0, 0.92, 0.03], [0.25, 0.23, 0.23]],
+    [PETIT, CLAIR, [0, 0.85, 0.22], [0.14, 0.11, 0.1]],
+    [PETIT, NOIR, [0, 0.91, 0.32], [0.05, 0.04, 0.04]],
+    [BOX, '#ffffff', [0, 0.76, 0.3], [0.09, 0.09, 0.03]],
+  ];
+  for (const k of [-1, 1]) {
+    p.push([PETIT, '#ffffff', [k * 0.11, 1, 0.2], [0.065, 0.08, 0.05]], [PETIT, NOIR, [k * 0.105, 1, 0.25], [0.035, 0.05, 0.03]]);
+    p.push([PETIT, POIL, [k * 0.2, 1.1, 0], [0.07, 0.07, 0.04]]);
+    p.push([PETIT, POIL, [k * 0.2, 0.52, 0.2], [0.07, 0.17, 0.07]]);
+    p.push([PETIT, NOIR, [k * 0.14, 0.04, 0.2], [0.1, 0.06, 0.16]]);
+  }
+  const m = new THREE.Mesh(merge(p), paintMat);
+  m.castShadow = true;
+  m.scale.setScalar(0.92);
+  return m;
+}
+
 function makePlante(D) {
   const g = new THREE.Group();
   const VERT = '#3fa04a';
@@ -233,9 +256,9 @@ export function makeMontagne(S) {
     const w = (s.R - s.L) / 2;
     const x = (s.L + s.R) / 2;
     if (s.top) {
-      solide.push([dalle(w + 0.12, 1.5, 0.6, 9 + s.mont), '#ffffff', [x, s.y, -0.7]]);
-      solide.push([ROCK, '#eaf2fb', [x, s.y - 1.1, -1.1], [w * 1.25, 1.25, 1.5], [0, x, 0], true]);
-      for (let i = 0; i < 5; i++) solide.push([CONE, '#e4f1ff', [x - w + 0.25 + (i * (w * 2 - 0.5)) / 4, s.y - 0.72, 0.62], [0.09, 0.35 + (i % 3) * 0.16, 0.09], [Math.PI, 0, 0]]);
+      solide.push([dalle(w + 0.12, 3.7, 0.6, 9 + s.mont), '#ffffff', [x, s.y, m.z]]);
+      solide.push([ROCK, '#eaf2fb', [x, s.y - 1.1, -1.8], [w * 0.95, 1.25, 2.1], [0, x, 0], true]);
+      for (let i = 0; i < 5; i++) solide.push([CONE, '#e4f1ff', [x - w + 0.25 + (i * (w * 2 - 0.5)) / 4, s.y - 0.72, 0.7], [0.09, 0.35 + (i % 3) * 0.16, 0.09], [Math.PI, 0, 0]]);
       continue;
     }
     // Un sentier qui fait le tour : le dahu y passe devant comme derrière
@@ -245,13 +268,13 @@ export function makeMontagne(S) {
   }
   // ---- Sapins, chalet, barrière, fleurs et panneau
   const deco = [];
-  [[-14.3, -4.6, 1.5], [-13, -6.6, 1.9], [13.7, -4.4, 1.6], [12.2, -6.4, 2], [0.8, -6.2, 1.7], [-2.6, -6.8, 1.9], [10.6, -5, 1.2]].forEach(([x, z, s], i) => sapin(deco, x, 0, z, s, i));
-  const C = [11.2, 0, -3.4];
+  [[-14.3, -4.6, 1.5], [-13, -7.6, 1.9], [14.8, -7, 1.6], [10.2, -8, 2], [0.8, -7.9, 1.7], [-2.6, -8, 1.9], [12.6, -8.2, 1.5]].forEach(([x, z, s], i) => sapin(deco, x, 0, z, s, i));
+  const C = [13, 0, -4.6];
   deco.push([BOX, '#9a6238', [C[0], 0.9, C[2]], [2.5, 1.8, 1.8]], [BOX, '#c9c2b8', [C[0], 0.25, C[2]], [2.6, 0.5, 1.9]]);
   for (const k of [-1, 1]) deco.push([BOX, '#6d3d25', [C[0] + k * 0.78, 2.35, C[2]], [2, 0.16, 2.4], [0, 0, -k * 0.62]], [BOX, '#ffffff', [C[0] + k * 0.72, 2.5, C[2]], [1.6, 0.14, 2.3], [0, 0, -k * 0.62]], [BOX, '#ffe08a', [C[0] + k * 0.75, 1.15, C[2] + 0.91], [0.5, 0.5, 0.04]], [BOX, '#d8392e', [C[0] + k * 0.75, 0.82, C[2] + 0.98], [0.62, 0.14, 0.16]]);
   deco.push([BOX, '#9a6238', [C[0], 2.1, C[2]], [1.35, 0.9, 1.75]], [BOX, '#5a3320', [C[0], 0.85, C[2] + 0.91], [0.55, 1.1, 0.05]], [BOX, '#a39a90', [C[0] + 0.7, 3, C[2] - 0.4], [0.35, 0.9, 0.35]]);
-  for (let i = 0; i < 6; i++) deco.push([BOX, '#a9764a', [8.6 + i * 1.1, 0.4, -1.9], [0.12, 0.85, 0.12]]);
-  deco.push([BOX, '#b98556', [11.35, 0.6, -1.86], [5.7, 0.1, 0.06]], [BOX, '#b98556', [11.35, 0.32, -1.86], [5.7, 0.1, 0.06]]);
+  for (let i = 0; i < 6; i++) deco.push([BOX, '#a9764a', [11.2 + i * 0.76, 0.4, -1.9], [0.12, 0.85, 0.12]]);
+  deco.push([BOX, '#b98556', [13.1, 0.6, -1.86], [4, 0.1, 0.06]], [BOX, '#b98556', [13.1, 0.32, -1.86], [4, 0.1, 0.06]]);
   for (let i = 0; i < 46; i++) {
     const x = (R() - 0.5) * 2 * (hw - 0.6);
     const z = R() < 0.5 ? 1.1 + R() * 0.9 : -1.9 - R() * 3;
@@ -266,6 +289,11 @@ export function makeMontagne(S) {
   deco.push([tri, '#0b0b0f', [PX, 1.62, -1.46], 1.25, [Math.PI / 2, Math.PI, 0, 'XYZ']], [tri, '#ffd400', [PX, 1.62, -1.42], 1.06, [Math.PI / 2, Math.PI, 0, 'XYZ']]);
   deco.push([PETIT, '#0b0b0f', [PX - 0.03, 1.66, -1.36], [0.23, 0.13, 0.03]], [PETIT, '#0b0b0f', [PX + 0.2, 1.8, -1.36], [0.09, 0.08, 0.03]], [BOX, '#0b0b0f', [PX + 0.13, 1.97, -1.36], [0.03, 0.24, 0.03], [0, 0, 0.35]]);
   for (const [x, l] of [[-0.18, 0.2], [-0.08, 0.1], [0.05, 0.2], [0.14, 0.1]]) deco.push([BOX, '#0b0b0f', [PX + x, 1.56 - l / 2, -1.36], [0.035, l, 0.03]]);
+  // Les trous des marmottes
+  for (const x of D.marmottes) {
+    deco.push([CYL, '#3a2218', [x, 0.03, 0.1], [0.42, 0.05, 0.34]]);
+    for (let i = 0; i < 9; i++) deco.push([ROCK, i % 2 ? '#c4742f' : '#a85f28', [x + Math.cos(i * 0.7) * 0.5, 0.05, 0.1 + Math.sin(i * 0.7) * 0.4], [0.17, 0.12, 0.15], [i, i * 2, 0], true]);
+  }
   const base = new THREE.Mesh(merge(solide), paintMat);
   base.castShadow = base.receiveShadow = true;
   const dm = new THREE.Mesh(merge(deco), paintMat);
@@ -305,6 +333,21 @@ export function makeMontagne(S) {
   g.add(dahu.g);
   const pl = makePlante(D.plante);
   g.add(pl.g);
+  const marmottes = D.marmottes.map((x) => {
+    const m = makeMarmotte();
+    m.position.set(x, 0, 0.1);
+    m.visible = false;
+    g.add(m);
+    return m;
+  });
+  // La neige de l'avalanche : des boules serrées, posées le long de la pente
+  const NB = 64;
+  const boules = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8b93a1' }), NB);
+  boules.frustumCulled = false;
+  boules.castShadow = true;
+  boules.visible = false;
+  g.add(boules);
+  const grains = Array.from({ length: NB }, (_, i) => ({ d: (i / NB) ** 1.15 * D.avalanche.long, x: (R() - 0.5) * 1.5, y: (R() - 0.5) * 1.4, z: (R() - 0.5) * 1.8, r: 0.45 + R() * 0.5, p: R() * 6.3 }));
   const foule = makeCrowd(g, [[-20.5, -3, -16, 0.3], [20.5, -3, -16, -0.3]], '#d8392e');
   const pollen = makeMotes(['#ffffff', '#ffe9a8'], [0, 5, 1], [34, 16, 8], 0.4);
   g.add(pollen);
@@ -334,9 +377,10 @@ export function makeMontagne(S) {
       // ---- Le dahu galope
       const w = (2 * Math.PI) / TOUR;
       const a = M ? M.dahu.a + (alpha - 1) * w : ((t * 60 * w) % (2 * Math.PI)) - Math.PI;
-      const P = chemin(D.dahu, a, M ? M.dahu.n : Math.floor((t * 60) / TOUR));
+      const tour = M ? M.dahu.n : Math.floor((t * 60) / TOUR);
+      const P = chemin(D.dahu, a, tour);
       dahu.g.position.set(P.x, P.y, P.z);
-      dahu.g.rotation.set(0, a, 0);
+      dahu.g.rotation.set(0, cap(D.dahu, a, tour), 0);
       const ph = f * 0.42;
       const saute = Math.abs(Math.sin(ph / 2)) * 0.16;
       // Pattes courtes côté montagne : il penche, toujours du même côté
@@ -347,7 +391,40 @@ export function makeMontagne(S) {
       dahu.tete.rotation.set(0.2 * vise, -0.4 * vise, -1.12 * vise + Math.sin(ph + 1) * 0.05);
       for (const q of dahu.pattes) {
         q.p.position.set(q.x, q.L + 0.02 + saute, q.z);
-        q.p.rotation.z = Math.sin(ph + q.ph) * (q.L > 0.8 ? 0.62 : 0.85);
+        // En plein bond : pattes tendues, devant et derrière
+        q.p.rotation.z = P.bond > 0.4 ? Math.sign(q.x) * 1.1 : Math.sin(ph + q.ph) * (q.L > 0.8 ? 0.62 : 0.85);
+      }
+      // ---- Les marmottes
+      marmottes.forEach((m, i) => {
+        const Q = M ? M.marmottes[i] : { mode: 'dehors', t: 99, x: D.marmottes[i], y: 0, siffle: 0 };
+        const h = Q.mode === 'trou' ? clamp(1 - (Q.t + alpha) / 9, 0, 1) : Q.mode === 'dehors' ? clamp((Q.t + alpha) / SORT, 0, 1) : 1;
+        m.visible = h > 0.02 && (Q.mode !== 'trou' || Q.t < 9);
+        if (!m.visible) return;
+        const vole = Q.mode === 'vole';
+        m.position.set(Q.x + (vole ? (Q.vx * alpha) / 60 : 0), Q.y - (1 - h) * 1.25, 0.1);
+        // En sifflant, elle se dresse et tremble
+        const s = Q.siffle > 0 ? 1 : 0;
+        m.scale.set(0.92 - s * 0.08, 0.92 + s * (0.16 + 0.05 * Math.sin(t * 40)), 0.92 - s * 0.08);
+        m.rotation.set(0, vole ? 0 : flat(t * 1.3 + i * 2, 0.7) * (1 - s), vole ? -Math.sign(Q.vx) * Q.t * 0.35 : 0);
+      });
+      // ---- L'avalanche
+      const V = M ? M.neige : null;
+      boules.visible = !!V && V.mode !== 'calme';
+      if (boules.visible) {
+        const { pts } = D.avalanche.pentes[V.k];
+        const gronde = V.mode === 'gronde';
+        const gros = gronde ? clamp((V.t + alpha) / GRONDE, 0, 1) : 1;
+        const s = V.s + (alpha * D.avalanche.v) / 60;
+        grains.forEach((b, i) => {
+          const [x, y] = coulee(pts, gronde ? 0 : Math.max(0, s - b.d));
+          const u = gronde ? 0.6 : 1;
+          const saut = gronde ? Math.sin(t * 45 + b.p) * 0.05 * gros : Math.abs(Math.sin(s * 1.1 + b.p)) * 0.55;
+          const fini = !gronde && s < b.d ? 0.6 : 1;
+          const r = b.r * (1 - (0.35 * b.d) / D.avalanche.long) * gros * fini;
+          M4.makeScale(r, r, r).setPosition(x + b.x * u, y + b.y * u * 0.7 + saut, -0.2 + b.z * u);
+          boules.setMatrixAt(i, M4);
+        });
+        boules.instanceMatrix.needsUpdate = true;
       }
       // ---- La plante
       const Q = M ? M.plante : { mode: 'idle', t: 0, dir: 1, x: D.plante.x + flat(t * 2, 0.3), y: D.plante.h };

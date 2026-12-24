@@ -1331,6 +1331,18 @@ function onEvent(e) {
       view[e.type](e);
       audio.sfx(e.type);
       break;
+    case 'avalanche':
+      view.avalanche(e);
+      audio.sfx('avalanche');
+      break;
+    case 'enneige':
+      view.enneige(e);
+      audio.sfx('enneige');
+      ui.bump(e.f);
+      break;
+    case 'siffle':
+      audio.sfx('siffle', e);
+      break;
     case 'cloche':
     case 'feuille':
       audio.sfx(e.type === 'feuille' ? 'rustle' : 'cloche');

@@ -344,22 +344,38 @@ const DEFS = [
   {
     id: 'montagne',
     name: 'Montagne du dahu',
-    blurb: 'Le dahu tourne sans fin autour de sa montagne : saute, ou gare aux fesses ! Les nuages font rebondir puis disparaissent, et la plante carnivore empoisonne pendant dix secondes.',
+    blurb: 'Le dahu tourne sans fin, d’une montagne à l’autre : saute, ou gare aux fesses ! Méfie-toi des marmottes et de l’avalanche. Les nuages disparaissent, la plante empoisonne.',
     blocks: [{ L: -15.4, R: 15.4, top: 0, bottom: -3 }],
     plates: [
       // La montagne du dahu : ses deux sentiers, puis le sommet enneigé
       { L: -11.1, R: -3.9, y: 3.2, mont: 0 },
       { L: -10.1, R: -4.9, y: 6.3, mont: 0 },
-      { L: -8.5, R: -6.5, y: 9.5, mont: 0, top: true },
+      { L: -9, R: -6, y: 9.5, mont: 0, top: true },
       // L'autre montagne
       { L: 2.6, R: 8.2, y: 3.4, mont: 1 },
       { L: 3.6, R: 7.2, y: 6.6, mont: 1 },
-      { L: 4.4, R: 6.4, y: 9.8, mont: 1, top: true },
+      { L: 3.9, R: 6.9, y: 9.8, mont: 1, top: true },
     ],
     montagne: {
       monts: [{ x: -7.5, z: -2.8, r: 3.9, h: 9.5 }, { x: 5.4, z: -2.8, r: 3.7, h: 9.8 }],
-      dahu: { x: -7.5, z: -2.8, rz: 2.8, tours: [{ y: 0, r: 5.3 }, { y: 3.2, r: 3.75 }, { y: 6.3, r: 2.75 }], dmg: 8, up: 5, push: 6 },
+      // Le dahu monte la première montagne, bondit d'un sommet à l'autre, descend la seconde, et revient par derrière
+      dahu: {
+        z: -2.8, rz: 2.8, dmg: 8, up: 5, push: 6,
+        tours: [
+          { x: -7.5, y: 0, r: 5.3 }, { x: -7.5, y: 3.2, r: 3.75 }, { x: -7.5, y: 6.3, r: 2.75 }, { x: -7.5, y: 9.5, r: 1.6 },
+          { x: 5.4, y: 9.8, r: 1.6 }, { x: 5.4, y: 6.6, r: 2.1 }, { x: 5.4, y: 3.4, r: 3.1 }, { x: 5.4, y: 0, r: 4.9 },
+        ],
+      },
       plante: { x: -0.7, h: 3.6, r: 0.8, voit: 3.3, cou: 2.7, poison: { dmg: 3, tick: 1, every: 60, time: 600 } },
+      // L'avalanche : le chemin de la neige sur chaque montagne, du sommet jusqu'au vide
+      avalanche: {
+        r: 1.3, long: 4.8, v: 11, dmg: 7,
+        pentes: [
+          { dir: -1, pts: [[-7.5, 9.7], [-9.9, 6.5], [-11.4, 3.4], [-12.9, 0.6], [-15.8, 0.6], [-18.5, -9]] },
+          { dir: 1, pts: [[5.4, 10], [7.6, 6.8], [9, 3.6], [10.6, 0.6], [15.8, 0.6], [18.5, -9]] },
+        ],
+      },
+      marmottes: [-3.2, 2.4, 9, 13.2],
       clouds: [
         { x: -13, y: 5, hw: 1, up: 6 }, { x: -12.4, y: 8.4, hw: 0.95, up: 6 }, { x: -10.6, y: 11.6, hw: 0.95, up: 6 },
         { x: -7.4, y: 13.6, hw: 1, up: 5 }, { x: -4.2, y: 11.8, hw: 0.95, up: 6 }, { x: -2.6, y: 9, hw: 0.95, up: 6 },

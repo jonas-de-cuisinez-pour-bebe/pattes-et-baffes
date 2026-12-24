@@ -1108,10 +1108,10 @@ function noelAfter(ai, me, sim, out) {
 // Montagne : sauter par-dessus le dahu qui arrive, ne pas traîner sous la plante
 function montagneAfter(ai, me, sim, out) {
   if (!me.grounded || me.state === 'attack' || me.state === 'ledge' || me.hitlag > 0) return;
-  const { dahu: A, plante: P, D } = sim.montagne;
+  const { dahu: A, plante: P, neige: N, D } = sim.montagne;
   const loin = me.x - A.x;
   const vient = A.a > -1.5 && A.a < 0.9 && Math.abs(me.y - A.y) < 0.6 && loin > -0.8 && loin < 5.2;
-  if (vient && Math.abs(me.x - D.dahu.x) < A.r * 0.8 + 1.6 && roll(ai, sim, 'dahu', A.n, ai.p.avoid)) {
+  if (vient && Math.abs(me.x - A.cx) < A.r * 0.8 + 1.6 && roll(ai, sim, 'dahu', A.n, ai.p.avoid)) {
     out.a = out.d = out.b = 0;
     if (loin < 4.4) {
       out.j = ai.prev.j && me.state !== 'jumpsquat' ? 0 : 1;
@@ -1121,6 +1121,16 @@ function montagneAfter(ai, me, sim, out) {
       out.r = 0;
     }
     return;
+  }
+  // Avalanche : tous de l'autre côté de la montagne
+  if (N.mode !== 'calme') {
+    const { dir, pts } = D.avalanche.pentes[N.k];
+    if ((me.x - pts[0][0]) * dir > -1.6 && roll(ai, sim, 'avalanche', N.n, ai.p.avoid)) {
+      out.a = out.d = out.b = out.u = 0;
+      out.l = dir > 0 ? 1 : 0;
+      out.r = dir < 0 ? 1 : 0;
+      return;
+    }
   }
   if (P.mode === 'vise' && P.cible === me.idx && me.y < 3 && roll(ai, sim, 'plante', P.n * 7 + Math.floor(sim.frame / 200), ai.p.avoid)) {
     const dir = me.x < D.plante.x ? -1 : 1;

@@ -545,6 +545,10 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Repris du dessin sans être dit : le soleil en haut à gauche, le gros nuage avec un visage, le pot rouge, les cornes rayées. Ajoutés : le panneau « attention au dahu », le chalet, les sapins.
 - Pas dans l'aventure, qui garde ses dix étapes.
 - Musique : ElevenLabs, polka-rock alpine, environ 0,23 $.
+- Ajouts du même jour, à la demande de Jonas : une avalanche, des marmottes, et un dahu qui va jusqu'aux sommets et change de montagne.
+- Le dahu change de montagne au sommet, d'un grand bond, puis en bas, par derrière. Les sommets ne sont donc plus des abris : on les a élargis pour pouvoir y sauter par-dessus lui.
+- L'avalanche prévient 2 s, ne prend qu'un versant et ne pousse plus une fois passé le bord : tous les animaux ont le temps de fuir, et tous peuvent revenir.
+- Une marmotte ne fait trébucher le même joueur qu'une fois toutes les 7 s : au premier essai, il y avait trop de chutes.
 
 ## 24/12/2026 : persos plus badass, niveau 1
 

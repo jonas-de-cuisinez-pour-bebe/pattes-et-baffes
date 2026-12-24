@@ -10,6 +10,7 @@ import { makeNoel } from './noel.js';
 import { makeMars } from './marsdecor.js';
 import { makeJungle } from './jungledecor.js';
 import { makePlage } from './plagedecor.js';
+import { cap, coulee, GRONDE } from './montagne.js';
 import { makeMontagne } from './montagnedecor.js';
 import { FLY as VOYAGE } from './plage.js';
 import { FLY } from './cadeaux.js';
@@ -1456,10 +1457,25 @@ export class View {
   // ---- Montagne : la poussière du dahu, les nuages qui s'évaporent, les crocs de la plante
   montagneTrails(M, dt) {
     const A = M.dahu;
+    const N = M.neige;
+    if (N.mode !== 'calme') {
+      const { pts, dir } = M.D.avalanche.pentes[N.k];
+      const gronde = N.mode === 'gronde';
+      const [x, y] = gronde ? pts[0] : coulee(pts, N.s);
+      if (gronde) this.shake(0.04 + (0.1 * N.t) / GRONDE);
+      else if (y > -4) this.shake(0.16);
+      this.neigeT = (this.neigeT || 0) + dt * (gronde ? 14 : 75);
+      while (this.neigeT > 1) {
+        this.neigeT--;
+        const q = Math.random() * 1.6;
+        this.fx.spawn({ tex: 'smoke', x: x + (Math.random() - 0.5) * 2.2, y: y - 0.4 + Math.random() * 1.6, z: Math.random() * 1.6 - 0.5, vx: gronde ? (Math.random() - 0.5) * 2 : dir * (2 + q * 2), vy: 0.6 + q, life: 0.6 + Math.random() * 0.5, s0: 0.6, s1: gronde ? 1.4 : 2.7, a0: 0.8, drag: 1.2, color: Math.random() < 0.8 ? '#ffffff' : '#cfe2f7' });
+      }
+    }
     this.montT = (this.montT || 0) + dt * 60;
     while (this.montT > 1) {
       this.montT--;
-      if (Math.random() < 0.5) this.fx.spawn({ tex: 'smoke', x: A.x - Math.cos(A.a) * 0.9, y: A.y + 0.15, z: A.z + Math.sin(A.a) * 0.9, vx: -Math.cos(A.a) * 1.5, vy: 0.8 + Math.random(), life: 0.55, s0: 0.35, s1: 1.1, a0: 0.6, drag: 1.5, color: Math.random() < 0.5 ? '#e8b277' : '#f6d9b0' });
+      const c = cap(M.D.dahu, A.a, A.n);
+      if (!A.bond && Math.random() < 0.5) this.fx.spawn({ tex: 'smoke', x: A.x - Math.cos(c) * 0.9, y: A.y + 0.15, z: A.z + Math.sin(c) * 0.9, vx: -Math.cos(c) * 1.5, vy: 0.8 + Math.random(), life: 0.55, s0: 0.35, s1: 1.1, a0: 0.6, drag: 1.5, color: Math.random() < 0.5 ? '#e8b277' : '#f6d9b0' });
       if (Math.random() < 0.08) this.fx.spawn({ tex: 'ring', x: M.plante.x + (Math.random() - 0.5), y: M.plante.y + 0.5, z: 0.6, vy: 0.7, life: 0.7, s0: 0.08, s1: 0.28, a0: 0.8, color: '#c06bf0' });
     }
   }
@@ -1470,6 +1486,16 @@ export class View {
       const v = 2 + Math.random() * 2.4;
       this.fx.spawn({ tex: 'smoke', x: e.x + Math.cos(a) * e.k * 0.6, y: e.y - 0.4 + Math.sin(a) * 0.3, z: 0.3, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, life: 0.6 + Math.random() * 0.3, s0: 0.7 * e.k, s1: 1.5 * e.k, a0: 0.9, drag: 2.5, color: i % 4 ? '#ffffff' : '#cfe2f7' });
     }
+  }
+
+  avalanche(e) {
+    this.pouf({ x: e.x, y: e.y, k: 2.2 });
+    this.shake(0.6);
+  }
+
+  enneige(e) {
+    for (let i = 0; i < 14; i++) this.fx.spawn({ tex: 'glow', x: e.x, y: e.y, z: 0.8, vx: e.dir * 3 + (Math.random() - 0.5) * 9, vy: 2 + Math.random() * 6, g: 14, life: 0.6, s0: 0.34, s1: 0.12, color: i % 3 ? '#ffffff' : '#cfe2f7' });
+    this.shake(0.35);
   }
 
   corne(e) {
