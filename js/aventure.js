@@ -1,6 +1,7 @@
 // L'aventure, seul ou à deux : dix étapes, neuf mondes, quatre boss géants, des étoiles. Aucun rendu ici.
 import { BOSS, ROSTER } from './roster.js';
 import { fiche } from './perso.js';
+import { VIES } from './partie.js';
 
 // Un boss : un bonhomme de perso.js, déguisé et agrandi
 function boss(id, name, animal, taille, traits, plus) {
@@ -49,9 +50,8 @@ export const ETAPES = [
 ];
 
 export const estBoss = (e) => e.contre.some(([c]) => c.startsWith('boss-'));
-export const VIES = 3;
 
-// Les étoiles gardées : 0 = pas encore réussi, 1 à 3 = les vies qui restaient
+// Les étoiles gardées : 0 = pas encore réussi, 1 à 3 selon les vies perdues (partie.js)
 export const nettoieEtoiles = (L) => ETAPES.map((_, i) => (Array.isArray(L) && Number.isInteger(L[i]) && L[i] > 0 ? Math.min(3, L[i]) : 0));
 // La prochaine étape à réussir (ETAPES.length : tout est fini). On peut rejouer toutes celles d'avant.
 export function prochaine(etoiles) {
@@ -60,14 +60,10 @@ export function prochaine(etoiles) {
 }
 export const ouverte = (etoiles, k) => k <= prochaine(etoiles) && k < ETAPES.length;
 
-// Un coup de pouce : une vie de plus par défaite de suite à la même étape, deux au plus
-export const viesDe = (echecs) => VIES + Math.min(2, echecs);
-export const etoilesDe = (vies) => Math.max(1, Math.min(3, vies));
-
 export const texteDe = (k, duo) => (duo && ETAPES[k].texteDuo) || ETAPES[k].texte;
 
-// Les combattants d'une étape, les joueurs en premier. joueurs : un ou deux { char, alt }
-export function combattants(k, joueurs, echecs = 0) {
+// Les combattants d'une étape, les joueurs en premier. joueurs : un ou deux { char, alt, stocks }
+export function combattants(k, joueurs) {
   const pris = joueurs.map((j) => `${j.char}/${j.alt || 0}`);
   const E = ETAPES[k];
   const adv = (joueurs.length > 1 ? E.duo : E.contre).map(([char, cpu, stocks, alt = 0]) => {
@@ -76,7 +72,7 @@ export function combattants(k, joueurs, echecs = 0) {
     pris.push(`${char}/${alt}`);
     return { char, cpu, stocks, alt, team: 1 };
   });
-  return [...joueurs.map((j) => ({ ...j, cpu: 0, stocks: viesDe(echecs), team: 0 })), ...adv];
+  return [...joueurs.map((j) => ({ stocks: VIES, ...j, cpu: 0, team: 0 })), ...adv];
 }
 
 export const connus = () => [...ROSTER, ...BOSS].map((c) => c.id);

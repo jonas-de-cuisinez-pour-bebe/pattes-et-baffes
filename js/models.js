@@ -810,6 +810,31 @@ export function animate(R, f, time) {
       P.tail = [0.3, Math.sin(time * 8) * 0.6, 0];
       break;
     }
+    case 'trophee':
+      // Figé en statue : bien campé, le poing droit au ciel
+      P.armR = [-3.0, 0, -0.18];
+      P.armL = [-0.55, 0, 0.5];
+      P.elbR = 0.1;
+      P.elbL = 1.5;
+      P.legR = [-0.32, 0, -0.16];
+      P.legL = [0.22, 0, 0.16];
+      P.twist = -0.12;
+      P.head = [-0.14, 0, 0];
+      break;
+    case 'brandit': {
+      // Le trophée à bout de bras, il sautille
+      const b = Math.abs(Math.sin(time * 5));
+      P.armR = [-2.75, 0, 0.12];
+      P.armL = [-2.75, 0, -0.12];
+      P.elbR = P.elbL = 0.25;
+      P.legR = [-0.35 * b, 0, -0.14];
+      P.legL = [0.25 * b, 0, 0.14];
+      P.y = b * 0.16;
+      P.sq = 1 + b * 0.04;
+      P.head = [-0.22, 0, Math.sin(time * 2.5) * 0.08];
+      P.tail = [0.3, Math.sin(time * 9) * 0.6, 0];
+      break;
+    }
     case 'wave': {
       stance(P, time);
       P.armR = [-2.8, 0, -0.55 + Math.sin(time * 9) * 0.35];
@@ -898,7 +923,7 @@ export function animate(R, f, time) {
     }
   }
   // Regard : décidé en attaque, inquiet quand il encaisse, ravi quand il gagne
-  P.brow = { attack: 0.75, throw: 0.6, cast: 0.9, roar: 1, run: 0.6, hitstun: -0.5, knock: -0.4, dizzy: -0.5, ledge: -0.35, win: 0.35 }[f.state] ?? (R.def.parure ? 0.12 : 0.72);
+  P.brow = { attack: 0.75, throw: 0.6, cast: 0.9, roar: 1, run: 0.6, hitstun: -0.5, knock: -0.4, dizzy: -0.5, ledge: -0.35, win: 0.35, brandit: 0.2 }[f.state] ?? (R.def.parure ? 0.12 : 0.72);
   if (R.def.mechant) P.brow = Math.max(P.brow, R.def.mechant);
   // clignement des yeux
   const bt = (time + R.blink) % 3.7;

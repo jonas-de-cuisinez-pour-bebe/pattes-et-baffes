@@ -5,6 +5,7 @@ import { etiquette, tenue, humains, parEquipes, campsPrets, EQUIPES } from './pl
 import { MAX_PERSO } from './perso.js';
 import { STAGES } from './stages.js';
 import { MINI } from './miniatures.js';
+import { METAUX, VIES, aTerre, reste, total } from './partie.js';
 import { ETAPES, estBoss, ouverte, prochaine, texteDe } from './aventure.js';
 import { touch, touchPress, commandesDe, padsNow, padsAreBlocked } from './input.js';
 import { MAIN } from './main-svg.js';
@@ -13,7 +14,7 @@ const $ = (s) => document.querySelector(s);
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const LEVELS = ['Humain', 'facile', 'normal', 'difficile'];
 const STAT_NAMES = { vitesse: 'Vitesse', puissance: 'Puissance', poids: 'Poids', saut: 'Saut' };
-const SCREENS = ['title', 'select', 'pause', 'results', 'pads', 'creer', 'niveaux', 'valise', 'aide', 'carte'];
+const SCREENS = ['title', 'select', 'pause', 'results', 'pads', 'creer', 'niveaux', 'valise', 'aide', 'carte', 'sacre', 'trophees'];
 
 let P = {};
 let cards = [];
@@ -74,6 +75,10 @@ export function initUI(portraits, h) {
   });
   on('#play', () => h.mode(0));
   on('#solo', () => h.mode(1));
+  on('#mestrophees', () => h.mode(2));
+  ['#sacretroph', '#sacrerejoue', '#sacreaccueil'].forEach((s, i) => on(s, () => h.sacre(i)));
+  on('#trophretour', h.tropheesRetour);
+  initTrophees(h);
   on('#resume', h.resume);
   on('#quit', h.quit);
   on('#again', h.again);
@@ -98,11 +103,13 @@ export function initUI(portraits, h) {
   const play = $('#play');
   play.disabled = false;
   $('#solo').hidden = false;
+  $('#mestrophees').hidden = false;
 }
 
 export function setTitleChoice(i) {
   $('#play').classList.toggle('sel', i === 0);
   $('#solo').classList.toggle('sel', i === 1);
+  $('#mestrophees').classList.toggle('sel', i === 2);
 }
 
 export function show(name) {
@@ -438,6 +445,7 @@ export function renderNiveaux(cur, items, tirage = false, choisi = false) {
 
 // ---- L'aventure : une carte de dix étapes
 let etapes = {};
+export const NEUF = 'neuf'; // la case « Recommencer »
 export const etoiles = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 function initCarte(h) {
@@ -448,6 +456,14 @@ function initCarte(h) {
   }).join('');
   etapes = {};
   for (const el of g.children) etapes[el.dataset.k] = el;
+  const neuf = $('#cartneuf');
+  neuf.addEventListener('click', (e) => {
+    if (e.detail > 0) neuf.blur();
+    h.etapeChoix(NEUF);
+  });
+  neuf.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') h.etapeSurvol(NEUF);
+  });
   g.addEventListener('click', (e) => {
     const el = e.target.closest('[data-k]');
     if (!el) return;
@@ -460,21 +476,37 @@ function initCarte(h) {
   });
 }
 
-export function renderCarte(cur, L, duo = false) {
+export function renderCarte({ cur, etoiles: L, duo, partie: p, entamee, vies, sur }) {
+  const terre = aTerre(p);
   for (const k in etapes) {
     const el = etapes[k];
-    const ok = ouverte(L, +k);
+    const ici = +k === p.etape;
+    const ok = ici || ouverte(L, +k);
     el.classList.toggle('on', +k === cur);
     el.classList.toggle('ferme', !ok);
+    el.classList.toggle('ici', ici);
     el.setAttribute('aria-disabled', !ok);
-    el.querySelector('em').textContent = ok ? (L[k] ? etoiles(L[k]) : 'À toi !') : 'Fermé';
+    el.querySelector('em').textContent = !ok ? 'Fermé' : ici ? (terre ? 'Continuer ?' : entamee ? 'À toi !' : 'Départ') : L[k] ? etoiles(L[k]) : 'Ouvert';
   }
-  const total = L.reduce((a, b) => a + b, 0);
-  $('#cartetotal').textContent = `${total} étoiles sur ${ETAPES.length * 3}`;
-  $('#cartetexte').textContent = ouverte(L, cur) ? texteDe(cur, duo) : `Réussis d’abord l’étape ${prochaine(L) + 1}.`;
-  etapes[cur]?.scrollIntoView({ block: 'nearest' });
+  $('#cartetotal').textContent = `${L.reduce((a, b) => a + b, 0)} étoiles sur ${ETAPES.length * 3}`;
+  $('#cartvies').innerHTML = vies.map((v) => `<span class="jv">${img(v.key)}<b>${esc(v.nom)}</b><span class="stk">${Array.from({ length: VIES }, (_, i) => `<i${i < v.n ? '' : ' class="lost"'}></i>`).join('')}</span></span>`).join('')
+    + `<span class="cont">Continues : ${reste(p)}</span>`;
+  const neuf = $('#cartneuf');
+  neuf.hidden = !entamee;
+  neuf.textContent = sur ? 'Sûr ? Appuie encore' : 'Recommencer';
+  neuf.classList.toggle('sel', cur === NEUF);
+  const vous = (a, b) => (duo ? b : a);
+  $('#cartetexte').textContent = cur === NEUF ? vous('Repartir de l’étape 1, avec cinq vies et deux continues. Tes étoiles et tes trophées restent.', 'Repartir de l’étape 1, avec cinq vies chacun et deux continues. Vos étoiles et vos trophées restent.')
+    : cur !== p.etape && !ouverte(L, cur) ? `Réussis d’abord l’étape ${prochaine(L) + 1}.`
+      : cur !== p.etape ? `${texteDe(cur, duo)} Pour s’entraîner : ${vous('ta', 'votre')} partie ne bouge pas.`
+        : terre ? `Plus de vies ! Repartir d’ici coûte un continue et ${vous('t’en rend cinq', 'vous en rend cinq chacun')}.` : texteDe(cur, duo);
+  (cur === NEUF ? neuf : etapes[cur])?.scrollIntoView({ block: 'nearest' });
 }
-export const voisinEtape = (cur, dir) => +voisinNiveau(String(cur), dir, etapes);
+export function voisinEtape(cur, dir) {
+  const neuf = $('#cartneuf');
+  const k = voisinNiveau(String(cur), dir, neuf.hidden ? etapes : { ...etapes, [NEUF]: neuf });
+  return k === NEUF ? k : +k;
+}
 
 const TUILES = () => tuiles;
 // La tuile voisine dans une direction, d'après leur place à l'écran (deux ou cinq colonnes)
@@ -507,6 +539,7 @@ export function setResultChoice(i) {
 
 // ---- Barre des pourcentages
 let hudCache = [];
+let hudMax = [];
 let pctEls = [];
 let stkEls = [];
 let pcEls = [];
@@ -525,6 +558,7 @@ export function setupHUD(sim, labels) {
   pcEls = [...hud.querySelectorAll('.pc')];
   pctEls = [...hud.querySelectorAll('.pct')];
   stkEls = [...hud.querySelectorAll('.stk')];
+  hudMax = sim.fighters.map((f, i) => labels[i].max || f.vies); // aventure : les vies déjà perdues se voient
   hudCache = sim.fighters.map(() => ({ pct: -1, stocks: -1, out: false }));
   hud.className = `n${sim.fighters.length}`;
   hud.hidden = false;
@@ -561,7 +595,7 @@ export function updateHUD(sim) {
     const st = Math.max(0, f.stocks);
     if (st !== c.stocks) {
       c.stocks = st;
-      stkEls[i].innerHTML = Array.from({ length: f.vies }, (_, k) => `<i${k < st ? '' : ' class="lost"'}></i>`).join('');
+      stkEls[i].innerHTML = Array.from({ length: hudMax[i] }, (_, k) => `<i${k < st ? '' : ' class="lost"'}></i>`).join('');
     }
     const out = f.state === 'out';
     if (out !== c.out) {
@@ -643,6 +677,51 @@ export function showResults(r) {
   $('#restable').innerHTML = `<span></span>${head}${rows}`;
   show('results');
 }
+
+// ---- Fin de l'aventure
+const LAURIER = { or: 'Trophée d’or', argent: 'Trophée d’argent', bronze: 'Trophée de bronze' };
+export function showSacre(o) {
+  $('#sacretitre').textContent = `${o.nom} ${o.duo ? 'ont' : 'a'} fini l’aventure !`;
+  $('#sacremetal').textContent = `${LAURIER[o.metal]} !`;
+  $('#sacre').dataset.m = o.metal;
+  $('#sacretexte').textContent = o.continues ? `Avec ${o.continues} continue${o.continues > 1 ? 's' : ''}. ${o.continues > 1 ? 'Un seul, et c’est l’argent. ' : ''}Sans aucun, c’est l’or.` : 'Sans un seul continue. Chapeau !';
+  show('sacre');
+}
+export function setSacreChoice(i) {
+  ['#sacretroph', '#sacrerejoue', '#sacreaccueil'].forEach((s, k) => $(s).classList.toggle('sel', i === k));
+}
+
+// ---- La collection
+let cases = {};
+function initTrophees(h) {
+  const g = $('#trophgrid');
+  const vise = (e) => {
+    const el = e.target.closest('[data-v]');
+    if (el) h.tropheeChoix(+el.dataset.v);
+  };
+  g.addEventListener('click', vise);
+  g.addEventListener('pointermove', (e) => e.pointerType === 'mouse' && vise(e));
+}
+const compte = (t) => METAUX.filter((m) => t[m]).map((m) => `<i class="med" data-m="${m}">${t[m]}</i>`).join('');
+export function renderTrophees(L) {
+  const g = $('#trophgrid');
+  g.innerHTML = L.map((o, i) => `<button class="troph${o.metal ? '' : ' vide'}" data-v="${i}">
+    <span class="vue">${o.photo ? `<img src="${o.photo}" alt="">` : o.key ? img(o.key) : ''}</span><b>${esc(o.nom)}</b><em>${o.t ? compte(o.t) : 'À gagner'}</em></button>`).join('');
+  cases = {};
+  for (const el of g.children) cases[el.dataset.v] = el;
+  const n = L.filter((o) => o.t).length;
+  $('#trophtotal').textContent = n ? `${n} combattant${n > 1 ? 's' : ''} sacré${n > 1 ? 's' : ''}` : 'Vitrine vide';
+}
+// Rend la place libre pour le trophée en 3D
+export function viseTrophee(i, o) {
+  for (const k in cases) cases[k].classList.toggle('on', +k === i);
+  cases[i]?.scrollIntoView({ block: 'nearest' });
+  $('#trophnom').textContent = o.nom;
+  $('#trophtexte').textContent = o.metal ? `${LAURIER[o.metal]}. Aventure finie ${total(o.t)} fois.` : `Finis l’aventure avec ${o.nom} pour gagner son trophée : or sans continue, argent avec un, bronze avec deux.`;
+  const r = $('#trophplace').getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+}
+export const voisinTrophee = (cur, dir) => +voisinNiveau(String(cur), dir, cases);
 
 // ---- Commandes tactiles (joueur 1 contre l'ordi)
 export function setupTouch() {

@@ -381,6 +381,41 @@ body.touchui .stk i{width:9px;height:9px;border-width:1.5px}
 #banner{color:var(--creme);rotate:-3deg}#banner.go,#banner.end{color:var(--acc)}
 #banner.show{text-shadow:0 5px 0 var(--out),5px 0 0 var(--out),-5px 0 0 var(--out),0 -5px 0 var(--out),4px 4px 0 var(--out),-4px 4px 0 var(--out),4px -4px 0 var(--out),-4px -4px 0 var(--out),9px 11px 0 var(--sang),12px 14px 0 var(--out)}
 #niveaux,#carte{background:linear-gradient(115deg,rgba(229,51,42,.34),transparent 38%),rgba(11,11,15,.66)}
+/* ---- Aventure : la partie en cours */
+#cartepartie{display:flex;align-items:center;gap:16px;min-height:46px}#cartvies{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;flex:1}
+.jv{display:flex;align-items:center;gap:9px}.jv img{width:42px;height:42px;object-fit:contain}.jv b,.cont{font:italic 900 22px/1 var(--disp);text-transform:uppercase;color:var(--creme);text-shadow:var(--o2)}.cont{color:var(--acc)}
+#cartepartie .stk{display:flex;gap:4px}#cartepartie .stk i{width:15px;height:15px;border-radius:0;background:var(--sang);box-shadow:0 0 0 2px var(--encre);transform:skewX(-12deg)}#cartepartie .stk i.lost{background:#3a3742}
+#cartneuf{flex:none;margin-right:8px}
+.niv.ici{box-shadow:0 0 0 4px var(--sang),5px 7px 0 rgba(11,11,15,.55)}
+/* ---- Fin de l'aventure */
+#sacre{--m:#ffc93a;justify-content:space-between;align-items:center;text-align:center;padding:22px 16px 26px}
+#sacre[data-m=argent]{--m:#dfe7ef}#sacre[data-m=bronze]{--m:#e8995a}
+.sacre-haut{animation:tombe .45s cubic-bezier(.2,1.6,.4,1)}@keyframes tombe{from{opacity:0;transform:translateY(-60px) scale(1.5)}}
+#sacretitre{margin:0;font:italic 900 clamp(30px,5.4vw,66px)/1 var(--disp);text-transform:uppercase;color:var(--creme);transform:rotate(-1.6deg);text-shadow:var(--o2),4px 6px 0 var(--sang),6px 8px 0 var(--encre)}
+#sacremetal{display:inline-block;margin:14px 0 0;padding:6px 26px 7px;background:var(--m);color:var(--encre);font:italic 900 clamp(22px,3vw,36px)/1 var(--disp);text-transform:uppercase;clip-path:polygon(3% 0,100% 6%,97% 100%,0 93%)}
+.sacre-bas{animation:monte .4s .5s backwards}@keyframes monte{from{opacity:0;transform:translateY(40px)}}
+#sacretexte{margin:0 auto 16px;width:fit-content;padding:5px 16px;background:rgba(11,11,15,.82);font-size:17px}
+.sacre-bas .row{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 26px}
+/* ---- Collection */
+#mestrophees{position:absolute;left:26px;top:22px;z-index:2}.part #mestrophees{opacity:0}.entree #mestrophees{animation:glisse .26s cubic-bezier(.2,1.5,.4,1) calc(var(--t0) + 2080ms) backwards}
+#trophees{padding:14px 16px 18px;background:linear-gradient(115deg,rgba(229,51,42,.3),transparent 34%)}
+#trophees .niv-head{padding-right:140px;flex:none}#trophtotal{margin:0 0 0 auto;font:20px/1 var(--disp);white-space:nowrap}
+.troph-corps{flex:1;min-height:0;width:100%;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:26px}
+.troph-vue{display:flex;flex-direction:column;text-align:center;min-height:0}#trophplace{flex:1;min-height:0}
+#trophnom{margin:6px 0 4px;font:italic 900 38px/1 var(--disp);text-transform:uppercase;text-shadow:var(--o2),3px 4px 0 var(--sang)}
+#trophtexte{margin:0 auto;padding:6px 14px;min-height:3.4em;max-width:44ch;background:rgba(11,11,15,.82);text-wrap:balance}
+#trophgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-content:safe center;overflow:auto;padding:8px}
+.troph{border:0;padding:8px 6px 10px;background:#15141a;box-shadow:0 0 0 3px var(--encre),5px 7px 0 rgba(11,11,15,.55);border-radius:3px;text-align:center;color:var(--creme)}
+.troph.on{background:var(--sang);outline:4px solid var(--acc);outline-offset:2px}
+.troph .vue{display:block;aspect-ratio:4/5;background:radial-gradient(circle at 50% 40%,#3a3644,#1b1920)}.troph .vue img{width:100%;height:100%;object-fit:contain;display:block}
+.troph.vide .vue img{filter:brightness(0) opacity(.45);padding:14%}
+.troph b{display:block;margin-top:7px;font:italic 900 19px/1 var(--disp);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.troph em{display:flex;justify-content:center;gap:5px;margin-top:6px;min-height:21px;font:normal 15px/21px var(--text);color:var(--sub)}.troph.on em{color:#fff}
+.med{min-width:24px;padding:0 5px;font:italic 900 16px/21px var(--disp);color:var(--encre);background:#ffc93a}.med[data-m=argent]{background:#dfe7ef}.med[data-m=bronze]{background:#e8995a}
+@media (max-width:760px){#sacre{padding-top:76px}#cartepartie{flex-wrap:wrap;gap:8px 14px}.jv img{width:32px;height:32px}.jv b,.cont{font-size:18px}
+.troph-corps{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,5fr) minmax(0,6fr);gap:10px}#trophees .niv-head{flex-wrap:wrap;gap:8px 14px}#trophtotal{margin:0}#trophgrid{gap:10px;align-content:start}.troph b{font-size:15px}#trophnom{font-size:28px}}
+@media (max-height:560px){#trophtexte{min-height:0;font-size:14px}.troph b{font-size:15px}#cartepartie{min-height:0}#trophgrid{align-content:start}}
+@media (prefers-reduced-motion:reduce){.sacre-haut,.sacre-bas{animation:none}}
 </style>
 </head>
 <body>
@@ -399,6 +434,7 @@ body.touchui .stk i{width:9px;height:9px;border-width:1.5px}
     <button id="play" class="mode" disabled>Chargement…</button>
     <button id="solo" class="mode" hidden>Aventure</button>
   </div>
+  <button id="mestrophees" class="btn sm" hidden>Trophées</button>
   <svg class="ouvre" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-6.0 42.0 -0.2 37.4 1.5 36.7 7.3 32.2 8.9 32.2 14.8 26.9 16.4 28.0 22.2 23.2 23.9 24.0 29.7 19.1 31.3 20.3 37.2 15.2 38.8 16.8 44.6 12.7 46.3 13.6 52.1 8.8 53.7 10.5 59.6 5.7 61.2 7.6 67.0 2.9 68.7 5.0 74.5 2.0 76.1 2.6 82.0 -0.4 83.6 0.4 89.4 -1.8 91.1 -1.5 96.9 -3.7 98.5 -3.1 104.4 -4.2 106.0 -4.0 106.0 -4.0 104.1 -2.8 97.4 -0.0 95.5 1.2 88.8 3.5 86.9 5.2 80.2 6.9 78.3 8.8 71.5 10.3 69.6 12.2 62.9 13.7 61.0 16.8 54.3 17.2 52.4 19.2 45.7 20.8 43.8 23.1 37.1 24.4 35.2 27.5 28.5 28.0 26.6 31.0 19.8 31.7 18.0 34.7 11.2 35.3 9.3 37.7 2.6 38.9 0.7 40.0 -6.0 42.0Z"/><path d="M-6.0 82.0 -0.2 75.8 1.5 74.8 7.3 68.7 8.9 68.6 14.8 62.7 16.4 62.9 22.2 56.8 23.9 57.6 29.7 51.6 31.3 52.5 37.2 46.2 38.8 47.7 44.6 42.0 46.3 43.2 52.1 38.0 53.7 38.9 59.6 32.5 61.2 34.9 67.0 28.9 68.7 31.2 74.5 26.0 76.1 27.7 82.0 23.3 83.6 24.5 89.4 21.3 91.1 21.7 96.9 19.3 98.5 19.3 104.4 17.9 106.0 18.0 106.0 18.0 104.1 19.8 97.4 24.2 95.5 26.5 88.8 29.5 86.9 31.9 80.2 34.6 78.3 38.1 71.5 39.6 69.6 42.2 62.9 44.6 61.0 46.8 54.3 49.5 52.4 53.7 45.7 54.5 43.8 58.8 37.1 59.4 35.2 62.3 28.5 64.2 26.6 67.8 19.8 69.1 18.0 71.5 11.2 73.8 9.3 76.2 2.6 78.4 0.7 79.6 -6.0 82.0Z"/><path d="M-6.0 112.0 -0.2 106.6 1.5 105.6 7.3 100.2 8.9 100.1 14.8 94.2 16.4 94.8 22.2 89.6 23.9 89.9 29.7 85.0 31.3 85.2 37.2 79.9 38.8 80.8 44.6 74.1 46.3 76.5 52.1 70.5 53.7 72.5 59.6 68.2 61.2 68.8 67.0 64.4 68.7 65.2 74.5 61.5 76.1 61.9 82.0 58.6 83.6 58.8 89.4 55.1 91.1 56.1 96.9 53.6 98.5 53.6 104.4 52.0 106.0 52.0 106.0 52.0 104.1 53.6 97.4 57.3 95.5 59.0 88.8 61.9 86.9 64.6 80.2 66.5 78.3 70.0 71.5 71.1 69.6 73.6 62.9 75.6 61.0 78.2 54.3 80.2 52.4 83.3 45.7 84.8 43.8 87.3 37.1 89.5 35.2 92.9 28.5 94.1 26.6 96.4 19.8 98.8 18.0 101.7 11.2 103.5 9.3 105.3 2.6 108.0 0.7 109.5 -6.0 112.0Z"/></svg>
   <div class="eclair"></div>
 </section>
@@ -423,7 +459,18 @@ body.touchui .stk i{width:9px;height:9px;border-width:1.5px}
 
 <section id="carte" class="screen" hidden>
   <header class="niv-head"><button id="carteretour" class="btn ghost">Retour</button><h2 class="big-title">Aventure</h2><p id="cartetotal"></p></header>
-  <div class="niv-corps"><div id="cartegrid"></div><p id="cartetexte" aria-live="polite"></p></div>
+  <div class="niv-corps"><div id="cartepartie"><div id="cartvies"></div><button id="cartneuf" class="btn sm ghost" hidden>Recommencer</button></div><div id="cartegrid"></div><p id="cartetexte" aria-live="polite"></p></div>
+</section>
+
+<section id="sacre" class="screen" hidden>
+  <div class="sacre-haut"><h2 id="sacretitre"></h2><p id="sacremetal"></p></div>
+  <div class="sacre-bas"><p id="sacretexte"></p>
+    <div class="row"><button class="btn" id="sacretroph">Mes trophées</button><button class="btn ghost" id="sacrerejoue">Rejouer</button><button class="btn ghost" id="sacreaccueil">Accueil</button></div></div>
+</section>
+
+<section id="trophees" class="screen" hidden>
+  <header class="niv-head"><button id="trophretour" class="btn ghost">Retour</button><h2 class="big-title">Mes trophées</h2><p id="trophtotal"></p></header>
+  <div class="troph-corps"><div class="troph-vue"><div id="trophplace"></div><h3 id="trophnom"></h3><p id="trophtexte" aria-live="polite"></p></div><div id="trophgrid"></div></div>
 </section>
 
 <section id="pause" class="screen dim" hidden>

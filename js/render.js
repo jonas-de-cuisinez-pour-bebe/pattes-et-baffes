@@ -16,6 +16,7 @@ import { FLY as VOYAGE } from './plage.js';
 import { FLY } from './cadeaux.js';
 import { polar } from './ronde.js';
 import { buildModel, animate } from './models.js';
+import { faitTrophee } from './trophee3d.js';
 import { ItemViews } from './itemviews.js';
 import { BossVues, COULEUR } from './bossvues.js';
 import { STAGES, stageById } from './stages.js';
@@ -152,6 +153,10 @@ function makeTextures() {
     g.fillRect(-s / 2, -s / 2, s, s);
   });
   // Étoile à cinq branches (perso étourdi)
+  TEX.plein = canvasTex(16, (g, s) => {
+    g.fillStyle = '#ffffff';
+    g.fillRect(2, 4, s - 4, s - 8);
+  });
   TEX.star = canvasTex(128, (g, s) => {
     g.translate(s / 2, s / 2);
     g.beginPath();
@@ -1059,6 +1064,8 @@ export class View {
   }
 
   setActors(list) {
+    if (this.trophees?.length && this.mode !== 'sacre' && this.mode !== 'vitrine') this.oteTrophees();
+    else if (this.podium && this.mode !== 'sacre') this.podium.visible = this.rayon.visible = false;
     this.items.clear();
     this.boss.cache();
     for (const a of this.actors) {
@@ -1256,6 +1263,139 @@ export class View {
     this.resFoule = autres.length > 1;
     this.setActors(list);
     this.snap = true;
+  }
+
+  // ---- La fin de l'aventure. G : [{ char, alt, def, metal }] ; ko : le dernier boss ; foule : ceux qui applaudissent
+  // sacreT, en secondes, est mené par main.js : il tombe du ciel, atterrit sur le podium, le trophée descend, il le brandit.
+  setSacre(G, ko, foule) {
+    this.showStage('arene');
+    this.mode = 'sacre';
+    this.focus = null;
+    this.fx.clear();
+    this.oteTrophees();
+    this.sacreT = 0;
+    this.sacreF = 0;
+    this.sacreN = G.length;
+    if (!this.podium) {
+      const g = (this.podium = new THREE.Group());
+      const cyl = (a, b, h, y, c, em = 0) => {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(a, b, h, 56), new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, emissive: c, emissiveIntensity: em }));
+        m.position.y = y;
+        m.castShadow = m.receiveShadow = true;
+        g.add(m);
+      };
+      cyl(1.5, 1.62, 0.3, 0.15, '#17161c');
+      cyl(1.53, 1.53, 0.06, 0.32, '#ffd400', 0.35);
+      cyl(1.05, 1.12, 0.3, 0.48, '#17161c');
+      cyl(1.08, 1.08, 0.06, 0.65, '#e5332a', 0.35);
+      this.scene.add(g);
+      const ray = (this.rayon = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.25, 9, 40, 1, true), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, color: '#ffe9a0', blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })));
+      ray.position.y = 5.1;
+      this.scene.add(ray);
+    }
+    this.podium.visible = this.rayon.visible = true;
+    this.podium.scale.set(G.length > 1 ? 1.45 : 1, 1, G.length > 1 ? 1.2 : 1);
+    const xs = G.length > 1 ? [-0.78, 0.78] : [0];
+    this.setActors([
+      ...G.map((o, i) => ({ char: o.char, alt: o.alt, x: xs[i], y: 9, faceY: G.length > 1 ? -xs[i] * 0.2 : 0.1, state: 'air' })),
+      { char: ko, x: 4.1, z: -2.2, faceY: -0.6, state: 'dizzy' },
+      ...foule.map((c, i) => ({ char: c, x: [-2.9, -4.3, -2.1, 2.3, -3.6, 5.9][i], z: [-0.6, -1.4, -2.2, -1.2, -2.8, -1.6][i], faceY: [0.6, 0.7, 0.4, -0.3, 0.6, -0.7][i], state: i % 2 ? 'win' : 'clap' })),
+    ]);
+    this.trophees = G.map((o) => this.poseTrophee(o));
+    this.snap = true;
+  }
+
+  poseTrophee(o) {
+    const T = faitTrophee(o.def, o.metal);
+    (this.mode === 'vitrine' ? this.salle : this.scene).add(T);
+    return T;
+  }
+
+  oteTrophees() {
+    for (const T of this.trophees || []) T.userData.range();
+    this.trophees = [];
+    this.vitrineCle = null;
+    if (this.podium) this.podium.visible = this.rayon.visible = false;
+  }
+
+  updSacre(dt) {
+    const t = this.sacreT;
+    const n = this.sacreN;
+    const sol = 0.68;
+    const petit = n > 1 ? 0.62 : 0.72;
+    for (let i = 0; i < n; i++) {
+      const a = this.actors[i];
+      const T = this.trophees[i];
+      const h = a.def.h;
+      const etat = t < 0.7 ? 'air' : t < 0.95 ? 'land' : t < 2.9 ? 'win' : 'brandit';
+      a.y = t < 0.7 ? sol + 9 * (1 - (t / 0.7) ** 2) : sol;
+      if (etat !== a.state) {
+        a.state = etat;
+        a.t = 0;
+        if (etat === 'land') {
+          this.dust(a.x, sol, 0.3, 12, true);
+          this.shake(0.5);
+        }
+        if (etat === 'brandit') this.burst(a.x, sol + h + 0.6, '#ffd400', 18);
+      }
+      // Le trophée descend en tournant, puis suit les mains
+      const k = clamp((t - 1.3) / 1.6, 0, 1);
+      const e = 1 - (1 - k) ** 3;
+      const saute = etat === 'brandit' ? a.R.body.position.y + a.R.cy : 0;
+      const bout = sol + (h - 0.12) + saute * a.def.s;
+      T.visible = k > 0;
+      T.scale.setScalar(petit);
+      T.position.set(a.x, bout + (1 - e) * 6.5, 0.12 + (1 - e) * 0.4);
+      T.rotation.y = (1 - e) * 14 + (etat === 'brandit' ? Math.sin(t * 1.3) * 0.35 : 0);
+    }
+    this.rayon.material.opacity = 0.1 * clamp((t - 1) / 0.5, 0, 1) * (1 - 0.55 * clamp((t - 3.2) / 1.2, 0, 1));
+    this.rayon.scale.x = n > 1 ? 1.7 : 1;
+    if (t < 2.9 || REDUCED) return;
+    // Confettis, et de temps en temps un feu d'artifice
+    this.sacreF += dt;
+    while (this.sacreF > 0.035) {
+      this.sacreF -= 0.035;
+      this.fx.spawn({ tex: 'plein', x: (Math.random() - 0.5) * 10, y: 6.4, z: -1 + Math.random() * 3, vx: (Math.random() - 0.5) * 1.6, vy: -1, g: 1.1, life: 3.2, s0: 0.13, s1: 0.13, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14, color: ['#ffd400', '#e5332a', '#2f7bff', '#1fa552', '#ff8ac0', '#ffffff'][(Math.random() * 6) | 0] });
+    }
+    if (Math.random() < dt * 1.3) {
+      const x = (Math.random() - 0.5) * 9;
+      const y = 4 + Math.random() * 1.8;
+      const c = ['#ffd400', '#ff5a3a', '#6fb7ff', '#8dff9a'][(Math.random() * 4) | 0];
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * Math.PI * 2;
+        const v = 3 + (i % 2) * 1.8;
+        this.fx.spawn({ tex: 'spark', x, y, z: -3, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 2.5, life: 0.95, s0: 0.42, s1: 0.05, add: true, color: c, drag: 1.4 });
+      }
+    }
+  }
+
+  // La collection : un trophée en grand, qui tourne. o : { def, metal } ou null ; place : où, en pixels
+  setVitrine(o, place) {
+    if (this.mode !== 'vitrine') {
+      if (!this.salle) {
+        // Une pièce sombre, à part : le métal ressort mieux que devant le ciel
+        this.salle = new THREE.Scene();
+        this.salle.background = new THREE.Color('#1a1720');
+        this.salle.add(new THREE.HemisphereLight('#ffffff', '#504030', 2.4));
+        const d = new THREE.DirectionalLight('#fff0d0', 2);
+        d.position.set(-3, 5, 4);
+        this.salle.add(d);
+      }
+      this.mode = 'vitrine';
+      this.focus = null;
+      this.fx.clear();
+      this.setActors([]);
+      this.snap = true;
+    }
+    this.vitrine = place;
+    const cle = o ? `${o.def.id}/${o.metal}` : '';
+    if (cle === this.vitrineCle && this.trophees?.length === (o ? 1 : 0)) return;
+    this.oteTrophees();
+    this.vitrineCle = cle;
+    if (o) {
+      this.trophees = [this.poseTrophee(o)];
+      this.vitrineT = this.realT;
+    }
   }
 
   // ---- Effets déclenchés par les événements du combat
@@ -2025,6 +2165,17 @@ export class View {
   // ---- Image suivante
   update(dtReal, dt, time, alpha) {
     this.realT += dtReal;
+    if (this.mode === 'vitrine') {
+      const T = this.trophees[0];
+      const v = this.realT - this.vitrineT;
+      if (T) {
+        T.rotation.y = v * 0.7 - 0.3 - 5 * Math.exp(-v * 4); // il arrive en tournant, de face
+        T.scale.setScalar(1 - 0.35 * Math.exp(-v * 9));
+      }
+      this.updCamera(dtReal);
+      this.r.render(this.salle, this.cam);
+      return;
+    }
     this.decor.update(dt, time);
     this.stageViews[this.stage.id].update?.(dt, time, this.mode === 'fight' && this.sim ? this.sim.frame + alpha : time * 60, this.mode === 'fight' && this.sim ? this.sim.tide || undefined : undefined, this.mode === 'fight' ? this.sim : undefined, alpha);
     if (this.mode === 'fight' && this.sim && this.sim.space && dt > 0) this.spaceTrails(this.sim.space, dt);
@@ -2037,6 +2188,7 @@ export class View {
     if (this.mode === 'fight' && this.sim && this.sim.plage && dt > 0) this.plageTrails(this.sim, dt);
     if (this.mode === 'fight' && this.sim && this.sim.tide) this.eruption(this.sim.tide, this.sim.frame, dt);
     this.sea.material.uniforms.time.value = time;
+    if (this.mode === 'sacre') this.updSacre(dt);
     for (const a of this.actors) {
       if (a.src) this.updFighter(a, dt, time, alpha);
       else this.updPuppet(a, dt, time);
@@ -2359,6 +2511,23 @@ export class View {
       this.camPos.set(x, narrow ? 1.5 : 1.35, narrow ? 5.6 : 4.3);
       this.camLook.set(x, narrow ? 0.55 : 1.0, 0);
       k = 4;
+    } else if (this.mode === 'sacre') {
+      // De loin pour la chute, puis on s'approche du héros
+      const s = clamp((this.sacreT - 0.7) / 2.2, 0, 1);
+      const d = (narrow ? 15 : 12.5) - (narrow ? 3 : 3.6) * s;
+      this.camPos.set(Math.sin(t * 0.35) * 1.1 * s, 2.2 - 0.5 * s, d);
+      this.camLook.set(0, narrow ? 1.2 : 1.85, 0);
+      k = 3;
+    } else if (this.mode === 'vitrine') {
+      // Le trophée au milieu de la place que laisse la grille
+      const p = this.vitrine;
+      const ppu = Math.min(p.h / 2.15, p.w / 1.4);
+      const d = this.H / (2 * ppu * Math.tan((this.cam.fov * Math.PI) / 360));
+      const x = (this.W / 2 - p.x) / ppu;
+      const y = 0.85 + (p.y - this.H / 2) / ppu;
+      this.camPos.set(x, y + d * 0.04, d);
+      this.camLook.set(x, y, 0);
+      k = 8;
     } else if (this.mode === 'results') {
       // À trois ou quatre, le tableau est plus large : tout le monde se tient dans la moitié gauche
       const foule = this.resFoule;

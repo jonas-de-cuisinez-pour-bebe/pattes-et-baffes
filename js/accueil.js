@@ -37,6 +37,7 @@ export function init(survol) {
   $('#title .logo').innerHTML = `<span class="choc">${img('eclat')}</span>${img('logo', 'Pattes &amp; Baffes', 'large')}${img('logo-haut', 'Pattes &amp; Baffes', 'haut')}`;
   $('#play').innerHTML = `${img('eclat', '', 'feu')}${img('baston', 'Baston', 'mot')}<small>À plusieurs ou contre des ordis</small>`;
   $('#solo').innerHTML = `${img('eclat', '', 'feu')}${img('aventure', 'Aventure', 'mot')}<small>Seul ou à deux, dix étapes, quatre boss</small>`;
+  $('#mestrophees').addEventListener('pointerenter', () => survol(2));
   toile = $('#braises');
   g = toile.getContext('2d');
   $('#play').addEventListener('pointerenter', () => survol(0));

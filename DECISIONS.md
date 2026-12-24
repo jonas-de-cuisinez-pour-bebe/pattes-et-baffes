@@ -557,3 +557,13 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - La main ouverte est réduite et cachée dans un vrai poing fermé (`poing`), le même pour les animaux et les persos créés. Replier les doigts sculptés laissait un doigt levé à la grenouille.
 - Garde de boxe (`garde`) au repos. Les boss gardent l'ancienne pose et l'ancienne carrure : leurs armes et leurs costumes sont réglés dessus.
 - Rien ne change dans la simulation : bancs identiques avant et après.
+
+## 24/12/2026 : aventure en une partie, continues et trophées
+
+- Demande de Jonas : cinq vies au départ, jamais rendues d'une étape à l'autre, pourcentages remis à zéro, deux continues, game over à la troisième fois. Or, argent, bronze pour 0, 1, 2 continues.
+- La vie en plus après une défaite (`viesDe`) est retirée : les continues la remplacent.
+- Une vie perdue est notée tout de suite : quitter le combat ne la rend pas. Le continue n'est compté qu'en repartant.
+- Une partie par combattant ou par duo. Les étapes ouvertes se rejouent hors partie : cinq vies, ni trophée ni continue, mais les étoiles comptent.
+- À deux, celui qui est tombé revient avec une vie si l'autre a gagné ; un continue rend cinq vies aux deux.
+- Jonas repartait toujours du début : la progression n'était que dans le navigateur. Elle est maintenant aussi dans son compte (`data/users/<id>/aventure`), en réunissant toujours les deux copies.
+- Trophée : le modèle du combattant figé, avec un reflet dessiné (matcap). Ni lumière ni reflet calculé, donc rien à payer.
