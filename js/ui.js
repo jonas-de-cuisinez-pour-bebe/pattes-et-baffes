@@ -445,7 +445,7 @@ function initCarte(h) {
   const g = $('#cartegrid');
   g.innerHTML = ETAPES.map((e, k) => {
     const s = STAGES.find((x) => x.id === e.stage);
-    return `<button class="niv" data-k="${k}"><span class="vue"><img src="${MINI[s.id] || ''}" alt=""></span><i class="num">${k + 1}</i>${estBoss(e) ? '<i class="boss">Boss</i>' : ''}<b>${esc(s.name)}</b><em></em></button>`;
+    return `<button class="niv" data-k="${k}"><span class="vue"><img src="${MINI[s.id] || ''}" alt=""></span><i class="num">${k + 1}</i>${estBoss(e) ? '<i class="boss">Boss</i>' : ''}<b>${esc(e.nom || s.name)}</b><em></em></button>`;
   }).join('');
   etapes = {};
   for (const el of g.children) etapes[el.dataset.k] = el;

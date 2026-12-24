@@ -512,4 +512,5 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Demande de Jonas. Le deuxième joueur est un humain, dans l'équipe du premier : pas de coups entre eux. Une seule progression, seul ou à deux.
 - `versAventure` (places.js) met de côté les places de la baston et les rend en sortant. `S.duo` retient si on joue à deux.
 - Les adversaires à deux sont dans `duo`, étape par étape : deux au plus, car le jeu est fait pour quatre combattants. Aux étapes 5 et 9, ils sont donc deux au lieu de trois, avec plus de vies.
-- Difficulté mesurée avec deux ordis de niveau 2, sur 24 combats : 24 aux étapes 1, 2, 3, 5 et 6, puis 18 (jungle), 11 (planète), 19 (Zorglax), 19 (petite planète), 16 (Barbe-Salée).
+- Difficulté mesurée avec deux ordis de niveau 2, sur 24 combats : 24 aux étapes 1, 2, 3, 5 et 6, puis 18 (jungle), 11 (planète), 19 (Zorglax), 21 (retour au volcan), 16 (Barbe-Salée).
+- La planète du Petit Prince quitte l'aventure : Jonas la trouve peu jouable. L'étape 9 est un « Retour au volcan » (`nom` remplace le nom du monde sur la carte). La planète reste dans la baston.

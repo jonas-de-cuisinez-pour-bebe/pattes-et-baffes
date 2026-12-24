@@ -10,7 +10,8 @@ const ok = (c, m) => {
   console.log(`${c ? 'OK  ' : 'RATÉ'} ${m}`);
   if (!c) bad++;
 };
-ok(new Set(A.ETAPES.map((e) => e.stage)).size === STAGES.length && A.ETAPES.length === STAGES.length, 'une étape par monde');
+ok(A.ETAPES.length === 10 && A.ETAPES.every((e) => STAGES.some((s) => s.id === e.stage)), 'dix étapes, dans des mondes qui existent');
+ok(!A.ETAPES.some((e) => e.stage === 'prince'), 'pas de planète ronde dans l’aventure');
 ok(A.ETAPES.every((e) => e.contre.every(([c]) => A.connus().includes(c))), 'tous les adversaires existent');
 ok(BOSS.length === 4 && BOSS.every((b) => rosterById(b.id) === b && b.h > 2.1), 'quatre boss, bien plus grands que les autres');
 let E = A.nettoieEtoiles(['x', 9, -1]);

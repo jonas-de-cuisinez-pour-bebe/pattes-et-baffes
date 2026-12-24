@@ -1,4 +1,4 @@
-// L'aventure, seul ou à deux : dix étapes, une par monde, quatre boss géants, des étoiles. Aucun rendu ici.
+// L'aventure, seul ou à deux : dix étapes, neuf mondes, quatre boss géants, des étoiles. Aucun rendu ici.
 import { BOSS, ROSTER } from './roster.js';
 import { fiche } from './perso.js';
 
@@ -44,7 +44,7 @@ export const ETAPES = [
   { stage: 'noel', contre: [['boss-noel', 2, 2]], duo: [['boss-noel', 2, 4]], texteDuo: 'Vous n’avez pas été sages. Le Père Noël a piégé vos cadeaux : renvoyez-les-lui !', texte: 'Tu n’as pas été sage. Le Père Noël a piégé tes cadeaux : renvoie-les-lui !' },
   { stage: 'planete', contre: [['elephant', 2, 2], ['lapin', 2, 1, 1]], duo: [['elephant', 2, 3], ['lapin', 2, 3, 1]], texte: 'Barrus et Pompon brun font trembler la planète.' },
   { stage: 'mars', contre: [['boss-martien', 2, 3]], duo: [['boss-martien', 2, 5]], texte: 'Zorglax appelle sa soucoupe. Attire le rayon sur lui !' },
-  { stage: 'prince', contre: [['ours', 2, 1], ['renard', 2, 1], ['chat', 2, 1, 1]], duo: [['ours', 2, 3], ['renard', 2, 2]], texteDuo: 'Un ours et un renard font le tour de la petite planète.', texte: 'Ils sont trois à faire le tour de la petite planète.' },
+  { stage: 'volcan', nom: 'Retour au volcan', contre: [['ours', 2, 1], ['renard', 2, 1], ['chat', 1, 1, 1]], duo: [['ours', 2, 3], ['renard', 2, 2]], texteDuo: 'Bourru et Filou vous attendent au bord de la lave.', texte: 'Braisemort est parti, mais ils sont trois à t’attendre au bord de la lave.' },
   { stage: 'plage', contre: [['boss-pirate', 3, 3]], duo: [['boss-pirate', 3, 5]], texte: 'Barbe-Salée, le capitaine fantôme. Frappe-le quand il brille !' },
 ];
 
