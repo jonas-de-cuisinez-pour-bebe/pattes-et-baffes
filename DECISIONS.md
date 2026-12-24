@@ -514,3 +514,16 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Les adversaires à deux sont dans `duo`, étape par étape : deux au plus, car le jeu est fait pour quatre combattants. Aux étapes 5 et 9, ils sont donc deux au lieu de trois, avec plus de vies.
 - Difficulté mesurée avec deux ordis de niveau 2, sur 24 combats : 24 aux étapes 1, 2, 3, 5 et 6, puis 18 (jungle), 11 (planète), 19 (Zorglax), 21 (retour au volcan), 16 (Barbe-Salée).
 - La planète du Petit Prince quitte l'aventure : Jonas la trouve peu jouable. L'étape 9 est un « Retour au volcan » (`nom` remplace le nom du monde sur la carte). La planète reste dans la baston.
+
+## 24/12/2026 : de vraies musiques, bien dynamiques
+
+- Demande de Jonas : les musiques douces du 23/12 endorment. Il veut du rythme : îles et pirates pour la plage, espace et martien pour les planètes, swing pour la jungle.
+- Un morceau instrumental par monde, inventé par ElevenLabs (modèle eleven_music_v2_5), sans citer ni film ni artiste. Noël reste sur « Jingle Bells » (domaine public). Tempos : 112 (menu) à 160 (Noël).
+- `outils/boucle.py` choisit deux moments qui se ressemblent, à un nombre entier de mesures, et fond l'un dans l'autre. Tous réglés au même volume, environ 4 dB au-dessus de l'ancienne musique.
+- Les fichiers (6,7 Mo) sont collés dans la page par `outils/build.mjs` : le jeu reste un seul fichier hors ligne, de 14 Mo. Seuls le menu et le morceau en cours sont décodés en mémoire.
+- Anciennes musiques : sauvegardes/musiques-synthe-24-12. Morceaux d'origine : sauvegardes/musiques-sources.
+
+## 24/12/2026 : plage, on peut tomber pendant le voyage
+
+- Demande de Jonas : trop facile, les nuages rattrapaient toujours. Le matelas du bas et les deux nuages sous la plateforme sont retirés ; il en reste quatre sur les côtés.
+- Tomber coûte une vie (`FOND`). Quand le nouveau monde arrive (dernière seconde), il cueille encore.

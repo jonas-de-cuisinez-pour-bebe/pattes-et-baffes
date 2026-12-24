@@ -1,14 +1,28 @@
 <!doctype html><meta charset="utf-8"><title>Musiques</title>
-<p>Écouter : <span id="b"></span> <button onclick="L.change(null)">Stop</button></p><pre id="o"></pre>
+<p>Écouter : <span id="b"></span> <button onclick="L?.change(null)">Stop</button></p>
 <script type="module">
-// Écoute des morceaux, et mesures sans haut-parleur : await mesure('plage', 60)
-import { lecteur, MORCEAUX } from '../js/musique.js';
-const bruit = (c) => { const b = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+// Écoute des morceaux, et mesure sans haut-parleur : await mesure('plage')
+import { lecteur } from '../js/musique.js';
+import { NOMS } from '../js/pistes.js';
+import { BOUCLES } from '../js/boucles.js';
+const VOL = 0.3;
 let c;
-for (const n in MORCEAUX) { const x = document.createElement('button'); x.textContent = n; x.onclick = () => { if (!c) { c = new AudioContext(); const g = c.createGain(); g.gain.value = 0.1; g.connect(c.destination); window.L = lecteur(c, g, bruit(c)); setInterval(() => L.avance(c.currentTime + 0.25), 60); } L.change(n); }; b.append(x); }
-window.rendu = async (n, s = 60) => {
-  const o = new OfflineAudioContext(1, 22050 * s, 22050); const g = o.createGain(); g.gain.value = 0.1; g.connect(o.destination);
-  const l = lecteur(o, g, bruit(o)); l.change(n); l.avance(s); return (await o.startRendering()).getChannelData(0);
+window.L = null;
+for (const n of NOMS) { const x = document.createElement('button'); x.textContent = n; x.onclick = () => { if (!c) { c = new AudioContext(); const g = c.createGain(); g.gain.value = VOL; g.connect(c.destination); window.L = lecteur(c, g); } L.change(n); }; b.append(x); }
+// Rend le morceau au-delà de son raccord. saut : le plus gros écart entre deux points au raccord, rapporté au reste du morceau (1 = pareil)
+window.mesure = async (n) => {
+  const R = 44100; const [a, dure] = BOUCLES[n];
+  const o = new OfflineAudioContext(1, Math.ceil(R * (a + dure + 12)), R); const g = o.createGain(); g.gain.value = VOL; g.connect(o.destination);
+  await lecteur(o, g).change(n);
+  const d = (await o.startRendering()).getChannelData(0);
+  const T = Math.round((0.05 + a + dure) * R);
+  let e = 0, pic = 0; for (const x of d) { e += x * x; pic = Math.max(pic, Math.abs(x)); }
+  const ecart = (i, m) => { let v = 0; for (let k = i; k < i + m; k++) v = Math.max(v, Math.abs(d[k + 1] - 2 * d[k] + d[k - 1])); return v; };
+  const W = 6615, ref = []; for (let i = R * 2; i + W < T - R; i += W) ref.push(ecart(i, W)); ref.sort((x, y) => x - y);
+  // Après le raccord, on doit réentendre la même chose qu'au début de la boucle
+  let s = 0, p = 0, q = 0; const A = Math.round((0.05 + a) * R) + R, B = T + R; for (let k = 0; k < R * 5; k++) { s += d[A + k] * d[B + k]; p += d[A + k] ** 2; q += d[B + k] ** 2; }
+  const vol = (i) => { let v = 0; for (let k = i; k < i + R / 2; k++) v += d[k] ** 2; return 10 * Math.log10(v / (R / 2)); };
+  return { volume_dB: +(10 * Math.log10(e / d.length)).toFixed(1), pic: +pic.toFixed(2), saut: +(ecart(T - W + 1500, W) / ref[ref.length >> 1]).toFixed(2), saut_max: +(ref.at(-1) / ref[ref.length >> 1]).toFixed(2), reprise: +(s / Math.sqrt(p * q)).toFixed(3), avant_apres_dB: [+vol(T - R / 2).toFixed(1), +vol(T).toFixed(1)] };
 };
-window.MORCEAUX = MORCEAUX; window.pret = 1;
+window.NOMS = NOMS; window.pret = 1;
 </script>

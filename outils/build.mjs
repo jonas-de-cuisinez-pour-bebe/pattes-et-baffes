@@ -15,7 +15,30 @@ if (!found) {
 }
 const esbuild = require(found);
 
+// Les morceaux de musiques/, collés dans la page en base64
+const sons = {
+  name: 'sons',
+  setup(b) {
+    b.onLoad({ filter: /js\/pistes\.js$/ }, async () => {
+      const { NOMS } = await import('../js/pistes.js');
+      const S = Object.fromEntries(NOMS.map((n) => [n, readFileSync(join(root, 'musiques', `${n}.m4a`)).toString('base64')]));
+      return {
+        loader: 'js',
+        contents: `export const NOMS = ${JSON.stringify(NOMS)};
+const S = ${JSON.stringify(S)};
+export async function octets(nom) {
+  const b = atob(S[nom]);
+  const o = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i);
+  return o.buffer;
+}`,
+      };
+    });
+  },
+};
+
 const res = await esbuild.build({
+  plugins: [sons],
   entryPoints: [join(root, 'js/main.js')],
   bundle: true,
   format: 'iife',

@@ -105,7 +105,7 @@ Une arme lancée exprès touche une fois, puis retombe sans danger et se ramasse
   - **Baobabs** : ils poussent, rougissent, explosent et disparaissent (5 s en tout).
 - **Plage aux trois mondes**, d'après trois dessins. On change de scène toutes les 30 secondes.
   - **Plateforme** : elle sort à 22 secondes, avec un compte à rebours avant le départ. Elle s'élève lentement : on peut encore sauter dessus du sol pendant une bonne seconde. La marée monte derrière elle et noie qui reste en bas (une vie).
-  - **Vol** : tomber ne coûte rien. Six nuages bien blancs servent de marches pour remonter, un matelas de nuages renvoie en l'air tout en bas, et à l'arrivée on se pose sur le nouveau monde. On ne s'y noie pas pendant les sept premières secondes.
+  - **Vol** : quatre nuages bien blancs, sur les côtés, servent de marches pour remonter. Rien en dessous : qui tombe perd une vie, sauf tout à la fin, quand le nouveau monde arrive. On ne s'y noie pas pendant les sept premières secondes.
   - **Scène 1, la grande plage** : l'eau est à gauche, on s'y enfonce et on se noie si on y reste. Le toit du marchand de glaces fait rebondir. Trois plateformes dans le palmier.
   - **Scène 2, la petite île** : très peu de place, un feu de camp qui brûle les fesses, un petit palmier à cinq plateformes.
   - **Scène 3, la mer au poisson** : du sable aux deux bouts, de l'eau au milieu où l'on tient un moment. Toutes les 10 secondes environ, des bulles, puis le gros poisson saute. Sa gueule emporte au fond (une vie).
@@ -253,8 +253,9 @@ Pour regarder deux ordis s'affronter sans fin, ouvre http://localhost:8780/outil
 | `js/foret.js` | Décor de la forêt : arbres, feuillages, ronces, feuilles au vent |
 | `js/volcan.js` | Décor du volcan : roche en coupe, lave animée, échelle, champignons à visage |
 | `js/details.js` | Détails du décor (îles, montgolfières, public, guirlande, lierre…), tout fondu ou en instances |
-| `js/audio.js` | Bruitages synthétisés (aucun fichier son), réglages du son |
-| `js/musique.js` | Musiques douces composées au fur et à mesure (`outils/musiques.html` pour les écouter, `outils/compare-musiques.html` pour les mesurer) |
+| `js/audio.js` | Bruitages synthétisés, réglages du son |
+| `js/musique.js` | Joue le morceau du monde en boucle (`outils/musiques.html` pour écouter et mesurer) |
+| `js/pistes.js`, `js/boucles.js`, `musiques/` | Les dix morceaux, et où leur boucle commence. `outils/boucle.py` fait d'un mp3 une boucle sans coupure, au bon volume |
 | `js/places.js` | Les quatre places : humain, ordi ou personne |
 | `js/input.js` | Clavier, manettes, tactile |
 | `js/pads.js` | Manettes : profils (boutons par défaut, noms selon la marque), croix vue comme un axe, réglages perso, capture d'un bouton |

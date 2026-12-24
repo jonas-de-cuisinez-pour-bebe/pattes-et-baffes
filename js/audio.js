@@ -45,7 +45,7 @@ export function initAudio() {
   sfxBus.gain.value = 0.9;
   sfxBus.connect(comp);
   musBus = ctx.createGain();
-  musBus.gain.value = 0.1;
+  musBus.gain.value = 0.3; // les morceaux sont tous réglés au même volume (outils/boucle.py)
   musBus.connect(comp);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
@@ -544,7 +544,6 @@ let wantMusic = null;
 let musique = true; // réglage à part : on peut garder les bruitages sans la musique
 let lect = null;
 let joue = null;
-let timer = null;
 
 export function music(name) {
   wantMusic = name;
@@ -561,11 +560,6 @@ function startMusic() {
   const name = musique ? wantMusic : null;
   if (joue === name) return;
   joue = name;
-  lect ||= lecteur(ctx, musBus, noiseBuf);
+  lect ||= lecteur(ctx, musBus);
   lect.change(name);
-  if (name && !timer) timer = setInterval(() => ctx.state === 'running' && !muted && lect.avance(ctx.currentTime + 0.25), 60);
-  if (!name && timer) {
-    clearInterval(timer);
-    timer = null;
-  }
 }
