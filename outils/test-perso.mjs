@@ -9,7 +9,7 @@ const sale = nettoie({ nom: '<img src=x>éèà très très long', peau: 'red;}',
 console.log(!/[<>]/.test(sale.nom) && sale.nom.length <= 12 && sale.coiffure === 'court' && sale.peau[0] === '#' && sale.taille_nez === 1 && sale.haut_c === '#abcdef' ? 'OK ' : 'ÉCHEC', 'traits invalides écartés', sale.nom);
 console.log(nettoie(null).nom === 'Moi' ? 'OK ' : 'ÉCHEC', 'traits absents');
 remplace(Object.keys(CHOIX.combat).map((combat) => ({ nom: combat, combat })));
-for (const p of CUSTOM) for (const stage of ['arene', 'tour', 'volcan', 'foret', 'planete', 'prince', 'noel', 'mars', 'jungle', 'plage']) {
+for (const p of CUSTOM) for (const stage of ['arene', 'tour', 'volcan', 'foret', 'planete', 'prince', 'noel', 'mars', 'jungle', 'plage', 'montagne']) {
   let w = 0, n = 0, f = 0, fini = 0;
   for (const a of ROSTER) for (let s = 0; s < N * 2; s++) {
     const inv = s % 2, duo = inv ? [a.id, p.id] : [p.id, a.id];

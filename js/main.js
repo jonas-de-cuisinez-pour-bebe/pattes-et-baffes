@@ -434,7 +434,7 @@ function lanceCombat(niveau) {
   G.paused = false;
   G.slowUntil = 0;
   G.acc = 0;
-  audio.music(['volcan', 'foret', 'planete', 'prince', 'noel', 'mars', 'jungle', 'plage'].includes(niveau) ? niveau : 'fight');
+  audio.music(['volcan', 'foret', 'planete', 'prince', 'noel', 'mars', 'jungle', 'plage', 'montagne'].includes(niveau) ? niveau : 'fight');
   savePrefs();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
@@ -1319,6 +1319,21 @@ function onEvent(e) {
       view[e.type](e);
       audio.sfx(e.type);
       if (e.type === 'nboom') ui.flash('#ffd27a', 0.25);
+      break;
+    // ---- Montagne
+    case 'corne':
+      view.corne(e);
+      audio.sfx('corne');
+      ui.bump(e.f);
+      break;
+    case 'pouf':
+    case 'gnac':
+      view[e.type](e);
+      audio.sfx(e.type);
+      break;
+    case 'cloche':
+    case 'feuille':
+      audio.sfx(e.type === 'feuille' ? 'rustle' : 'cloche');
       break;
     // ---- Mars
     case 'mstab':

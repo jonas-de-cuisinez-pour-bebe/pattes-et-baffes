@@ -85,7 +85,8 @@ function input(ai, me, sim) {
   if (sim.mars) marsAfter(ai, me, sim, out);
   if (sim.jungle) jungleAfter(ai, me, sim, out);
   if (sim.plage) plageAfter(ai, me, sim, out);
-  if (sim.stage.mushrooms) mushAfter(ai, me, sim, out);
+  if (sim.montagne) montagneAfter(ai, me, sim, out);
+  else if (sim.stage.mushrooms) mushAfter(ai, me, sim, out);
   guardAfter(ai, me, sim, out);
   const p = ai.prev;
   const res = {
@@ -1102,6 +1103,31 @@ function noelAfter(ai, me, sim, out) {
   out.a = out.u = out.d = 0;
   out.l = go < 0 ? 1 : 0;
   out.r = go > 0 ? 1 : 0;
+}
+
+// Montagne : sauter par-dessus le dahu qui arrive, ne pas traîner sous la plante
+function montagneAfter(ai, me, sim, out) {
+  if (!me.grounded || me.state === 'attack' || me.state === 'ledge' || me.hitlag > 0) return;
+  const { dahu: A, plante: P, D } = sim.montagne;
+  const loin = me.x - A.x;
+  const vient = A.a > -1.5 && A.a < 0.9 && Math.abs(me.y - A.y) < 0.6 && loin > -0.8 && loin < 5.2;
+  if (vient && Math.abs(me.x - D.dahu.x) < A.r * 0.8 + 1.6 && roll(ai, sim, 'dahu', A.n, ai.p.avoid)) {
+    out.a = out.d = out.b = 0;
+    if (loin < 4.4) {
+      out.j = ai.prev.j && me.state !== 'jumpsquat' ? 0 : 1;
+      ai.holdJ = 14;
+      // On saute à sa rencontre : on retombe derrière lui
+      out.l = 1;
+      out.r = 0;
+    }
+    return;
+  }
+  if (P.mode === 'vise' && P.cible === me.idx && me.y < 3 && roll(ai, sim, 'plante', P.n * 7 + Math.floor(sim.frame / 200), ai.p.avoid)) {
+    const dir = me.x < D.plante.x ? -1 : 1;
+    out.a = out.d = 0;
+    out.l = dir < 0 ? 1 : 0;
+    out.r = dir > 0 ? 1 : 0;
+  }
 }
 
 // Mars : quitter la fusée qui part, passer au-dessus du Martien, sortir des cratères, voler pour revenir

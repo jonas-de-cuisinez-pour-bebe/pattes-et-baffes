@@ -341,6 +341,38 @@ const DEFS = [
     respawn: [[-1.4, 7.2], [1.4, 7.2], [-2.5, 9], [2.5, 9]],
     cam: { cx: 0, cy: 3.4, keep: null, pull: [0.8, 0.75], minHW: [7, 5.5], minHH: 4, maxD: 62, overview: [-14.4, 13.6, -2, 11] },
   },
+  {
+    id: 'montagne',
+    name: 'Montagne du dahu',
+    blurb: 'Le dahu tourne sans fin autour de sa montagne : saute, ou gare aux fesses ! Les nuages font rebondir puis disparaissent, et la plante carnivore empoisonne pendant dix secondes.',
+    blocks: [{ L: -15.4, R: 15.4, top: 0, bottom: -3 }],
+    plates: [
+      // La montagne du dahu : ses deux sentiers, puis le sommet enneigé
+      { L: -11.1, R: -3.9, y: 3.2, mont: 0 },
+      { L: -10.1, R: -4.9, y: 6.3, mont: 0 },
+      { L: -8.5, R: -6.5, y: 9.5, mont: 0, top: true },
+      // L'autre montagne
+      { L: 2.6, R: 8.2, y: 3.4, mont: 1 },
+      { L: 3.6, R: 7.2, y: 6.6, mont: 1 },
+      { L: 4.4, R: 6.4, y: 9.8, mont: 1, top: true },
+    ],
+    montagne: {
+      monts: [{ x: -7.5, z: -2.8, r: 3.9, h: 9.5 }, { x: 5.4, z: -2.8, r: 3.7, h: 9.8 }],
+      dahu: { x: -7.5, z: -2.8, rz: 2.8, tours: [{ y: 0, r: 5.3 }, { y: 3.2, r: 3.75 }, { y: 6.3, r: 2.75 }], dmg: 8, up: 5, push: 6 },
+      plante: { x: -0.7, h: 3.6, r: 0.8, voit: 3.3, cou: 2.7, poison: { dmg: 3, tick: 1, every: 60, time: 600 } },
+      clouds: [
+        { x: -13, y: 5, hw: 1, up: 6 }, { x: -12.4, y: 8.4, hw: 0.95, up: 6 }, { x: -10.6, y: 11.6, hw: 0.95, up: 6 },
+        { x: -7.4, y: 13.6, hw: 1, up: 5 }, { x: -4.2, y: 11.8, hw: 0.95, up: 6 }, { x: -2.6, y: 9, hw: 0.95, up: 6 },
+        { x: -0.6, y: 6.2, hw: 1.9, up: 7.5, gros: true }, { x: 0.4, y: 13.6, hw: 2, up: 5.5, gros: true },
+        { x: 2.2, y: 10.4, hw: 0.95, up: 6 }, { x: 9, y: 11.6, hw: 0.95, up: 6 }, { x: 10.9, y: 8.4, hw: 1.05, up: 6 }, { x: 12.6, y: 5, hw: 1.05, up: 6 },
+      ],
+    },
+    blast: { L: -22.5, R: 22.5, T: 24, B: -11 },
+    softTop: true,
+    spawn: [[-14, 0], [11, 0], [3.6, 0], [5.4, 3.4]],
+    respawn: [[-7.5, 15.5], [5.4, 13], [-3, 15.5], [9, 14]],
+    cam: { cx: 0, cy: 4.6, keep: null, pull: [0.8, 0.75], minHW: [7, 5.5], minHH: 4, maxD: 66, overview: [-15.6, 15.6, -2.8, 14.4] },
+  },
 ];
 
 // ---- Le volcan : parois évasées vers le bas (hauteur, bord intérieur, bord extérieur)

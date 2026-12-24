@@ -535,3 +535,13 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - L'accueil : huit animaux, logo, boutons et fond dessinés un par un (gpt-image-2.5-flare, environ 1 $ en tout), empilés en calques. Trois griffures ouvrent le noir, les huit jaillissent du feu, le logo tombe et l'écran tremble : 2,3 s, qu'un appui abrège. Au retour, sans les griffures.
 - La 3D ne tourne pas derrière l'accueil : tout le budget va aux calques. Avec « réduire les animations », tout est posé d'emblée.
 - Les images ajoutent 3,5 Mo (17 Mo en tout). Originaux et consignes : `sauvegardes/charte-24-12`.
+
+## 24/12/2026 : montagne du dahu
+
+- Demande de Jonas, avec un dessin : le dahu tourne vite autour de sa montagne et donne un coup de corne dans les fesses, des nuages qui font rebondir puis disparaissent, une plante carnivore qui empoisonne 10 secondes.
+- Le dahu fait vraiment le tour : dangereux devant, inoffensif derrière, où il change de sentier. Il tourne toujours dans le même sens, pattes courtes côté montagne. Une cloche prévient, tous les animaux peuvent sauter par-dessus.
+- Le coup de corne pousse de 6 et non de 10 : à 10, on retombait à chaque fois dans la plante.
+- Tenir un seul rebond par nuage oblige à enchaîner : les deux arcs du dessin font deux escaliers.
+- Repris du dessin sans être dit : le soleil en haut à gauche, le gros nuage avec un visage, le pot rouge, les cornes rayées. Ajoutés : le panneau « attention au dahu », le chalet, les sapins.
+- Pas dans l'aventure, qui garde ses dix étapes.
+- Musique : ElevenLabs, polka-rock alpine, environ 0,23 $.

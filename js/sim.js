@@ -9,6 +9,7 @@ import { Ronde } from './ronde.js';
 import { Noel } from './cadeaux.js';
 import { Mars } from './mars.js';
 import { Jungle } from './jungle.js';
+import { Montagne } from './montagne.js';
 import { Plage } from './plage.js';
 import { Boss } from './boss.js';
 import { satBox, circleBox, clamp } from './geom.js';
@@ -1058,6 +1059,7 @@ class Fighter {
         this.hurt(P.dmg);
         this.ev('poison', { x: this.x, y: m.top });
       }
+      if (this.sim.montagne) this.sim.montagne.pouf(i);
       return true;
     }
     return false;
@@ -1289,6 +1291,9 @@ export class Sim {
     // Plage : trois scènes, une plateforme qui emmène de l'une à l'autre
     this.plage = this.stage.plage ? new Plage(this, this.stage, this.opts.seed) : null;
     if (this.plage) this.stage = this.plage.stage;
+    // Montagne : le dahu, les nuages qui s'évaporent, la plante carnivore
+    this.montagne = this.stage.montagne ? new Montagne(this, this.stage) : null;
+    if (this.montagne) this.stage = this.montagne.stage;
     if (players.some((p) => p.team !== undefined)) {
       // En équipes, chacun part de son côté : les rouges à gauche, les bleus à droite
       const places = players.map((_, i) => i).sort((a, b) => this.stage.spawn[a][0] - this.stage.spawn[b][0]);
@@ -1350,6 +1355,7 @@ export class Sim {
     if (this.mars) this.mars.step();
     if (this.jungle) this.jungle.step();
     if (this.plage) this.plage.step();
+    if (this.montagne) this.montagne.step();
     if (this.boss) this.boss.step();
     if (this.stage.lava) for (const f of F) if (f.alive && f.state !== 'respawn') f.touchLava();
     if (this.stage.thorns) for (const f of F) if (f.alive && f.state !== 'respawn') f.touchThorns();

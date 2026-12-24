@@ -10,6 +10,7 @@ import { makeNoel } from './noel.js';
 import { makeMars } from './marsdecor.js';
 import { makeJungle } from './jungledecor.js';
 import { makePlage } from './plagedecor.js';
+import { makeMontagne } from './montagnedecor.js';
 import { FLY as VOYAGE } from './plage.js';
 import { FLY } from './cadeaux.js';
 import { polar } from './ronde.js';
@@ -80,6 +81,12 @@ const PALETTES = {
     cloudHi: '#eefadb', cloudLo: '#8cc79a',
     hemi: ['#f2ffe4', '#b9c46a', 1.4], key: ['#fff3cc', 2.4], rim: ['#f3f08a', 1.6],
   },
+  // La montagne : grand air pur, soleil d'été en altitude
+  montagne: {
+    top: '#2a86dc', mid: '#8fd0f6', horizon: '#ffeecb', sun: '#fff4c0', sunDir: [-0.5, 0.36, -1],
+    cloudHi: '#ffffff', cloudLo: '#b4cbe8',
+    hemi: ['#e6f3ff', '#f3c48e', 1.3], key: ['#fff3d8', 2.45], rim: ['#ffe2b0', 1.5],
+  },
   // La plage : plein soleil, puis coucher de soleil, puis matin turquoise
   plage: {
     top: '#1f7fd0', mid: '#7fcdf2', horizon: '#d9f2f4', sun: '#fff8d8', sunDir: [0.42, 0.42, -1],
@@ -99,7 +106,7 @@ const PALETTES = {
 };
 const SKY = PALETTES.arene;
 // Ombres portées : centre x, y et demi-tailles de la zone couverte, par niveau
-const SHADOW_BOX = { arene: [0, 0, 13, 12], tour: [2.2, 7, 15.5, 15], volcan: [0, 7, 15, 13], foret: [0, 8.5, 17, 14], planete: [0, 4, 15, 12], prince: [0, -6.5, 12, 12], noel: [0, 3, 16.5, 9], mars: [0, 4.5, 16, 10.5], jungle: [0, 6.5, 18.5, 10.5], plage: [0, 5, 17, 10] };
+const SHADOW_BOX = { arene: [0, 0, 13, 12], tour: [2.2, 7, 15.5, 15], volcan: [0, 7, 15, 13], foret: [0, 8.5, 17, 14], planete: [0, 4, 15, 12], prince: [0, -6.5, 12, 12], noel: [0, 3, 16.5, 9], mars: [0, 4.5, 16, 10.5], jungle: [0, 6.5, 18.5, 10.5], plage: [0, 5, 17, 10], montagne: [0, 6, 17.5, 11.5] };
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
@@ -925,7 +932,7 @@ export class View {
     // Les niveaux sont construits au départ ; on n'affiche que celui du combat (l'arène pour les menus)
     this.stageViews = {};
     for (const S of STAGES) {
-      const v = S.id === 'tour' ? makeCastle(S) : S.id === 'volcan' ? makeVolcano(S) : S.id === 'foret' ? makeForest(S) : S.id === 'planete' ? makeSpace(S) : S.id === 'prince' ? makePlanet(S) : S.id === 'noel' ? makeNoel(S) : S.id === 'mars' ? makeMars(S) : S.id === 'jungle' ? makeJungle(S) : S.id === 'plage' ? makePlage(S) : makeArena(S);
+      const v = S.id === 'tour' ? makeCastle(S) : S.id === 'volcan' ? makeVolcano(S) : S.id === 'foret' ? makeForest(S) : S.id === 'planete' ? makeSpace(S) : S.id === 'prince' ? makePlanet(S) : S.id === 'noel' ? makeNoel(S) : S.id === 'mars' ? makeMars(S) : S.id === 'jungle' ? makeJungle(S) : S.id === 'plage' ? makePlage(S) : S.id === 'montagne' ? makeMontagne(S) : makeArena(S);
       v.group.visible = false;
       scene.add(v.group);
       this.stageViews[S.id] = v;
@@ -1444,6 +1451,36 @@ export class View {
         this.fx.spawn({ tex: 'smoke', x: f.x + (Math.random() - 0.5) * 0.5, y: f.y + 0.1, z: 0.1, vx: (Math.random() - 0.5) * 1.6 - f.vx * 0.1, vy: -1.5 - 2 * f.fuel, life: 0.5, s0: 0.22 + 0.2 * f.fuel, s1: 0.75 * (0.5 + f.fuel), a0: 0.7, color: f.fuel > 0.4 ? '#fff3e2' : '#e9b48c' });
       }
     }
+  }
+
+  // ---- Montagne : la poussière du dahu, les nuages qui s'évaporent, les crocs de la plante
+  montagneTrails(M, dt) {
+    const A = M.dahu;
+    this.montT = (this.montT || 0) + dt * 60;
+    while (this.montT > 1) {
+      this.montT--;
+      if (Math.random() < 0.5) this.fx.spawn({ tex: 'smoke', x: A.x - Math.cos(A.a) * 0.9, y: A.y + 0.15, z: A.z + Math.sin(A.a) * 0.9, vx: -Math.cos(A.a) * 1.5, vy: 0.8 + Math.random(), life: 0.55, s0: 0.35, s1: 1.1, a0: 0.6, drag: 1.5, color: Math.random() < 0.5 ? '#e8b277' : '#f6d9b0' });
+      if (Math.random() < 0.08) this.fx.spawn({ tex: 'ring', x: M.plante.x + (Math.random() - 0.5), y: M.plante.y + 0.5, z: 0.6, vy: 0.7, life: 0.7, s0: 0.08, s1: 0.28, a0: 0.8, color: '#c06bf0' });
+    }
+  }
+
+  pouf(e) {
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const v = 2 + Math.random() * 2.4;
+      this.fx.spawn({ tex: 'smoke', x: e.x + Math.cos(a) * e.k * 0.6, y: e.y - 0.4 + Math.sin(a) * 0.3, z: 0.3, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, life: 0.6 + Math.random() * 0.3, s0: 0.7 * e.k, s1: 1.5 * e.k, a0: 0.9, drag: 2.5, color: i % 4 ? '#ffffff' : '#cfe2f7' });
+    }
+  }
+
+  corne(e) {
+    this.prick(e);
+    this.fx.spawn({ tex: 'ring', x: e.x, y: e.y, z: 0.9, life: 0.3, s0: 0.4, s1: 3.6, a0: 1, color: '#ffd400' });
+    for (let i = 0; i < 8; i++) this.fx.spawn({ tex: 'spark', x: e.x, y: e.y, z: 0.9, vx: 2 + Math.random() * 9, vy: (Math.random() - 0.3) * 9, g: 10, life: 0.35, s0: 0.6, s1: 0.1, add: true, color: '#ffe27a' });
+    this.shake(0.45);
+  }
+
+  gnac(e) {
+    for (let i = 0; i < 6; i++) this.fx.spawn({ tex: 'glow', x: e.x, y: e.y, z: 0.7, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.2) * 4, g: 9, life: 0.4, s0: 0.22, s1: 0.08, color: i % 2 ? '#b45cf0' : '#c8f05a' });
   }
 
   // ---- Jungle : étincelles de la clôture, bulles du sable, éclairs autour de l'électrocuté
@@ -1968,6 +2005,7 @@ export class View {
     if (this.mode === 'fight' && this.sim && this.sim.ronde && dt > 0) this.roundTrails(this.sim.ronde, dt);
     if (this.mode === 'fight' && this.sim && this.sim.noel && dt > 0) this.noelTrails(this.sim.noel, dt);
     if (this.mode === 'fight' && this.sim && this.sim.mars && dt > 0) this.marsTrails(this.sim, dt);
+    if (this.mode === 'fight' && this.sim && this.sim.montagne && dt > 0) this.montagneTrails(this.sim.montagne, dt);
     if (this.mode === 'fight' && this.sim && this.sim.jungle && dt > 0) this.jungleTrails(this.sim, dt);
     if (this.mode === 'fight' && this.sim && this.sim.plage) this.plageSky(this.sim.plage, alpha);
     if (this.mode === 'fight' && this.sim && this.sim.plage && dt > 0) this.plageTrails(this.sim, dt);
@@ -2225,7 +2263,7 @@ export class View {
     const cx = C.cx + ((minX + maxX) / 2 - C.cx) * C.pull[narrow ? 1 : 0];
     // Forêt : la caméra devance celui qu'un champignon propulse, sinon il sort du cadre par le haut
     this.camLead = false;
-    if ((this.stage.thorns || this.stage.jungle || this.stage.plage) && this.sim && !over) {
+    if ((this.stage.thorns || this.stage.jungle || this.stage.plage || this.stage.montagne) && this.sim && !over) {
       for (const f of this.sim.fighters) {
         if (!f.alive || f.state === 'respawn' || f.vy < 13) continue;
         maxY = Math.max(maxY, Math.min(B.T, f.y + (f.vy * f.vy) / (2 * f.g) + f.h));

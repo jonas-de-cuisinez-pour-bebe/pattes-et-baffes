@@ -277,6 +277,27 @@ export function sfx(name, p = {}) {
       sfx('boom');
       tone('sine', 85, 24, 1, 0.6);
       break;
+    // ---- Montagne
+    case 'cloche': // le dahu arrive : sa cloche, puis ses sabots
+      [0, 0.17, 0.34].forEach((w, i) => {
+        tone('triangle', i === 1 ? 640 : 560, i === 1 ? 630 : 550, 0.24, 0.12, w);
+        tone('sine', 1510, 1490, 0.14, 0.05, w);
+      });
+      for (let i = 0; i < 6; i++) noise(0.05, 0.16, 'bandpass', 420, 260, 1.4, 0.08 + i * 0.09);
+      break;
+    case 'corne':
+      sfx('prick');
+      noise(0.14, 0.4, 'lowpass', 900, 200, 0.8);
+      tone('sine', 150, 55, 0.22, 0.45);
+      break;
+    case 'pouf':
+      noise(0.28, 0.22, 'lowpass', 1500, 300, 0.7);
+      tone('sine', 700, 260, 0.18, 0.1);
+      break;
+    case 'gnac':
+      noise(0.05, 0.35, 'bandpass', 1900, 900, 1.2);
+      tone('square', 240, 90, 0.1, 0.12);
+      break;
     // ---- Mars
     case 'mstab':
       noise(0.1, 0.16, 'highpass', 4200, 7000, 0.9);

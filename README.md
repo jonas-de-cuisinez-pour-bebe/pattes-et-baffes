@@ -103,6 +103,10 @@ Une arme lancée exprès touche une fois, puis retombe sans danger et se ramasse
   - **Trou au nuage violet**, près du Petit Prince : il empoisonne.
   - **Trois cratères de lave** : ils brûlent les fesses.
   - **Baobabs** : ils poussent, rougissent, explosent et disparaissent (5 s en tout).
+- **Montagne du dahu**, d'après un dessin. Deux montagnes à trois paliers, sur un sol orange.
+  - **Dahu** : avec ses deux pattes plus courtes, il ne sait que tourner autour de la première montagne (un tour en 3,4 s). Il change de sentier derrière : en bas, au milieu, en haut, au milieu… Une cloche sonne avant qu'il passe devant. Sur son passage, un coup de corne dans les fesses (8 %). On saute par-dessus ; le sommet et les bouts des sentiers sont à l'abri.
+  - **Douze nuages** : chacun fait rebondir une fois, disparaît, puis revient au bout de 3,7 s.
+  - **Plante carnivore** : elle vise qui s'approche (une demi-seconde), puis mord là où il était. La toucher empoisonne pendant 10 secondes (3 %, puis 1 % par seconde).
 - **Plage aux trois mondes**, d'après trois dessins. On change de scène toutes les 30 secondes.
   - **Plateforme** : elle sort à 22 secondes, avec un compte à rebours avant le départ. Elle s'élève lentement : on peut encore sauter dessus du sol pendant une bonne seconde. La marée monte derrière elle et noie qui reste en bas (une vie).
   - **Vol** : six nuages bien blancs, sur les côtés et sous la plateforme, servent de marches pour remonter. Plus bas, le vide : qui tombe perd une vie, sauf tout à la fin, quand le nouveau monde arrive. On ne s'y noie pas pendant les sept premières secondes.
@@ -203,13 +207,15 @@ Les persos créés ont le leur, `node outils/test-perso.mjs 6` : traits invalide
 
 `node outils/test-jungle.mjs` contrôle la fleur, la clôture, les lianes, les sables, le singe et le hérisson, puis fait jouer l'ordi.
 
+`node outils/test-montagne.mjs` contrôle la ronde du dahu, le coup de corne, les nuages et la plante, puis fait jouer l'ordi.
+
 `node outils/test-mars.mjs` contrôle le vol, les cratères, le Martien, le soleil et la fusée, puis fait jouer l'ordi. `outils/scene.html?n=mars` permet de regarder un niveau sans jouer.
 
 `node outils/test-noel.mjs` contrôle les lutins farceurs, les cadeaux bleus et noirs, le grand lutin, puis fait jouer l'ordi.
 
 `node outils/test-planete.mjs` contrôle les bouts qui tombent, les boules, l'extraterrestre, les points rouges et l'étoile, puis fait jouer l'ordi sur la planète.
 
-`node outils/test-quatre.mjs [graines]` contrôle les combats à trois et quatre dans les dix niveaux. `node outils/test-places.mjs` contrôle les places, le clavier partagé et les manettes.
+`node outils/test-quatre.mjs [graines]` contrôle les combats à trois et quatre dans tous les niveaux. `node outils/test-places.mjs` contrôle les places, le clavier partagé et les manettes.
 
 `node outils/test-foret.mjs` contrôle les échelles, les ronces, les deux champignons et le plafond, puis fait jouer l'ordi en forêt.
 
@@ -243,6 +249,8 @@ Pour regarder deux ordis s'affronter sans fin, ouvre http://localhost:8780/outil
 | `js/boss.js` | Pouvoirs des boss. Sans rendu. |
 | `js/bossvues.js` | Rendu de ces pouvoirs et de la rage |
 | `js/parures.js` | Costumes et armes des boss |
+| `js/montagne.js` | Règles de la montagne : ronde du dahu, nuages, plante carnivore. Sans rendu. |
+| `js/montagnedecor.js` | Décor de la montagne : pics, dahu, nuages, plante, chalet |
 | `js/mars.js` | Règles de Mars : vol, cratères, Martien, fusée, soleil. Sans rendu. |
 | `js/marsdecor.js` | Décor de Mars |
 | `js/jungle.js` | Règles de la jungle : lianes, clôture, sables mouvants, singe, hérisson. Sans rendu. |
