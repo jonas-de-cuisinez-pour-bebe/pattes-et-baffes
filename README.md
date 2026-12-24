@@ -2,7 +2,9 @@
 
 Un jeu de combat de plateforme en 3D, dans le navigateur. On choisit un animal parmi huit et un niveau parmi huit : l'Arène céleste, qui flotte au-dessus d'une mer de nuages, la Tour du château, où l'on grimpe de plaque en plaque jusqu'au sommet, le Volcan des champignons, avec sa lave, son échelle et ses champignons qui font rebondir, la Forêt géante, avec ses arbres immenses, ses ronces et ses deux champignons ascenseurs, la Planète de Noé, qui se casse en morceaux au milieu de l'espace, ou la Planète du Petit Prince, dont on fait le tour à pied. Plus tes dégâts (en %) montent, plus tu es éjecté loin. Tu perds une vie si tu sors de l'écran, et chacun a 3 vies. Pendant le combat, dix objets tombent du ciel : on les ramasse, on les jette ou on frappe avec. On joue à deux sur le même clavier ou contre l'ordinateur.
 
-**Jouer en ligne :** https://claude.ai/artifact/FWnaQ7yNJnjnxhT4kiGAxF. L'artifact est privé tant que tu ne le partages pas.
+**Jouer en ligne :** https://jonas-de-cuisinez-pour-bebe.github.io/pattes-et-baffes/
+
+GitHub Pages sert la branche `main` telle quelle : chaque push met le jeu en ligne à jour, en une minute ou deux.
 
 Les choix faits en route et leurs raisons sont dans [DECISIONS.md](DECISIONS.md).
 
@@ -60,7 +62,7 @@ Dans les menus :
 
 Case « Toi ? » de la sélection. On peut en garder 24. Un selfie, une photo choisie, collée ou déposée, et un bonhomme en 3D arrive avec tes traits. Tout se retouche ensuite à la main : visage, cheveux, look, style de combat (Équilibré, Rapide, Costaud). L'onglet Look a aussi des chapeaux (pirate, bandana, cow-boy, haut-de-forme, sorcier, couronne, viking, Père Noël, toque, casquette Ramoloss), un bandeau sur l'œil, des crochets et une épée : pour la frime, ils ne changent pas les coups. Les persos sont gardés dans le navigateur. Le crayon sur la carte sert à retoucher ou supprimer.
 
-La lecture de la photo ne marche que dans la page claude.ai, avec le compte de qui joue. En local ou hors ligne, on crée son perso à la main.
+La lecture de la photo ne marche que dans la page claude.ai, avec le compte de qui joue. Partout ailleurs (GitHub Pages, en local, hors ligne), les boutons de photo sont cachés et on crée son perso à la main.
 
 ## Les objets
 
@@ -153,10 +155,10 @@ Le niveau se choisit après les combattants, sur son propre écran. Ses photos s
 
 ## Lancer en local
 
-Aucune installation : ce sont des modules JavaScript servis tels quels.
+Aucune installation : ce sont des modules JavaScript servis tels quels. Depuis le dossier du jeu :
 
 ```bash
-python3 -m http.server 8780 --directory ~/Documents/Claude/Projects/pattes-et-baffes
+python3 -m http.server 8780
 ```
 
 Puis ouvre http://localhost:8780. Dans l'app Claude, l'aperçu s'appelle `pattes-et-baffes` dans `.claude/launch.json`.
@@ -167,7 +169,7 @@ Puis ouvre http://localhost:8780. Dans l'app Claude, l'aperçu s'appelle `pattes
 node outils/build.mjs
 ```
 
-Le script écrit `dist/pattes-et-baffes.html` (~4 Mo, Three.js compris). Ce fichier s'ouvre d'un double-clic, sans serveur, et c'est lui qui est publié en artifact. Le script utilise esbuild : la copie locale si elle existe, sinon celle du projet voisin `mega-battles`. Sinon, lance `npm i -D esbuild` dans ce dossier.
+Le script écrit `dist/pattes-et-baffes.html` (~18 Mo, musiques et Three.js compris). Ce fichier s'ouvre d'un double-clic, sans serveur, et c'est lui qui est publié en artifact. Le script utilise esbuild : la copie locale si elle existe, sinon celle du projet voisin `mega-battles`. Sinon, lance `npm i -D esbuild` dans ce dossier.
 
 ## Banc d'essai du moteur
 

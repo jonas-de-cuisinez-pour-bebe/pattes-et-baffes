@@ -573,3 +573,9 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Demande de Jonas : toujours partir du premier monde, ne pas pouvoir naviguer sur la carte ni commencer en cours de route. Remplace la partie gardée et les étapes rejouées à part, décidées plus haut.
 - La carte ne fait que montrer le chemin, les vies et les continues. En sortir arrête l'aventure, après un second appui.
 - Étoiles et trophées restent gardés, dans le navigateur et dans le compte.
+
+## 24/12/2026 : en ligne sur GitHub Pages, dépôt public
+
+- Demande de Jonas. Aucune clé trouvée dans les fichiers ni dans l'historique avant l'ouverture.
+- Pages sert la racine de `main`, sans fabrication : le jeu est déjà en modules, et les musiques se chargent une par une au lieu du fichier unique de 18 Mo.
+- Hors de claude.ai, pas de lecture de photo (boutons cachés) ni de sauvegarde dans le compte : étoiles, trophées et persos restent dans le navigateur.

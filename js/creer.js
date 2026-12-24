@@ -227,7 +227,7 @@ export function initCreer(h) {
   });
   // Une photo collée ou déposée sur la page marche aussi
   const image = (L) => [...(L || [])].find((f) => f.type.startsWith('image/'));
-  const ouvert = () => !$('#creer').hidden;
+  const ouvert = () => !$('#creer').hidden && !!window.claude?.use;
   window.addEventListener('paste', (e) => {
     const f = ouvert() && image(e.clipboardData?.files);
     if (f) { e.preventDefault(); coupeCamera(); analyse(f); }
@@ -252,6 +252,9 @@ export function initCreer(h) {
 }
 
 export function ouvre(traits) {
+  // Hors de claude.ai (GitHub Pages, en local), personne ne peut lire la photo : pas de boutons qui ne mènent à rien
+  const lit = !!window.claude?.use;
+  $('#cphoto').hidden = $('#cfichier').hidden = $('#cavis').hidden = !lit;
   T = nettoie(traits || DEFAUT);
   onglet = 'visage';
   $('#cnom').value = traits ? T.nom : '';
