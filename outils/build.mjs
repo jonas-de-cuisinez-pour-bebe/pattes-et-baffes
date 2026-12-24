@@ -37,8 +37,20 @@ export async function octets(nom) {
   },
 };
 
+// Les images de l'accueil, pareil
+const images = {
+  name: 'images',
+  setup(b) {
+    b.onLoad({ filter: /js\/images\.js$/ }, async () => {
+      const { IMAGES } = await import('../js/images.js');
+      const S = Object.fromEntries(IMAGES.map((n) => [n, `data:image/webp;base64,${readFileSync(join(root, 'accueil', `${n}.webp`)).toString('base64')}`]));
+      return { loader: 'js', contents: `const S = ${JSON.stringify(S)};\nexport const IMAGES = Object.keys(S);\nexport const url = (nom) => S[nom];` };
+    });
+  },
+};
+
 const res = await esbuild.build({
-  plugins: [sons],
+  plugins: [sons, images],
   entryPoints: [join(root, 'js/main.js')],
   bundle: true,
   format: 'iife',

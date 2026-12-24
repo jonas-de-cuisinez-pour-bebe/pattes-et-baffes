@@ -1,5 +1,6 @@
 // Chef d'orchestre : écrans, boucle de jeu à pas fixe, événements du combat.
 
+import * as accueil from './accueil.js';
 import { Sim, FPS } from './sim.js';
 import { ROSTER, CUSTOM, allChars, palOf, nomDe, cleDe } from './roster.js';
 import * as places from './places.js';
@@ -120,6 +121,7 @@ function goTitle() {
   view.setTitle();
   ui.show('title');
   ui.setTitleChoice(G.accueil);
+  accueil.entre();
   ui.hideHUD();
   ui.setPauseButton(false);
   ui.setTouchVisible(false);
@@ -129,10 +131,21 @@ function goTitle() {
 // Depuis l'accueil : 0 une baston à plusieurs, 1 l'aventure
 function goMode(i) {
   audio.initAudio();
-  audio.sfx('ok');
+  if (accueil.passe()) return;
   G.accueil = i;
-  places.versAventure(G.sel, i === 1);
-  goSelect();
+  ui.setTitleChoice(i);
+  audio.sfx('hit', { k: 1 });
+  accueil.depart(() => {
+    places.versAventure(G.sel, i === 1);
+    goSelect();
+  });
+}
+
+function viseMode(i) {
+  if (G.accueil === i || G.screen !== 'title') return;
+  G.accueil = i;
+  ui.setTitleChoice(i);
+  audio.sfx('move');
 }
 
 function goSelect() {
@@ -997,9 +1010,7 @@ function handleMenu(ev) {
   if (G.screen === 'title') {
     if (ev.type === 'ok' || ev.type === 'start') goMode(G.accueil);
     else if (['left', 'right', 'up', 'down'].includes(ev.type)) {
-      G.accueil = 1 - G.accueil;
-      ui.setTitleChoice(G.accueil);
-      audio.sfx('move');
+      if (!accueil.passe()) viseMode(1 - G.accueil);
     }
   } else if (G.screen === 'select') {
     selectEvent(ev);
@@ -1536,7 +1547,8 @@ function frame(now) {
     majMains(dtReal);
   }
   G.time += dt;
-  view.update(dtReal, dt, G.time, alpha);
+  if (G.screen === 'title') accueil.anime(dtReal, G.realT);
+  if (!accueil.couvre()) view.update(dtReal, dt, G.time, alpha);
   ui.setFocusHint(!touchDevice && G.screen !== 'title' && G.screen !== 'aide' && G.screen !== 'creer' && G.screen !== 'valise' && !document.hasFocus());
 }
 
@@ -1544,12 +1556,14 @@ function frame(now) {
 function start(data) {
   restore({ ...loadPrefs(), ...(data || {}) });
   let portraits;
+  accueil.init(viseMode);
   try {
     view = new View(document.getElementById('gl'), document.getElementById('tags'));
     portraits = makePortraits(allChars());
   } catch (err) {
     // Sans WebGL, pas de 3D : on le dit au lieu de laisser « Chargement… »
     console.error(err);
+    document.getElementById('title').classList.add('fini');
     document.getElementById('play').textContent = 'La 3D (WebGL) est indisponible sur ce navigateur';
     return;
   }

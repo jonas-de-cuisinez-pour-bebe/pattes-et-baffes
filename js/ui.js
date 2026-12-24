@@ -97,7 +97,6 @@ export function initUI(portraits, h) {
   });
   const play = $('#play');
   play.disabled = false;
-  play.innerHTML = 'Baston<small>À plusieurs ou contre des ordis</small>';
   $('#solo').hidden = false;
 }
 

@@ -527,3 +527,11 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 
 - Demande de Jonas : trop facile, les nuages rattrapaient toujours. Le matelas du bas est retiré. Les six nuages séparés restent, y compris les deux sous la plateforme (Jonas les veut).
 - Tomber coûte une vie (`FOND`). Quand le nouveau monde arrive (dernière seconde), il cueille encore.
+
+## 24/12/2026 : charte graphique et accueil de jeu de baston
+
+- Demande de Jonas : un départ badass (« ok, c'est stylé »), une charte propre dessinée par ChatGPT (polices, boutons…), rien qui fasse trop sage.
+- La charte : `docs/charte.webp`. Encre `#0b0b0f`, jaune `#ffd400`, sang `#e5332a`, orange `#ff8a1c`, crème `#f4efe6`. Titres et boutons en Barlow Condensed noire italique, textes en Barlow Semi Condensed. Rien d'arrondi : boutons et panneaux taillés à la griffe, deux rayures rouges, ombre rouge décalée. Le jeu est toujours sombre, il ne suit plus le thème clair de l'ordinateur.
+- L'accueil : huit animaux, logo, boutons et fond dessinés un par un (gpt-image-2.5-flare, environ 1 $ en tout), empilés en calques. Trois griffures ouvrent le noir, les huit jaillissent du feu, le logo tombe et l'écran tremble : 2,3 s, qu'un appui abrège. Au retour, sans les griffures.
+- La 3D ne tourne pas derrière l'accueil : tout le budget va aux calques. Avec « réduire les animations », tout est posé d'emblée.
+- Les images ajoutent 3,5 Mo (17 Mo en tout). Originaux et consignes : `sauvegardes/charte-24-12`.
