@@ -6,7 +6,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { merge, makeMotes, paintMat, cloudGeo } from './details.js';
 import { BLOB, limb, bark } from './foret.js';
 import { frond } from './jungledecor.js';
-import { FLY, UP, SCENE, BUBBLES, LOW, CLOUDS, CLOUD_IN, CLOUD_OUT, BED } from './plage.js';
+import { FLY, UP, SCENE, BUBBLES, LOW, CLOUDS, CLOUD_IN, CLOUD_OUT } from './plage.js';
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -391,9 +391,8 @@ export function makePlage(S) {
   clouds.frustumCulled = false;
   clouds.visible = false;
   g.add(clouds);
-  // Ceux où l'on tient debout, bien blancs, et tout en bas le matelas qui renvoie
-  const NB = 9;
-  const steps = new THREE.InstancedMesh(cloudGeo(1), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#fff6ea', emissiveIntensity: 0.75 }), CLOUDS.length + NB);
+  // Ceux où l'on tient debout, bien blancs
+  const steps = new THREE.InstancedMesh(cloudGeo(1), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#fff6ea', emissiveIntensity: 0.75 }), CLOUDS.length);
   steps.frustumCulled = false;
   steps.visible = false;
   g.add(steps);
@@ -457,12 +456,6 @@ export function makePlage(S) {
           o.scale.set(hw * 0.32 * size, 0.55 * size, 0.6 * size);
           o.updateMatrix();
           steps.setMatrixAt(i, o.matrix);
-        }
-        for (let i = 0; i < NB; i++) {
-          o.position.set((i - (NB - 1) / 2) * 4.4 + flat(t * 0.7 + i, 0.3), BED - 1.3 + flat(t * 1.3 + i * 2, 0.15), -0.6 - (i % 2) * 0.9);
-          o.scale.setScalar(size * (0.95 + (i % 3) * 0.12));
-          o.updateMatrix();
-          steps.setMatrixAt(CLOUDS.length + i, o.matrix);
         }
         steps.instanceMatrix.needsUpdate = true;
       }

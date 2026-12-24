@@ -2,7 +2,7 @@
 // la grande plage et son marchand de glaces, la toute petite île au feu de camp, la mer au gros poisson.
 // Au bout de 22 s une plateforme sort du sol ; à 30 s elle décolle. Elle monte d'abord pour de vrai, lentement : on peut
 // encore sauter dessus. La marée monte derrière elle et noie qui est resté en bas. Ensuite c'est le monde qui s'éloigne
-// (W : sa hauteur), des nuages servent de marches, et celui qui tombe rebondit ou se pose sur le monde suivant.
+// (W : sa hauteur) et des nuages servent de marches. Qui tombe entre les deux perd une vie ; à l'arrivée, on se pose.
 // Chaque combat a ses propres scènes. Le hasard vient du numéro du combat.
 import { build } from './stages.js';
 import { circleBox } from './geom.js';
@@ -22,11 +22,12 @@ export const FLY = 360; // le voyage ; on change de scène au milieu
 export const LOW = 85; // de combien le monde s'éloigne
 export const DOCK = 110; // l'arrivée : elle descend vers sa place
 export const STAY = 250; // puis elle attend un peu avant de s'enfoncer
-// Les nuages où l'on tient debout : [centre, hauteur, demi-largeur]
-export const CLOUDS = [[-7.6, 5.0, 1.5], [7.6, 5.0, 1.5], [-11, 7.4, 1.4], [11, 7.4, 1.4], [-4.6, 2.0, 1.7], [4.6, 2.0, 1.7]];
+// Les nuages où l’on tient debout, à hauteur de la plateforme ; rien dessous : [centre, hauteur, demi-largeur]
+export const CLOUDS = [[-7.6, 5.0, 1.5], [7.6, 5.0, 1.5], [-11, 7.4, 1.4], [11, 7.4, 1.4]];
 export const CLOUD_IN = 40;
 export const CLOUD_OUT = FLY - 40;
-export const BED = -6; // tout en bas, un matelas de nuages renvoie en l'air
+export const FOND = -11; // plus bas pendant le voyage, une vie de perdue
+const ARRIVE = -9; // le monde suivant nous porte dès qu'il est remonté là
 export const GRACE = 420; // à l'arrivée, on ne se noie pas pendant sept secondes
 export const SINK = 210; // images avant la noyade, au bord ; plus c'est loin du sable, plus ça va vite
 export const LEAP = 100; // le saut du poisson
@@ -70,7 +71,7 @@ export class Plage {
     for (const s of [P, ...C]) hide(s);
     // En vol : la plateforme, les nuages, et le monde d'arrivée qui monte (M)
     const M = hide({ ...sol.surf[0], soft: true, block: -1, fixe: true });
-    const vol = { ...sol, blocks: [], surf: sol.surf.map((s) => (s === P || C.includes(s) ? s : s.i ? hide({ ...s }) : M)), soft: [P, ...C, M], mushrooms: undefined, blast: { ...sol.blast, T: 22, B: -30 }, cle: `vol${n}` };
+    const vol = { ...sol, blocks: [], surf: sol.surf.map((s) => (s === P || C.includes(s) ? s : s.i ? hide({ ...s }) : M)), soft: [P, ...C, M], mushrooms: undefined, blast: { ...sol.blast, T: 22, B: FOND }, cle: `vol${n}` };
     sol.cle = `sol${n}`;
     return { d, sol, vol, P, C, M };
   }
@@ -378,7 +379,7 @@ export class Plage {
     if (x && !this.raft.x) this.key();
     this.stepClouds(t);
     const { M, sol } = this.S;
-    if (t > FLY / 2 && this.W > BED - 3) {
+    if (t > FLY / 2 && this.W > ARRIVE) {
       if (M.off) Object.assign(M, { off: false, L: sol.surf[0].L, R: sol.surf[0].R, y: this.pW });
       this.move(M, this.W - M.y);
     }
@@ -412,22 +413,10 @@ export class Plage {
     } else if (this.cloudsOn) C.forEach((s, k) => this.move(s, CLOUDS[k][1] + 0.12 * Math.sin((t - CLOUD_IN) * 0.05 + k) - 0.12 * Math.sin(k) - s.y));
   }
 
-  // Tomber pendant le voyage ne coûte rien : le matelas de nuages renvoie, puis le nouveau monde nous cueille
+  // Le nouveau monde cueille ceux qui tombent quand il arrive
   catch(f) {
-    if (f.grounded) return;
     const { M } = this.S;
-    if (!M.off) {
-      if (f.y < M.y) f.y = M.y + 0.001;
-      return;
-    }
-    if (f.y >= BED || f.hitlag > 0) return;
-    f.y = BED;
-    f.vy = Math.max(f.vy, 0);
-    f.ky = Math.max(f.ky, 0);
-    if (this.t < CLOUD_IN || this.t > CLOUD_OUT) return;
-    f.kx *= 0.3;
-    f.popUp(9.4);
-    this.sim.ev('nuage', f, { x: f.x, y: BED });
+    if (!f.grounded && !M.off && f.y < M.y) f.y = M.y + 0.001;
   }
 
   pick(a, b) {

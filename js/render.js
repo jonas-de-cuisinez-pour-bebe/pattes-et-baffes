@@ -1508,11 +1508,6 @@ export class View {
     this.shake(0.45);
   }
 
-  // On rebondit sur les nuages, ou l'on s'y pose
-  nuage(e) {
-    for (let i = 0; i < 16; i++) this.fx.spawn({ tex: 'glow', x: e.x + (Math.random() - 0.5) * 1.6, y: e.y + 0.2, z: 0.4, vx: (Math.random() - 0.5) * 7, vy: 1 + Math.random() * 5, g: 6, life: 0.6, s0: 0.7, s1: 0.2, a0: 0.8, color: '#ffffff' });
-  }
-
   raftgo(e) {
     this.splash({ x: e.x, y: e.y - 0.4, k: 1 });
     this.shake(0.5);

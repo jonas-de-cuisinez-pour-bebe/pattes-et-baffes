@@ -1346,10 +1346,6 @@ function onEvent(e) {
       view.splash({ ...e, k: 1 });
       audio.sfx('splash', { k: 1 });
       break;
-    case 'nuage':
-      view.nuage(e);
-      audio.sfx('spring', { k: 0.6 });
-      break;
     case 'raft':
       view.splash({ ...e, k: 1 });
       audio.sfx('rumble', { n: 70 });

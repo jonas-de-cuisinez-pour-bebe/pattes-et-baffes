@@ -4,7 +4,7 @@ import { Sim, NOINPUT } from '../js/sim.js';
 import { ROSTER } from '../js/roster.js';
 import { createAI, aiInput, buildGraph, nextHop } from '../js/ai.js';
 import { STAGES } from '../js/stages.js';
-import { SCENE, UP, FLY, EMERGE, RISE, STAY, HIGH, CLOUDS, CLOUD_IN, CLOUD_OUT, BED } from '../js/plage.js';
+import { SCENE, UP, FLY, EMERGE, RISE, STAY, HIGH, CLOUDS, CLOUD_IN, CLOUD_OUT, FOND } from '../js/plage.js';
 
 let bad = 0;
 const ok = (c, m) => {
@@ -129,9 +129,9 @@ const versScene = (s, n) => {
   ok(!rate.length, `après le décollage, on l’attrape encore depuis le sol pendant ${(Math.min(...marge) / 60).toFixed(1)} s au moins ${rate.join(', ')}`);
 }
 {
-  // Tomber à n'importe quel moment du voyage : pas de vie perdue, et l'on finit sur le nouveau monde
+  // Tomber en route coûte une vie, une seule, et l'on revient ; quand le nouveau monde arrive, il nous cueille
   const rate = [];
-  let bonds = 0;
+  let perdues = 0, cueillis = 0;
   for (const c of ROSTER) for (const n of [0, 1, 2]) for (const q of [1, 20, 60, 130, 179, 181, 240, 300, 330, 355]) {
     const s = versScene(mk(c.id), n);
     while (s.plage.t < SCENE - 20) press(s);
@@ -139,17 +139,19 @@ const versScene = (s, n) => {
     s.fighters.forEach((o) => { o.reset(s.plage.raft.x, s.plage.raft.y + 0.1, 1, false); });
     while (s.plage.mode === 'jeu' || s.plage.t < q) press(s);
     const v = f.stocks;
-    f.reset(q % 20 ? 13 : 6, HIGH - 1, 1, false); // à côté des nuages, ou au-dessus
-    let k = 0;
+    f.reset(13, HIGH - 1, 1, false); // à côté des nuages
     let pire = 0;
-    while ((s.plage.mode === 'vol' || k < 12) && k++ < 500) {
-      bonds += has(press(s), 'nuage');
-      if (s.plage.mode === 'vol') pire = Math.min(pire, f.y);
-      if (s.plage.mode === 'jeu') k = Math.max(k, 480);
+    for (let k = 0; k < 600; k++) {
+      press(s);
+      if (f.alive) pire = Math.min(pire, f.y);
+      if (s.plage.mode === 'jeu' && s.plage.t > 30 && f.alive && f.grounded) break;
     }
-    if (f.stocks !== v || f.y < -0.01 || !f.alive || pire < BED - 3.5) rate.push(`${c.name} ${n + 1} ${q} (${f.stocks}/${v} y ${f.y.toFixed(1)} ${pire.toFixed(1)})`);
+    const d = v - f.stocks;
+    if (d) perdues++;
+    else cueillis++;
+    if (!f.alive || f.y < -0.01 || pire < FOND - 1 || d !== (q < 200 ? 1 : 0)) rate.push(`${c.name} ${n + 1} ${q} (${f.stocks}/${v} y ${f.y.toFixed(1)} ${pire.toFixed(1)})`);
   }
-  ok(!rate.length && bonds > 100, `tomber en route ne coûte rien, à tout moment (${bonds} rebonds sur le matelas) ${rate.slice(0, 6).join(', ')}`);
+  ok(!rate.length, `tomber en route coûte une vie et une seule (${perdues} fois), l’arrivée nous cueille (${cueillis} fois) ${rate.slice(0, 8).join(', ')}`);
 }
 {
   // Arrivé loin du sable : on a le temps de rejoindre la terre
