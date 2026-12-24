@@ -545,3 +545,11 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Repris du dessin sans être dit : le soleil en haut à gauche, le gros nuage avec un visage, le pot rouge, les cornes rayées. Ajoutés : le panneau « attention au dahu », le chalet, les sapins.
 - Pas dans l'aventure, qui garde ses dix étapes.
 - Musique : ElevenLabs, polka-rock alpine, environ 0,23 $.
+
+## 24/12/2026 : persos plus badass, niveau 1
+
+- Jonas a vu trois niveaux en dessin et a choisi le premier : regards, carrures et poings refaits, **aucun accessoire** (ni bandes, ni bottes, ni ceinture). Niveaux 2 et 3 : dessins dans sauvegardes/persos-badass-24-12.
+- Les sculptures ne sont pas refaites : `js/badass.js` les remodèle une seule fois au chargement (épaules, taille, bras, cuisses). Les réglages par animal sont dans `CORPS`.
+- La main ouverte est réduite et cachée dans un vrai poing fermé (`poing`), le même pour les animaux et les persos créés. Replier les doigts sculptés laissait un doigt levé à la grenouille.
+- Garde de boxe (`garde`) au repos. Les boss gardent l'ancienne pose et l'ancienne carrure : leurs armes et leurs costumes sont réglés dessus.
+- Rien ne change dans la simulation : bancs identiques avant et après.

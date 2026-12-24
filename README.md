@@ -236,6 +236,7 @@ Pour regarder deux ordis s'affronter sans fin, ouvre http://localhost:8780/outil
 | `js/geom.js` | Petits calculs de géométrie partagés par la simulation et les objets |
 | `js/ai.js` | L'ordinateur, en 3 niveaux. Sur la tour, il calcule ses trajets de plaque en plaque. Avec les objets, il les ramasse, les lance et évite les pièges. |
 | `js/models.js`, `js/sculpt.js`, `js/sculpt/` | Les huit animaux sculptés, leurs couleurs et leurs animations, y compris l'objet tenu en main |
+| `js/badass.js` | La carrure de bagarreur des animaux (remodelage au chargement) et le poing fermé |
 | `js/perso.js`, `js/mii.js` | Les persos créés : traits et styles de combat, puis le modèle 3D |
 | `js/valise.js` | « Mes persos » : le code à copier pour les retrouver dans un autre navigateur |
 | `js/creer.js`, `js/photo.js` | Écran de création, et lecture de la photo par Claude |
