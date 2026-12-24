@@ -579,3 +579,13 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Demande de Jonas. Aucune clé trouvée dans les fichiers ni dans l'historique avant l'ouverture.
 - Pages sert la racine de `main`, sans fabrication : le jeu est déjà en modules, et les musiques se chargent une par une au lieu du fichier unique de 18 Mo.
 - Hors de claude.ai, pas de lecture de photo (boutons cachés) ni de sauvegarde dans le compte : étoiles, trophées et persos restent dans le navigateur.
+
+## 24/12/2026 : deux cinématiques en aventure
+
+- Demande de Jonas : un game over dramatique, et une grosse fête quand on gagne, en poussant les effets au maximum.
+- Tout est calculé en direct avec les vrais personnages, persos créés et parties à deux compris : pas de vidéo.
+- La musique donne l'heure. Les images fortes tombent sur ses temps forts (`T` dans `js/cine/chute.js` et `js/cine/fete.js`) : changer une musique oblige à recaler ces temps.
+- Le film de fin remplace le petit podium, retiré de `js/render.js`. Perdre avec des continues en réserve garde l'écran simple : la chute est réservée au vrai game over.
+- Chaîne d'image à part, seulement pendant les films : les combats ne paient rien. Si l'ordinateur peine, la finesse baisse toute seule.
+- Pas plus de trois éclairs par seconde. Avec « animations réduites », on arrive directement à la scène de fin.
+- Musiques et quatre bruits faits avec ElevenLabs ; les autres sons sont synthétisés.

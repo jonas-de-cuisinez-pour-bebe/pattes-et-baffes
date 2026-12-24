@@ -20,6 +20,8 @@ import * as input from './input.js';
 import * as pads from './pads.js';
 import * as audio from './audio.js';
 import * as ui from './ui.js';
+import { Chute, T as CHUTE } from './cine/chute.js';
+import { Fete, T as FETE } from './cine/fete.js';
 
 const STEP = 1 / FPS;
 const STORE = 'pattes-et-baffes';
@@ -53,8 +55,7 @@ const G = {
   vitrine: [], // la collection affichée, et la case visée
   vitCur: 0,
   photos: {},
-  sacreT: 0,
-  sacreChoix: 0,
+  film: null,
   sim: null,
   ai: [], // un par combattant, null pour un humain
   qui: [], // la place (0 à 3) de chaque combattant
@@ -458,48 +459,131 @@ function suite(i) {
   startEtape(); // la suivante, la même avec un continue, ou la première
 }
 
-// ---- L'aventure est finie : le podium, le trophée
-const PRISE = 2.9; // le trophée arrive dans ses mains (render.js, updSacre)
+// ---- Les cinématiques de l'aventure (js/cine) : la chute au game over, la fête à la fin
 const finAventure = () => G.partie && G.etape === av.ETAPES.length - 1 && G.sim.fighters[G.sim.winner]?.team === 0;
+const finPartie = () => G.partie && G.etape >= 0 && G.sim.fighters[G.sim.winner]?.team !== 0 && pt.perdue(G.partie);
+const FILMS = {
+  chute: { T: CHUTE, bruits: ['pluie', 'foudre'], saute: CHUTE.TITRE - 0.06 },
+  victoire: { T: FETE, bruits: ['foule', 'artifice'], saute: FETE.BOUM - 0.06 },
+};
+// Dès la fin du combat, on charge les sons du film qui vient
+function prepareFilm() {
+  const nom = finAventure() ? 'victoire' : finPartie() ? 'chute' : null;
+  if (nom) audio.precharge(nom, FILMS[nom].bruits);
+}
 
-function goSacre() {
+function goFilm(nom) {
   const J = joueurs();
-  finEtape(G.sim.fighters[G.sim.winner]);
-  const c = G.partie.continues;
+  const F = G.sim.fighters;
+  const heros = J.map((d, i) => ({ char: d.id, alt: F[i].alt, def: d }));
+  const E = F[G.sim.winner]?.team ? F[G.sim.winner] : F.find((f) => f.team !== 0);
+  const ennemi = { char: E.c.id, alt: E.alt, def: E.c };
+  const fin = finEtape(F[G.sim.winner]);
+  let montre;
   let metal;
-  for (const [i, d] of J.entries()) if (J.findIndex((o) => pt.cleDe(o) === pt.cleDe(d)) === i) metal = pt.gagne(G.trophees, d, c, Date.now());
+  if (nom === 'victoire') {
+    const c = G.partie.continues;
+    for (const [i, d] of J.entries()) if (J.findIndex((o) => pt.cleDe(o) === pt.cleDe(d)) === i) metal = pt.gagne(G.trophees, d, c, Date.now());
+    montre = () => {
+      ui.showSacre({ metal, nom: J.map((d) => d.name).join(' et '), duo: J.length > 1, continues: c });
+      ui.setSacreChoice(0);
+    };
+  } else montre = () => {
+    ui.showChute(fin.sub);
+    ui.setChuteChoice(0);
+  };
   savePrefs();
-  G.screen = 'sacre';
-  G.sacreT = 0;
-  G.sacreChoix = 0;
+  G.screen = 'film';
   ui.show(null);
   ui.hideHUD();
   ui.clearBanner();
   ui.setPauseButton(false);
   ui.setTouchVisible(false);
   ui.setPadsIcon(false);
-  view.setSacre(J.map((d, i) => ({ char: d.id, alt: G.sim.fighters[i].alt, def: d, metal })), G.sim.fighters.find((f) => f.team !== 0).c.id, ROSTER.filter((r) => !J.includes(r)).slice(0, 6).map((r) => r.id));
-  G.sacre = { metal, nom: J.map((d) => d.name).join(' et '), duo: J.length > 1, continues: c };
-  audio.music('menu');
+  ui.setFilm(true);
+  audio.music(null);
+  const S = FILMS[nom];
+  const f = (G.film = { nom, montre, choix: 0, pret: false, vu: false, n: 0 });
+  const o = { son: audio.film, calme: REDUCED };
+  try {
+    view.setFilm(nom === 'victoire' ? new Fete(view, heros, ennemi, metal, o) : new Chute(view, heros, ennemi, o));
+  } catch (err) {
+    // La carte graphique n'en veut pas : on montre au moins la fin
+    console.error(err);
+    view.setFilm(null);
+    f.pret = f.vu = true;
+    return montre();
+  }
+  const film = view.film;
+  const attente = new Promise((r) => { setTimeout(r, 3500); });
+  Promise.race([Promise.all([film.prepare(), audio.precharge(nom, S.bruits)]), attente]).then(() => {
+    if (G.film !== f) return;
+    f.pret = true;
+    if (nom === 'chute') audio.film('pluie');
+    if (REDUCED) {
+      // Animations réduites : droit à la dernière scène
+      sauteFilm();
+      return sauteFilm();
+    }
+    audio.musiqueFilm(nom);
+  });
 }
 
-function updateSacre(dt) {
-  const t0 = G.sacreT;
-  G.sacreT += dt;
-  view.sacreT = G.sacreT;
-  const passe = (t) => t0 < t && G.sacreT >= t;
-  if (passe(0.7)) audio.sfx('land', { hard: true });
-  if (passe(1.3)) audio.sfx('charge');
-  if (passe(PRISE)) {
-    audio.sfx('final');
-    audio.sfx('win');
-    ui.flash('#ffe9a0', 0.5);
-    ui.showSacre(G.sacre);
-    ui.setSacreChoice(0);
+// Tant que le film n'est pas prêt, l'écran reste noir ; ensuite il suit l'heure de la musique
+function dtFilm(dt) {
+  const f = G.film;
+  const film = view.film;
+  if (!film || !f.pret) return film ? 0 : dt;
+  const h = f.vu ? null : audio.heureFilm(f.nom);
+  if (h === null || h < 0) return dt;
+  const d = h - film.T;
+  if (d < -0.7) return dt; // la musique vient d'être coupée puis remise
+  if (d > 0.7) {
+    film.vise(h);
+    return dt;
   }
+  return Math.max(0, dt + Math.max(-0.006, Math.min(0.006, d * 0.2)));
+}
+
+function updateFilm() {
+  const f = G.film;
+  const t = view.film ? view.film.T : 0;
+  const { T } = FILMS[f.nom];
+  if (!f.vu) ui.setPasser(f.pret && t > 1 && t < T.FIN - 2);
+  if (!f.vu && f.pret && t >= T.FIN) {
+    f.vu = true;
+    f.at = G.realT;
+    ui.setPasser(false);
+    f.montre();
+  }
+  // La foule ne se tait pas : elle repart toutes les huit secondes
+  if (f.nom === 'victoire' && t > T.BOUM + 6 + f.n * 8) audio.film('foule', { feux: f.n++ % 2 === 0 });
+}
+
+function sauteFilm() {
+  const f = G.film;
+  if (!f?.pret || f.vu || !view.film) return;
+  const S = FILMS[f.nom];
+  const t = view.film.T < S.saute ? S.saute : S.T.FIN - 0.05;
+  view.film.vise(t);
+  audio.musiqueFilm(f.nom, t);
+}
+
+function quitteFilm() {
+  audio.finBruits();
+  view.setFilm(null);
+  view.showStage('arene');
+  ui.setFilm(false);
+  G.film = null;
+}
+
+function chuteSuite(i) {
+  quitteFilm();
+  suite(i);
 }
 
 function sacreSuite(i) {
+  quitteFilm();
   if (i === 0) {
     audio.sfx('ok');
     const cle = pt.cleDe(joueurs()[0]);
@@ -515,18 +599,20 @@ function sacreSuite(i) {
   }
 }
 
-function sacreEvent(ev) {
-  if (G.sacreT < PRISE) {
-    if ((ev.type === 'ok' || ev.type === 'start') && G.sacreT > 0.8) G.sacreT = PRISE - 0.01;
+function filmEvent(ev) {
+  const f = G.film;
+  if (!f.vu) {
+    if ((ev.type === 'ok' || ev.type === 'start') && view.film?.T > 0.8) sauteFilm();
     return;
   }
-  if (G.sacreT < PRISE + 0.8) return;
+  if (G.realT - (f.at || 0) < 0.8) return;
+  const chute = f.nom === 'chute';
   if (['left', 'right', 'up', 'down'].includes(ev.type)) {
-    G.sacreChoix = (G.sacreChoix + (ev.type === 'left' || ev.type === 'up' ? 2 : 1)) % 3;
-    ui.setSacreChoice(G.sacreChoix);
+    f.choix = (f.choix + (ev.type === 'left' || ev.type === 'up' ? 2 : 1)) % 3;
+    chute ? ui.setChuteChoice(f.choix) : ui.setSacreChoice(f.choix);
     audio.sfx('move');
-  } else if (ev.type === 'ok' || ev.type === 'start') sacreSuite(G.sacreChoix);
-  else if (ev.type === 'back') sacreSuite(2);
+  } else if (ev.type === 'ok' || ev.type === 'start') chute ? chuteSuite(f.choix) : sacreSuite(f.choix);
+  else if (ev.type === 'back') chute ? chuteSuite(1) : sacreSuite(2);
 }
 
 // ---- La collection de trophées : les huit animaux, puis les persos créés qui en ont un
@@ -1179,8 +1265,8 @@ function handleMenu(ev) {
     niveauxEvent(ev);
   } else if (G.screen === 'carte') {
     carteEvent(ev);
-  } else if (G.screen === 'sacre') {
-    sacreEvent(ev);
+  } else if (G.screen === 'film') {
+    filmEvent(ev);
   } else if (G.screen === 'trophees') {
     tropheesEvent(ev);
   } else if (G.screen === 'fight') {
@@ -1390,6 +1476,7 @@ function onEvent(e) {
       G.phase = 'end';
       G.phaseT = 0;
       ui.banner('TERMINÉ !', 'end', 2300);
+      prepareFilm();
       break;
     case 'jump':
       if (e.ground) view.dust(f.x, f.y, 0, 3);
@@ -1710,7 +1797,7 @@ function frame(now) {
         alpha = G.acc / STEP;
         if (G.phase === 'end') {
           G.phaseT += dtReal;
-          if (G.phaseT > 2.6) finAventure() ? goSacre() : goResults();
+          if (G.phaseT > 2.6) finAventure() ? goFilm('victoire') : finPartie() ? goFilm('chute') : goResults();
         }
       }
     }
@@ -1721,7 +1808,7 @@ function frame(now) {
   }
   if (G.screen === 'pads') updatePads(dtReal);
   else if (G.screen === 'niveaux') updateTirage();
-  else if (G.screen === 'sacre') updateSacre(dtReal);
+  else if (G.screen === 'film') updateFilm();
   else if (G.screen === 'aide') updatePadCard();
   else if (G.screen === 'select') {
     ui.setPadsIcon(!touchDevice || G.pads > 0);
@@ -1742,8 +1829,8 @@ function frame(now) {
   }
   G.time += dt;
   if (G.screen === 'title') accueil.anime(dtReal, G.realT);
-  if (!accueil.couvre()) view.update(dtReal, dt, G.time, alpha);
-  ui.setFocusHint(!touchDevice && G.screen !== 'title' && G.screen !== 'aide' && G.screen !== 'creer' && G.screen !== 'valise' && !document.hasFocus());
+  if (!accueil.couvre()) view.update(G.screen === 'film' ? dtFilm(dtReal) : dtReal, dt, G.time, alpha);
+  ui.setFocusHint(!touchDevice && G.screen !== 'title' && G.screen !== 'film' && G.screen !== 'aide' && G.screen !== 'creer' && G.screen !== 'valise' && !document.hasFocus());
 }
 
 // ---- Démarrage
@@ -1805,6 +1892,8 @@ function start(data) {
     carteGo,
     carteRetour: sortCarte,
     sacre: sacreSuite,
+    chute: chuteSuite,
+    passer: sauteFilm,
     tropheeChoix: vitrineVise,
     tropheesRetour: sortTrophees,
     nivRetour: quitNiveaux,

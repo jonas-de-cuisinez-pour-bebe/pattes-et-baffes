@@ -415,7 +415,14 @@ body.touchui .stk i{width:9px;height:9px;border-width:1.5px}
 @media (max-width:760px){#sacre{padding-top:76px}#cartepartie{flex-wrap:wrap;gap:8px 14px}.jv img{width:32px;height:32px}.jv b,.cont{font-size:18px}
 .troph-corps{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,5fr) minmax(0,6fr);gap:10px}#trophees .niv-head{flex-wrap:wrap;gap:8px 14px}#trophtotal{margin:0}#trophgrid{gap:10px;align-content:start}.troph b{font-size:15px}#trophnom{font-size:28px}}
 @media (max-height:560px){#trophtexte{min-height:0;font-size:14px}.troph b{font-size:15px}#cartepartie{min-height:0}#trophgrid{align-content:start}}
-@media (prefers-reduced-motion:reduce){.sacre-haut,.sacre-bas{animation:none}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#chute{justify-content:flex-end;align-items:center;text-align:center;padding:22px 16px 30px}
+.chute-bas{animation:monte .7s backwards}
+#chutetexte{margin:0 auto 18px;max-width:34em;font-size:clamp(17px,1.5vw,21px);color:var(--creme);text-shadow:0 2px 12px #000,0 0 3px #000}
+.chute-bas .row{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 26px}
+#passer{position:fixed;right:22px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:30;padding:10px 18px;min-height:44px;border:1px solid rgba(244,239,230,.35);border-radius:4px;background:rgba(11,11,15,.55);color:var(--creme);font:600 15px/1 inherit;font-family:inherit;opacity:.75}
+#passer:hover{opacity:1}#passer[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.chute-bas{animation:none}.sacre-haut,.sacre-bas{animation:none}}
 </style>
 </head>
 <body>
@@ -483,6 +490,13 @@ body.touchui .stk i{width:9px;height:9px;border-width:1.5px}
     <p class="mini">Échap pour reprendre</p>
   </div>
 </section>
+
+<section id="chute" class="screen" hidden>
+  <h2 class="vh">Game over</h2>
+  <div class="chute-bas"><p id="chutetexte"></p>
+    <div class="row"><button class="btn" id="chuterejoue">Recommencer</button><button class="btn ghost" id="chutecarte">La carte</button><button class="btn ghost" id="chuteautre">Autre combattant</button></div></div>
+</section>
+<button id="passer" hidden>Passer</button>
 
 <section id="results" class="screen" hidden>
   <div class="panel">

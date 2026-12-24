@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!-- Regarder les cinématiques image par image : outils/cinema.html?film=chute&p=lion&e=ours (&duo=chat, &metal=or). Dans la console : va(8.5), joue(8.5) -->
+<head><meta charset="utf-8"><title>Cinéma</title><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,900&display=swap" rel="stylesheet"><style>body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body><canvas id="gl"></canvas><div id="tags" hidden></div>
+<script type="module">
+import { View } from '../js/render.js';
+import { Chute } from '../js/cine/chute.js';
+const fete = await import('../js/cine/fete.js').catch((e) => console.error(String(e)));
+import '../js/aventure.js';
+import { rosterById } from '../js/roster.js';
+const q = new URLSearchParams(location.search);
+const view = window.view = new View(document.getElementById('gl'), document.getElementById('tags'));
+const p = (id) => ({ char: id, alt: 0, def: rosterById(id) });
+const heros = [p(q.get('p') || 'lion'), ...(q.get('duo') ? [p(q.get('duo'))] : [])];
+const sons = window.sons = [];
+const neuf = () => {
+  window.film?.range();
+  const o = { son: (n, x) => sons.push([+window.film.T.toFixed(2), n, x]) };
+  window.film = q.get('film') === 'fete' ? new fete.Fete(view, heros, p(q.get('e') || 'ours'), q.get('metal') || 'or', o) : new Chute(view, heros, p(q.get('e') || 'ours'), o);
+};
+window.va = (t) => { if (!window.film || t < window.film.T) neuf(); while (window.film.T < t - 1e-6) window.film.avance(Math.min(1 / 60, t - window.film.T)); window.film.rend(0.016); return view.r.info.render; };
+window.joue = (t = 0) => { va(t || 0.01); let a = performance.now(); const f = (n) => { const d = Math.min(0.05, (n - a) / 1000); a = n; film.avance(d); film.rend(d); window.raf = requestAnimationFrame(f); }; f(a); };
+await document.fonts.load("italic 900 100px 'Barlow Condensed'").catch(() => {});
+neuf();
+await window.film.prepare();
+window.pret = true;
+</script></body></html>

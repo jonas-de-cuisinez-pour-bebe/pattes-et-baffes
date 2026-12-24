@@ -3,6 +3,9 @@
 import { octets } from './pistes.js';
 import { BOUCLES } from './boucles.js';
 
+// Les musiques de film ne se jouent pas comme les autres : l'une une seule fois, l'autre reprend au début de la fête (js/cine)
+const FILMS = { chute: null, victoire: [10, 24 * (240 / 140)] };
+
 export function lecteur(ctx, sortie) {
   const prets = new Map(); // nom → promesse du son décodé ; deux au plus, un morceau décodé pèse une vingtaine de Mo
   let piste = null;
@@ -28,7 +31,10 @@ export function lecteur(ctx, sortie) {
   }
 
   return {
-    async change(nom) {
+    charge,
+    // Où en est le morceau, en secondes, sans compter les reprises. Rien s'il ne joue pas.
+    position: (nom) => (piste && piste.nom === nom && ctx.state === 'running' ? ctx.currentTime - piste.t + piste.depuis : null),
+    async change(nom, depuis = 0) {
       voulu = nom;
       arrete(ctx.currentTime);
       if (!nom) return;
@@ -42,20 +48,23 @@ export function lecteur(ctx, sortie) {
       if (voulu !== nom || piste) return; // on a changé d'écran entre-temps
       // On ne garde que le menu et le morceau en cours
       for (const k of prets.keys()) if (k !== nom && k !== 'menu') prets.delete(k);
-      const [a, dure] = BOUCLES[nom];
+      const film = nom in FILMS;
+      const [a, dure] = (film ? FILMS[nom] : BOUCLES[nom]) || [];
       const s = ctx.createBufferSource();
       const g = ctx.createGain();
       s.buffer = son;
-      s.loop = true;
-      s.loopStart = a;
-      s.loopEnd = a + dure;
+      if (dure) {
+        s.loop = true;
+        s.loopStart = a;
+        s.loopEnd = a + dure;
+      }
       s.connect(g);
       g.connect(sortie);
       const t = ctx.currentTime + 0.05;
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(1, t + 0.08);
-      s.start(t);
-      piste = { s, g };
+      g.gain.linearRampToValueAtTime(film ? 1.7 : 1, t + 0.08);
+      s.start(t, depuis);
+      piste = { s, g, nom, t, depuis };
     },
   };
 }

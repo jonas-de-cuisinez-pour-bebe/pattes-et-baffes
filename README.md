@@ -41,6 +41,7 @@ Dans les menus :
 - Sinon, chacun pour soi : le dernier debout gagne. Le même animal pris plusieurs fois change de couleur à chaque fois.
 - **Aventure** : seul ou à deux, à choisir dès l'accueil (« Baston » ou « Aventure »). Dix étapes, dans tous les mondes sauf la planète du Petit Prince, dont quatre boss géants. Chaque boss a son pouvoir : boule de feu (Braisemort), cadeaux piégés (Père Noël), soucoupe à rayon (Zorglax), canons et onde tranchante (Barbe-Salée). Il brille quand il prépare son coup : le frapper à ce moment-là l'annule et le sonne. Feu, cadeaux et onde se renvoient d'un coup bien placé. À leur dernière vie, tous sauf Braisemort entrent en rage. Cinq vies pour toute l'aventure : elles ne reviennent pas d'une étape à l'autre, les pourcentages si. À zéro, un continue en rend cinq ; il y en a deux, et la fois d'après c'est game over. L'aventure part toujours du premier monde et se fait d'une traite : on ne choisit pas l'étape, et quitter oblige à tout reprendre. Une à trois étoiles selon les vies perdues dans l'étape. « Jouer à deux », à l'écran de choix, ou un appui sur une manette libre : le deuxième joueur fait équipe avec le premier, contre des adversaires plus coriaces. Tant que l'un des deux est debout, rien n'est perdu, et celui qui était tombé revient avec une vie à l'étape suivante ; les étoiles comptent les vies de celui qui s'en sort le mieux.
 - **Trophées** : finir l'aventure donne une statue du combattant, en or sans continue, en argent avec un, en bronze avec deux. La collection s'ouvre depuis l'accueil.
+- **Cinématiques** : au game over, la chute sous l'orage et les cinq cœurs qui éclatent ; à la fin de l'aventure, le dernier coup au ralenti puis la fête dans le stade. Frappe, Entrée ou « Passer » les raccourcit.
 - Une fois tous les combattants prêts, Frappe ouvre le choix du niveau : six photos et « Aléatoire », avec les flèches puis Frappe, ou d'un clic. En aléatoire, chaque revanche change de niveau.
 - « Objets : Oui / Non » est sur le même écran (Tab au clavier). Ils sont activés par défaut.
 - À la fin du combat : Revanche, Autre niveau ou Autres combattants.
@@ -250,6 +251,8 @@ Pour regarder deux ordis s'affronter sans fin, ouvre http://localhost:8780/outil
 | `js/creer.js`, `js/photo.js` | Écran de création, et lecture de la photo par Claude |
 | `js/itemviews.js` | Modèles 3D des dix objets et de l'essaim, posés, tenus ou en vol |
 | `js/render.js` | Scène Three.js : ciels, décors des niveaux, caméra, effets, portraits |
+| `js/cine/` | Les cinématiques : `film.js` (déroulé, caméra), `chute.js` (game over), `fete.js` (victoire), `effets.js` (particules, ciels, foule, lettres), `post.js` (chaîne d'image). Banc : `outils/cinema.html?film=chute` ou `?film=fete`, puis `va(8)` ou `joue(0)` dans la console |
+| `bruits/`, `outils/cinematiques.py` | Pluie, foudre, foule, feux d'artifice, et la fabrication des deux musiques de film |
 | `js/space.js` | Règles de la Planète de Noé : surfaces qui bougent, boules, extraterrestre, étoile. Sans rendu. |
 | `js/ronde.js` | Règles de la Planète du Petit Prince : monde rond, météorites, baobabs. Sans rendu. |
 | `js/prince.js` | Décor de la Planète du Petit Prince |

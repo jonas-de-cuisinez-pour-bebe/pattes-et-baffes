@@ -152,7 +152,7 @@ export function devant(R, x, y) {
 }
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const PLANTED = new Set(['idle', 'crouch', 'jumpsquat', 'land', 'attack', 'wave', 'clap', 'dizzy', 'pickup', 'throw', 'respawn', 'cast', 'roar']);
+const PLANTED = new Set(['idle', 'crouch', 'jumpsquat', 'land', 'attack', 'wave', 'clap', 'dizzy', 'pickup', 'throw', 'respawn', 'cast', 'roar', 'souffle']);
 
 // Articulations et visage, déduits de la pose générale P (models.js) et de l'état f
 export function poseSculpt(R, P, f, time) {
@@ -199,6 +199,7 @@ export function poseSculpt(R, P, f, time) {
   let [fache, souci, joie, jaw] = {
     run: [0.85, 0, 0, 0.08], hitstun: [0, 1, 0, 0.42], knock: [0, 1, 0, 0.3], dizzy: [0, 0.8, 0, 0.2], ledge: [0, 0.9, 0, 0.16],
     win: [0.55, 0, 0.8, 0.4], wave: [0, 0, 1, 0.24], clap: [0, 0, 0.8, 0.1], throw: [0.8, 0, 0, 0.2], cast: [1, 0, 0, 0.12], roar: [1, 0, 0, 0.46], climb: [0.6, 0, 0, 0.05],
+    tombe: [0, 1, 0, 0.22], gisant: [0, 0.8, 0, 0.08], genoux: [0, 1, 0, 0.12], arme: [1, 0, 0, 0.4], souffle: [0.1, 0.2, 0.2, 0.14], saisit: [0.4, 0, 0.7, 0.4], danse: [0, 0, 1, 0.34],
   }[st] || [0.8, 0, 0.3, 0];
   if (st === 'attack' && f.move) {
     fache = 1;

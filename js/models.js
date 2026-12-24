@@ -835,6 +835,145 @@ export function animate(R, f, time) {
       P.tail = [0.3, Math.sin(time * 9) * 0.6, 0];
       break;
     }
+    // ---- Les poses des cinématiques (js/cine)
+    case 'tombe': {
+      // Il tombe sur le dos, sans force : bras et jambes traînent au-dessus de lui
+      const w = Math.sin(time * 1.7);
+      P.armR = [-1.75 + w * 0.12, 0, -0.75];
+      P.armL = [-1.45 - w * 0.15, 0, 0.85];
+      P.elbR = P.elbL = 0.45;
+      P.legR = [-0.95 + w * 0.12, 0, -0.18];
+      P.legL = [-0.55 - w * 0.12, 0, 0.2];
+      P.kneeR = 0.9;
+      P.kneeL = 0.5;
+      P.head = [-0.4, w * 0.12, 0.08];
+      P.lean = -0.2;
+      P.eyes = 0.25;
+      P.tail = [0.3, w * 0.5, 0];
+      break;
+    }
+    case 'gisant':
+      P.armR = [-0.5, 0, -1.15];
+      P.armL = [-1.2, 0, 0.95];
+      P.legR = [-0.35, 0, -0.35];
+      P.legL = [0.02, 0, 0.3];
+      P.kneeR = 0.9;
+      P.kneeL = 0.15;
+      P.head = [0.1, 0.55, 0.1];
+      P.eyes = 0.05;
+      break;
+    case 'genoux': {
+      // À genoux. f.k : 0 la tête basse, 1 il tend la main vers sa dernière vie ; f.mou : il s'effondre
+      const k = f.k || 0;
+      const m = f.mou || 0;
+      const b = Math.sin(time * 2.1) * 0.03 * (1 - m);
+      P.legR = [0.62 - 0.32 * m, 0, -0.16];
+      P.legL = [0.62 - 0.32 * m, 0, 0.16];
+      P.kneeR = P.kneeL = 1.75 + 0.6 * m;
+      P.y = -0.17 - 0.06 * m;
+      P.lean = 0.42 - 0.42 * k + 0.22 * m + b;
+      P.head = [0.5 - 0.95 * k + 0.12 * m + b, 0, 0.08 * m];
+      P.armR = [0.05 - 1.75 * k, 0, -0.12 - 0.1 * k];
+      P.armL = [0.1, 0, 0.14];
+      P.elbR = 0.25;
+      P.elbL = 0.2;
+      P.eyes = 0.3 + 0.7 * k;
+      P.tail = [-0.5, 0, 0];
+      break;
+    }
+    case 'arme': {
+      // Le poing chargé loin derrière. f.k : 0 à 1, il se détend
+      const k = f.k || 0;
+      P.armR = [0.95 - 2.55 * k, 0, -0.5 + 0.6 * k];
+      P.armL = [-1.5 + 2.1 * k, 0, 0.15 + 0.3 * k];
+      P.elbR = 1.9 * (1 - k);
+      P.elbL = 0.9;
+      P.twist = -0.75 + 1.35 * k;
+      P.lean = 0.12 + 0.3 * k;
+      P.legR = [0.75 - 0.2 * k, 0, -0.1];
+      P.legL = [-0.95 + 0.3 * k, 0, 0.1];
+      P.kneeR = 0.7;
+      P.kneeL = 0.9;
+      P.head = [0.1, 0, 0];
+      break;
+    }
+    case 'souffle': {
+      // Debout, vidé : les épaules montent et descendent
+      const b = Math.sin(time * 4.4);
+      const k = f.k || 0; // il lève les yeux
+      stance(P, time);
+      P.lean = 0.3 - 0.36 * k + b * 0.04 * (1 - k);
+      P.head = [0.3 - 0.75 * k, 0, 0];
+      P.armR = [0.02 - 0.1 * k, 0, -0.16];
+      P.armL = [0.02 - 0.1 * k, 0, 0.16];
+      P.elbR = P.elbL = 0.3;
+      P.sq = 1 + b * 0.014;
+      break;
+    }
+    case 'saisit': {
+      // En l'air, le bras tendu vers le trophée
+      P.armR = [-3.05, 0, -0.1];
+      P.armL = [0.35, 0, 0.6];
+      P.elbR = 0.05;
+      P.legR = [-1.15, 0, -0.1];
+      P.legL = [0.45, 0, 0.1];
+      P.kneeR = 1.6;
+      P.kneeL = 0.5;
+      P.lean = -0.12;
+      P.twist = -0.3;
+      P.head = [-0.5, 0, 0];
+      P.tail = [0.4, 0.3, 0];
+      break;
+    }
+    case 'danse': {
+      // Toujours sur la musique : f.temps compte les temps. f.pas choisit la danse.
+      const n = f.temps || 0;
+      const b = Math.abs(Math.cos(n * Math.PI));
+      const d = Math.sin(n * Math.PI);
+      const q = f.pas % 4;
+      P.y = 0.02 + b * (q === 3 ? 0.42 : 0.14);
+      P.sq = 0.93 + b * 0.11;
+      P.tail = [0.3, d * 0.8, 0];
+      if (q === 0) {
+        // Les bras au ciel, de droite à gauche
+        P.armR = [-2.9, 0, -0.3 + d * 0.4];
+        P.armL = [-2.9, 0, 0.3 + d * 0.4];
+        P.bend = d * 0.16;
+        P.head = [-0.12, 0, d * 0.16];
+        P.legR = [-0.35 * Math.max(0, d), 0, -0.12];
+        P.legL = [-0.35 * Math.max(0, -d), 0, 0.12];
+      } else if (q === 1) {
+        // Les poings qui pompent l'un après l'autre
+        P.armR = [-1.6 - 1.4 * Math.max(0, d), 0, -0.3];
+        P.armL = [-1.6 - 1.4 * Math.max(0, -d), 0, 0.3];
+        P.elbR = P.elbL = 1.3;
+        P.twist = d * 0.35;
+        P.legR = [-0.7 * Math.max(0, d), 0, -0.1];
+        P.legL = [-0.7 * Math.max(0, -d), 0, 0.1];
+        P.kneeR = 1.2 * Math.max(0, d);
+        P.kneeL = 1.2 * Math.max(0, -d);
+        P.head = [0.05 + 0.12 * b, 0, 0];
+      } else if (q === 2) {
+        // Il tourne sur lui-même, un tour toutes les deux mesures
+        const w = (n % 8) / 8;
+        P.spinY = w > 0.5 ? (w - 0.5) * 4 * Math.PI : 0;
+        P.armR = [-1.55, 0, -1.1 + d * 0.3];
+        P.armL = [-1.55, 0, 1.1 + d * 0.3];
+        P.bend = d * 0.2;
+        P.legR = [0.3 * d, 0, -0.2];
+        P.legL = [-0.3 * d, 0, 0.2];
+      } else {
+        // Il saute, le poing droit au ciel
+        P.armR = [-3, 0, -0.2];
+        P.armL = [-0.5, 0, 0.7];
+        P.legR = [-0.7 * b, 0, -0.15];
+        P.legL = [0.4 * b, 0, 0.15];
+        P.kneeR = 1.2 * b;
+        P.kneeL = 0.9 * b;
+        P.head = [-0.25, 0, 0];
+      }
+      break;
+    }
     case 'wave': {
       stance(P, time);
       P.armR = [-2.8, 0, -0.55 + Math.sin(time * 9) * 0.35];
@@ -923,7 +1062,7 @@ export function animate(R, f, time) {
     }
   }
   // Regard : décidé en attaque, inquiet quand il encaisse, ravi quand il gagne
-  P.brow = { attack: 0.75, throw: 0.6, cast: 0.9, roar: 1, run: 0.6, hitstun: -0.5, knock: -0.4, dizzy: -0.5, ledge: -0.35, win: 0.35, brandit: 0.2 }[f.state] ?? (R.def.parure ? 0.12 : 0.72);
+  P.brow = { attack: 0.75, throw: 0.6, cast: 0.9, roar: 1, run: 0.6, hitstun: -0.5, knock: -0.4, dizzy: -0.5, ledge: -0.35, win: 0.35, brandit: 0.2, tombe: -0.6, gisant: -0.5, genoux: -0.9, arme: 1, souffle: 0.1, saisit: 0.5, danse: 0.05 }[f.state] ?? (R.def.parure ? 0.12 : 0.72);
   if (R.def.mechant) P.brow = Math.max(P.brow, R.def.mechant);
   // clignement des yeux
   const bt = (time + R.blink) % 3.7;

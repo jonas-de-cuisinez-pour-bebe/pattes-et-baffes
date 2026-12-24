@@ -14,7 +14,7 @@ const $ = (s) => document.querySelector(s);
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const LEVELS = ['Humain', 'facile', 'normal', 'difficile'];
 const STAT_NAMES = { vitesse: 'Vitesse', puissance: 'Puissance', poids: 'Poids', saut: 'Saut' };
-const SCREENS = ['title', 'select', 'pause', 'results', 'pads', 'creer', 'niveaux', 'valise', 'aide', 'carte', 'sacre', 'trophees'];
+const SCREENS = ['title', 'select', 'pause', 'results', 'pads', 'creer', 'niveaux', 'valise', 'aide', 'carte', 'sacre', 'chute', 'trophees'];
 
 let P = {};
 let cards = [];
@@ -76,6 +76,8 @@ export function initUI(portraits, h) {
   on('#play', () => h.mode(0));
   on('#solo', () => h.mode(1));
   on('#mestrophees', () => h.mode(2));
+  ['#chuterejoue', '#chutecarte', '#chuteautre'].forEach((s, i) => on(s, () => h.chute(i)));
+  on('#passer', () => h.passer());
   ['#sacretroph', '#sacrerejoue', '#sacreaccueil'].forEach((s, i) => on(s, () => h.sacre(i)));
   on('#trophretour', h.tropheesRetour);
   initTrophees(h);
@@ -658,6 +660,22 @@ export function showResults(r) {
 
 // ---- Fin de l'aventure
 const LAURIER = { or: 'Trophée d’or', argent: 'Trophée d’argent', bronze: 'Trophée de bronze' };
+// ---- Les cinématiques : le bouton pour passer, et l'écran qui suit le « Game over »
+export function setFilm(on) {
+  document.body.classList.toggle('film', on);
+  $('#passer').hidden = true;
+}
+export function setPasser(on) {
+  $('#passer').hidden = !on;
+}
+export function showChute(texte) {
+  $('#chutetexte').textContent = texte;
+  show('chute');
+}
+export function setChuteChoice(i) {
+  ['#chuterejoue', '#chutecarte', '#chuteautre'].forEach((s, k) => $(s).classList.toggle('sel', i === k));
+}
+
 export function showSacre(o) {
   $('#sacretitre').textContent = `${o.nom} ${o.duo ? 'ont' : 'a'} fini l’aventure !`;
   $('#sacremetal').textContent = `${LAURIER[o.metal]} !`;

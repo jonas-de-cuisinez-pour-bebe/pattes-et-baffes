@@ -20,11 +20,12 @@ const sons = {
   name: 'sons',
   setup(b) {
     b.onLoad({ filter: /js\/pistes\.js$/ }, async () => {
-      const { NOMS } = await import('../js/pistes.js');
-      const S = Object.fromEntries(NOMS.map((n) => [n, readFileSync(join(root, 'musiques', `${n}.m4a`)).toString('base64')]));
+      const { NOMS, BRUITS } = await import('../js/pistes.js');
+      const S = Object.fromEntries([...NOMS, ...BRUITS].map((n) => [n, readFileSync(join(root, BRUITS.includes(n) ? 'bruits' : 'musiques', `${n}.m4a`)).toString('base64')]));
       return {
         loader: 'js',
         contents: `export const NOMS = ${JSON.stringify(NOMS)};
+export const BRUITS = ${JSON.stringify(BRUITS)};
 const S = ${JSON.stringify(S)};
 export async function octets(nom) {
   const b = atob(S[nom]);

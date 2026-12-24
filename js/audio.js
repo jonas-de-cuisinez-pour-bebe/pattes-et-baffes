@@ -2,6 +2,7 @@
 // Le navigateur n'autorise le son qu'après un geste du joueur : init() est appelée au premier clic ou à la première touche.
 
 import { lecteur } from './musique.js';
+import { octets } from './pistes.js';
 
 let ctx = null;
 let master = null;
@@ -590,6 +591,148 @@ export const isMusic = () => musique;
 export function setMusic(on) {
   musique = !!on;
   if (ctx) startMusic();
+}
+
+// ---- Les cinématiques : la musique donne l'heure au film
+const pret = () => (ctx ? (lect ||= lecteur(ctx, musBus)) : null);
+const BR = new Map();
+function charge(nom) {
+  if (!BR.has(nom)) BR.set(nom, octets(nom).then((o) => ctx.decodeAudioData(o)).catch(() => null));
+  return BR.get(nom);
+}
+export function precharge(piste, bruits) {
+  if (!pret()) return Promise.resolve();
+  return Promise.all([musique ? lect.charge(piste).catch(() => {}) : null, ...bruits.map(charge)]);
+}
+export function musiqueFilm(nom, depuis = 0) {
+  wantMusic = nom;
+  if (!pret()) return;
+  joue = musique ? nom : null;
+  lect.change(joue, depuis);
+}
+export const heureFilm = (nom) => lect?.position(nom) ?? null;
+
+let fonds = []; // la pluie, la foule : à couper quand on s'en va
+async function bruit(nom, vol, { sans = false, dans = 0, ton = 1, fondu = 0 } = {}) {
+  if (!ctx || muted) return;
+  const F = fonds;
+  const son = await charge(nom);
+  if (!son || F !== fonds) return;
+  const t = ctx.currentTime + dans;
+  const s = ctx.createBufferSource();
+  const g = ctx.createGain();
+  s.buffer = son;
+  s.loop = sans;
+  s.playbackRate.value = ton;
+  g.gain.setValueAtTime(fondu ? 0 : vol, t);
+  if (fondu) g.gain.linearRampToValueAtTime(vol, t + fondu);
+  s.connect(g);
+  g.connect(sfxBus);
+  s.start(t);
+  F.push({ s, g });
+}
+export function finBruits() {
+  for (const { s, g } of fonds) {
+    g.gain.cancelScheduledValues(ctx.currentTime);
+    g.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+    try { s.stop(ctx.currentTime + 1.5); } catch { /* déjà fini */ }
+  }
+  fonds = [];
+  BR.clear();
+}
+
+let dernierFeu = 0;
+export function film(nom, p = {}) {
+  if (!ctx || muted) return;
+  switch (nom) {
+    case 'pluie':
+      bruit('pluie', 0.5, { sans: true, fondu: 1.2 });
+      break;
+    case 'foudre':
+      bruit('foudre', 0.75 * p.force, { ton: 0.85 + Math.random() * 0.25 });
+      break;
+    case 'vent':
+      noise(1.5, 0.3, 'bandpass', 300, 1500, 0.7);
+      break;
+    case 'impact':
+      tone('sine', 82, 22, 1.8, 1);
+      noise(0.9, 0.7, 'lowpass', 2600, 90, 0.7);
+      for (let i = 0; i < 9; i++) noise(0.09, 0.16, 'bandpass', 900 + Math.random() * 1800, 300, 1.5, 0.35 + Math.random() * 1.1);
+      break;
+    case 'coeurs':
+      [440, 523, 659, 784, 880].forEach((f, i) => tone('sine', f, f, 0.7, 0.05, i * 0.07));
+      break;
+    case 'vie': {
+      const f = [880, 784, 659, 523, 440][p.n];
+      tone('triangle', f, f * 0.5, p.n === 4 ? 1.8 : 0.7, 0.16);
+      noise(0.3, 0.13, 'highpass', 3800, 1500);
+      tone('sine', 70, 40, 0.5, 0.5);
+      if (p.n === 4) tone('sine', 55, 30, 2, 0.6, 0.1);
+      break;
+    }
+    case 'ombre':
+      tone('sawtooth', 62, 38, 1.5, 0.22, 0, sfxBus, 0.3);
+      noise(1.5, 0.3, 'lowpass', 420, 120, 3);
+      break;
+    case 'titre':
+      tone('sine', 70, 20, 2.4, 1);
+      noise(1.4, 0.7, 'lowpass', 3000, 70, 0.6);
+      bruit('foudre', 0.8, { ton: 0.7 });
+      break;
+    case 'rugit':
+      tone('sawtooth', 95, 58, 0.95, 0.35, 0, sfxBus, 0.12);
+      tone('square', 71, 44, 0.95, 0.15, 0, sfxBus, 0.12);
+      noise(0.95, 0.45, 'bandpass', 700, 260, 2);
+      break;
+    case 'ralenti':
+      noise(1.6, 0.28, 'bandpass', 180, 2600, 1.2);
+      tone('sine', 48, 130, 1.55, 0.4, 0, sfxBus, 0.9);
+      break;
+    case 'coup':
+      sfx('hit', { dmg: 25, kb: 160 });
+      tone('sine', 110, 20, 1.6, 1);
+      noise(0.8, 0.9, 'lowpass', 5000, 90, 0.6);
+      break;
+    case 'envol':
+      tone('sine', 1500, 320, 1.0, 0.12);
+      noise(1, 0.25, 'bandpass', 2400, 400, 1);
+      break;
+    case 'etoile':
+      [2093, 3136, 4186].forEach((f, i) => tone('sine', f, f, 0.9, 0.09, i * 0.03));
+      break;
+    case 'lumiere':
+      [523, 659, 784, 1047, 1319].forEach((f, i) => tone('sine', f, f, 2, 0.035, i * 0.13, sfxBus, 0.3));
+      break;
+    case 'saut':
+      sfx('jump');
+      noise(0.9, 0.2, 'bandpass', 300, 3400, 1);
+      break;
+    case 'boum':
+      tone('sine', 90, 22, 1.8, 0.9);
+      noise(1.2, 0.5, 'lowpass', 6000, 100, 0.6);
+      bruit('foule', 1);
+      bruit('artifice', 0.55, { dans: 0.2 });
+      break;
+    case 'foule':
+      bruit('foule', 0.45, { fondu: 1.5, ton: 0.92 + Math.random() * 0.16 });
+      if (p.feux) bruit('artifice', 0.4, { fondu: 0.5 });
+      break;
+    case 'lettre': {
+      const f = 392 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12, 16][p.n] / 12);
+      tone('triangle', f, f, 0.35, 0.14);
+      tone('sine', 130, 50, 0.18, 0.4);
+      break;
+    }
+    case 'artifice': {
+      if (ctx.currentTime - dernierFeu < 0.3) return;
+      dernierFeu = ctx.currentTime;
+      const v = p.gros ? 0.26 : 0.12;
+      tone('sine', 95, 34, 0.5, v * 1.6);
+      noise(0.45, v, 'lowpass', 1800, 160, 0.7);
+      if (p.gros) noise(0.9, 0.035, 'highpass', 5200, 3800, 1, 0.35);
+      break;
+    }
+  }
 }
 
 function startMusic() {
