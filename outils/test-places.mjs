@@ -39,6 +39,14 @@ ok(P.change(s, 2, -1, true) && !P.change(s, 1, -1, true) && P.prets(s), 'jamais 
 ok(!P.change(s, 1, 0, false) && !P.change(s, 0, 2, true), 'pas d’humain sans manette, et J1 reste humain');
 ok([0, .5, .99].every((h) => { const v = P.libre(s, 8, () => h); return v >= 0 && v < 8 && !P.actives(s).some((i) => s.cur[i] === v); }), 'un nouvel ordi prend un combattant libre');
 
+// Aventure : un ou deux humains, et la baston retrouve ses places
+s = { ...S([0, 2, 3, -1]), solo: false, duo: false }; P.versAventure(s, true);
+ok(P.actives(s).join() === '0' && P.modesBaston(s).join() === '0,2,3,-1' && !P.change(s, 1, 2, true) && !P.change(s, 2, 0, true), 'aventure : seul, sans ordi ni troisième joueur');
+ok(!P.change(s, 1, 0, false) && P.change(s, 1, 0, true) && P.humains(s).join() === '0,1' && !P.prets(s), 'aventure : un deuxième joueur entre, son jeton en main');
+ok(P.change(s, 1, -1, true) && P.actives(s).length === 1, 'aventure : et peut repartir');
+s.duo = true; P.versAventure(s, true); ok(P.humains(s).length === 2 && P.modesBaston(s).join() === '0,2,3,-1', 'aventure : à deux, retenu');
+P.versAventure(s, false); ok(s.mode.join() === '0,2,3,-1' && !s.solo, 'la baston retrouve ses places');
+
 I.attachInput();
 const tap = (code) => { ecoute.keydown({ code, key: code, preventDefault() {} }); };
 const lache = (code) => ecoute.keyup({ code, preventDefault() {} });
@@ -96,9 +104,10 @@ ok(I.donneManette(2) && I.commandesDe(2).join() === 'fleches', 'choisie avant qu
 manettes = [pad(0)]; I.pollPads();
 ok(quiPad(0) === '2' && I.choixManettes().join() === '2', 'au premier appui, elle va au joueur 3');
 {
-  const S = { mode: [0, 0, 2, 2], locked: [true, false, true, true], cur: [1, 1, 2, 3], tient: [-1, -1, -1, -1], equipes: true, eq: [0, 0, 0, 0], solo: true };
+  const S = { mode: [0, 0, 2, 2], locked: [true, false, true, true], cur: [1, 1, 2, 3], tient: [-1, -1, -1, -1], equipes: true, eq: [0, 0, 0, 0], solo: false, duo: false };
+  P.versAventure(S, true);
   ok(P.actives(S).join() === '0' && P.humains(S).join() === '0' && P.prets(S) && P.campsPrets(S), 'aventure : le joueur 1 suffit');
-  S.solo = false;
+  P.versAventure(S, false);
   ok(P.actives(S).length === 4 && !P.prets(S), 'retour à la baston : les quatre places sont gardées');
 }
 console.log(bad ? `\n${bad} raté(s)` : '\nTout est bon');

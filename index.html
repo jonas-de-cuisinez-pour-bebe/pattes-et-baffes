@@ -42,7 +42,7 @@ text-shadow:0 4px 0 var(--out),4px 0 0 var(--out),-4px 0 0 var(--out),0 -4px 0 v
 .tagline{margin:14px 0 0;text-align:center;font:clamp(17px,2.2vw,22px)/1.2 var(--disp);color:#fff;text-shadow:var(--o2)}
 .title-low{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 22px;width:100%;margin-bottom:max(12px,7vh)}
 .title-low .big{min-width:min(340px,86vw)}.title-low small{display:block;font:700 16px/1.2 var(--text);margin-top:8px}
-#select.solo #places{grid-template-columns:minmax(0,320px);justify-content:center}
+#select.solo #places{grid-template-columns:repeat(2,minmax(0,320px));justify-content:center}
 .howto{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:1040px;width:100%}
 .keys{background:var(--panel);border-radius:16px;padding:10px 16px 12px;border-top:6px solid var(--c);flex:1 1 250px;max-width:330px;font-size:15px}
 .keys h3{margin:0 0 4px;font:20px/1.1 var(--disp);color:var(--c)}
@@ -310,7 +310,7 @@ body.touchui .stk i{width:9px;height:9px;border-width:1.5px}
   </div>
   <div class="title-low">
     <button id="play" class="btn big" disabled>Chargement…</button>
-    <button id="solo" class="btn big ghost" hidden>Aventure<small>En solo, dix mondes, quatre boss</small></button>
+    <button id="solo" class="btn big ghost" hidden>Aventure<small>Seul ou à deux, dix mondes, quatre boss</small></button>
   </div>
 </section>
 

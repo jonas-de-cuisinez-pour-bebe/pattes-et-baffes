@@ -37,7 +37,7 @@ Dans les menus :
 - **Qui joue avec quoi** : deux humains au plus sur le clavier, et une manette par joueur de plus. Un appui sur une manette sans joueur la fait entrer dans la partie. « Donner la manette », sous un joueur humain, la lui attribue ; avec plusieurs manettes, « Autre manette » passe à la suivante. Le choix est gardé.
 - **Équipes** : à trois ou quatre, « Équipes : Oui », en haut de l'écran de choix, fait jouer les rouges contre les bleus. Le bouton de couleur sous chaque combattant le change d'équipe. On ne se blesse pas entre alliés, et le combat finit quand une équipe entière est sortie. Deux humains avec des ordis sont mis ensemble d'office.
 - Sinon, chacun pour soi : le dernier debout gagne. Le même animal pris plusieurs fois change de couleur à chaque fois.
-- **Aventure** : en solo, à choisir dès l'accueil (« Baston » ou « Aventure »). Dix étapes, une par monde, dont quatre boss géants. Chaque boss a son pouvoir : boule de feu (Braisemort), cadeaux piégés (Père Noël), soucoupe à rayon (Zorglax), canons et onde tranchante (Barbe-Salée). Il brille quand il prépare son coup : le frapper à ce moment-là l'annule et le sonne. Feu, cadeaux et onde se renvoient d'un coup bien placé. À leur dernière vie, tous sauf Braisemort entrent en rage. Une à trois étoiles selon les vies qui restent, gardées sur l'appareil. Après une défaite, une vie de plus (deux au plus).
+- **Aventure** : seul ou à deux, à choisir dès l'accueil (« Baston » ou « Aventure »). Dix étapes, une par monde, dont quatre boss géants. Chaque boss a son pouvoir : boule de feu (Braisemort), cadeaux piégés (Père Noël), soucoupe à rayon (Zorglax), canons et onde tranchante (Barbe-Salée). Il brille quand il prépare son coup : le frapper à ce moment-là l'annule et le sonne. Feu, cadeaux et onde se renvoient d'un coup bien placé. À leur dernière vie, tous sauf Braisemort entrent en rage. Une à trois étoiles selon les vies qui restent, gardées sur l'appareil. Après une défaite, une vie de plus (deux au plus). « Jouer à deux », à l'écran de choix, ou un appui sur une manette libre : le deuxième joueur fait équipe avec le premier, contre des adversaires plus coriaces. Tant que l'un des deux est debout, rien n'est perdu ; les étoiles comptent les vies de celui qui s'en sort le mieux, et la carte est la même que seul.
 - Une fois tous les combattants prêts, Frappe ouvre le choix du niveau : six photos et « Aléatoire », avec les flèches puis Frappe, ou d'un clic. En aléatoire, chaque revanche change de niveau.
 - « Objets : Oui / Non » est sur le même écran (Tab au clavier). Ils sont activés par défaut.
 - À la fin du combat : Revanche, Autre niveau ou Autres combattants.
@@ -185,7 +185,7 @@ node outils/test-objets.mjs --vite
 
 Il vérifie 25 règles des objets : apparition, ramassage, lancers dans les quatre directions, attraper au vol, explosion, pièges, essaim, boomerang, poêle, baguette, poisson, parapluie, objet perdu à l'éjection. Ensuite, il fait jouer l'ordi difficile avec objets sur les deux niveaux et compte ce qui se passe par combat. `--vite` ne fait que les vérifications.
 
-`node outils/test-aventure.mjs` contrôle les étapes, les boss et la difficulté de l'aventure.
+`node outils/test-aventure.mjs` contrôle les étapes, les boss et la difficulté de l'aventure, seul et à deux (`16 duo` : à deux seulement).
 
 `node outils/test-boss.mjs` contrôle les pouvoirs des boss : départ, coup cassé, renvoi, rage.
 

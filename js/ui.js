@@ -5,7 +5,7 @@ import { etiquette, tenue, humains, parEquipes, campsPrets, EQUIPES } from './pl
 import { MAX_PERSO } from './perso.js';
 import { STAGES } from './stages.js';
 import { MINI } from './miniatures.js';
-import { ETAPES, estBoss, ouverte, prochaine } from './aventure.js';
+import { ETAPES, estBoss, ouverte, prochaine, texteDe } from './aventure.js';
 import { touch, touchPress, commandesDe, padsNow, padsAreBlocked } from './input.js';
 import { MAIN } from './main-svg.js';
 
@@ -238,17 +238,17 @@ const jetonTexte = (S, i) => (S.mode[i] === 0 ? `J${i + 1}` : `O${i + 1}`);
 
 function sideHTML(S, i) {
   const m = S.mode[i];
-  if (m < 0) return `<button class="ajout" data-a="plus"><b>+</b> Ajouter un joueur</button>`;
+  if (m < 0) return `<button class="ajout" data-a="plus"><b>+</b> ${S.solo ? 'Jouer à deux' : 'Ajouter un joueur'}</button>`;
   const c = allChars()[S.cur[i]];
   const alt = tenue(S, i);
   const cmd = commandesDe(i);
   const joue = cmd.includes('zqsd') && cmd.includes('fleches') ? `Clavier${cmd.includes('pad') ? ' ou manette' : ''}` : cmd.map((k) => COMMANDES[k]).join(' ou ');
   const seg = (v, on, texte, titre) => `<button data-a="mode" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}"${titre ? ` title="${titre}"` : ''}>${texte}</button>`;
   // Un interrupteur Humain / Ordi, et pour un ordi son niveau
-  const qui = i
+  const qui = i && !S.solo
     ? `<div class="seg qui" role="group" aria-label="Qui joue">${seg(0, m === 0, 'Humain')}${seg(m || 2, m > 0, 'Ordi')}</div>${m ? `<div class="seg nivo" role="group" aria-label="Niveau de l'ordi"><span>Niveau</span>${[1, 2, 3].map((v) => seg(v, m === v, v, `Niveau ${v} : ${LEVELS[v]}`)).join('')}</div>` : ''}`
     : '';
-  const moins = i && S.A.length > 2 ? `<button class="moins" data-a="moins" aria-label="Retirer ${etiquette(S, i)}" title="Retirer">×</button>` : '';
+  const moins = i && (S.solo || S.A.length > 2) ? `<button class="moins" data-a="moins" aria-label="Retirer ${etiquette(S, i)}" title="Retirer">×</button>` : '';
   // Plusieurs humains : on choisit qui a la manette
   const n = padsNow().length;
   const pad = cmd.includes('pad');
@@ -284,7 +284,7 @@ export function renderSelect(S) {
   });
   for (let i = 0; i < 4; i++) {
     const side = $(`#side${i}`);
-    side.hidden = !!S.solo && i > 0;
+    side.hidden = !!S.solo && i > 1;
     if (side.hidden) continue;
     const vide = S.mode[i] < 0;
     const html = sideHTML(S, i);
@@ -461,7 +461,7 @@ function initCarte(h) {
   });
 }
 
-export function renderCarte(cur, L) {
+export function renderCarte(cur, L, duo = false) {
   for (const k in etapes) {
     const el = etapes[k];
     const ok = ouverte(L, +k);
@@ -472,7 +472,7 @@ export function renderCarte(cur, L) {
   }
   const total = L.reduce((a, b) => a + b, 0);
   $('#cartetotal').textContent = `${total} étoiles sur ${ETAPES.length * 3}`;
-  $('#cartetexte').textContent = ouverte(L, cur) ? ETAPES[cur].texte : `Réussis d’abord l’étape ${prochaine(L) + 1}.`;
+  $('#cartetexte').textContent = ouverte(L, cur) ? texteDe(cur, duo) : `Réussis d’abord l’étape ${prochaine(L) + 1}.`;
   etapes[cur]?.scrollIntoView({ block: 'nearest' });
 }
 export const voisinEtape = (cur, dir) => +voisinNiveau(String(cur), dir, etapes);

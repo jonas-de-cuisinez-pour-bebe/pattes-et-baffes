@@ -3,8 +3,17 @@
 // locked[i] : le jeton de la place i est posé sur la case cur[i].
 // Un humain dont le jeton n'est pas posé l'a dans la main. tient[p] : le jeton d'ordi que tient la main p (−1 : aucun).
 
-// S.solo : l'aventure, le joueur 1 seul ; les autres places gardent leurs réglages pour la baston
-export const actives = (S) => S.solo ? [0] : [0, 1, 2, 3].filter((i) => S.mode[i] >= 0);
+// S.solo : l'aventure, une ou deux places, des humains seulement. S.duo : on y joue à deux.
+// Pendant ce temps, S.baston garde qui occupe les places de la baston.
+export function versAventure(S, oui) {
+  if (oui && !S.solo) S.baston = S.mode.slice();
+  if (!oui && S.solo) S.mode = S.baston;
+  S.solo = oui;
+  if (oui) S.mode = [0, S.duo ? 0 : -1, -1, -1];
+}
+export const modesBaston = (S) => (S.solo ? S.baston : S.mode);
+
+export const actives = (S) => [0, 1, 2, 3].filter((i) => S.mode[i] >= 0);
 export const humains = (S) => actives(S).filter((i) => S.mode[i] === 0);
 export const prets = (S) => actives(S).every((i) => S.locked[i]);
 
@@ -60,7 +69,8 @@ export function pose(S, p, n) {
 export function change(S, p, v, humainPossible) {
   if (p < 1 || S.mode[p] === v) return false;
   if (v === 0 && !humainPossible) return false;
-  if (v < 0 && actives(S).length <= 2) return false;
+  if (v < 0 && actives(S).length <= (S.solo ? 1 : 2)) return false;
+  if (S.solo && (p > 1 || v > 0)) return false; // l'aventure : un ou deux humains
   if (S.mode[p] > 0 && v > 0) { // seul le niveau change : le jeton reste où il est
     S.mode[p] = v;
     return true;

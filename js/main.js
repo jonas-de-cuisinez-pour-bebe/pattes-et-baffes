@@ -24,7 +24,7 @@ const touchDevice = typeof matchMedia === 'function' && matchMedia('(pointer: co
 const G = {
   screen: 'title',
   // Quatre places (voir places.js). stage : un niveau, ou 'hasard'
-  sel: { cur: [0, 7, 4, 2], mode: [0, 2, -1, -1], locked: [false, false, false, false], tient: [-1, -1, -1, -1], avant: [0, 0, 0, 0], note: '', solo: false, stage: 'arene', items: true, equipes: false, eq: [0, 1, 0, 1] },
+  sel: { cur: [0, 7, 4, 2], mode: [0, 2, -1, -1], locked: [false, false, false, false], tient: [-1, -1, -1, -1], avant: [0, 0, 0, 0], note: '', solo: false, duo: false, baston: null, stage: 'arene', items: true, equipes: false, eq: [0, 1, 0, 1] },
   noteT: 0,
   // Une main par humain : où elle est (en pixels), si elle a bougé depuis son dernier geste, si on la voit
   mains: [0, 1, 2, 3].map(() => ({ x: 0, y: 0, elan: 0, bouge: false, vue: true })),
@@ -83,7 +83,7 @@ function loadPrefs() {
   }
 }
 
-const prefs = () => ({ cur: G.sel.cur, mode: G.sel.mode, stage: G.sel.stage, items: G.sel.items, equipes: G.sel.equipes, eq: G.sel.eq, aventure: G.etoiles, muted: audio.isMuted(), musique: audio.isMusic(), vibre: input.isVibrations(), manettes: input.choixManettes(), persos: CUSTOM.map((c) => c.traits) });
+const prefs = () => ({ cur: G.sel.cur, mode: places.modesBaston(G.sel), duo: G.sel.duo, stage: G.sel.stage, items: G.sel.items, equipes: G.sel.equipes, eq: G.sel.eq, aventure: G.etoiles, muted: audio.isMuted(), musique: audio.isMusic(), vibre: input.isVibrations(), manettes: input.choixManettes(), persos: CUSTOM.map((c) => c.traits) });
 
 function savePrefs() {
   try {
@@ -105,6 +105,7 @@ function restore(d) {
   if (Array.isArray(d.manettes)) input.remetChoix([...new Set(d.manettes)].filter((j) => [0, 1, 2, 3].includes(j)));
   if (typeof d.items === 'boolean') G.sel.items = d.items;
   G.etoiles = av.nettoieEtoiles(d.aventure);
+  if (typeof d.duo === 'boolean') G.sel.duo = d.duo;
   if (typeof d.equipes === 'boolean') G.sel.equipes = d.equipes;
   if (Array.isArray(d.eq) && d.eq.length === 4 && d.eq.every((v) => v === 0 || v === 1)) G.sel.eq = d.eq.slice();
   if (typeof d.muted === 'boolean') audio.setMuted(d.muted);
@@ -125,12 +126,12 @@ function goTitle() {
   audio.music('menu');
 }
 
-// Depuis l'accueil : 0 une baston à plusieurs, 1 l'aventure en solo
+// Depuis l'accueil : 0 une baston à plusieurs, 1 l'aventure
 function goMode(i) {
   audio.initAudio();
   audio.sfx('ok');
   G.accueil = i;
-  G.sel.solo = i === 1;
+  places.versAventure(G.sel, i === 1);
   goSelect();
 }
 
@@ -152,6 +153,8 @@ function goSelect() {
 // À deux, l'ordi reste gris ; à trois ou quatre, chaque place a sa couleur
 // En équipes, des rouges contre des bleus, une nuance par allié
 const NUANCES = [['#ff4545', '#b81d2c', '#ff7a4d'], ['#2f7bff', '#0f9fc9', '#5a55e0']];
+// Aventure à deux : J2 est bleu, les adversaires non
+const NUANCES_DUO = ['#6d7480', '#9a6a35'];
 const couleurPlace = (S, i) => (places.parEquipes(S) ? NUANCES[S.eq[i]][places.actives(S).filter((k) => k < i && S.eq[k] === S.eq[i]).length % 3] : S.mode[i] > 0 && places.actives(S).length === 2 ? CPU_COLOR : PCOLORS[i]);
 
 // Portrait d'une tenue : les teintes de secours ne sont photographiées que si quelqu'un les porte
@@ -170,7 +173,7 @@ function refreshSelect(apercu = false) {
     const H = places.humains(S);
     for (const i of H.slice(input.maxHumains(touchDevice))) {
       if (S.cur[i] >= allChars().length) S.cur[i] = 0;
-      places.change(S, i, 2, true);
+      places.change(S, i, S.solo ? -1 : 2, true);
     }
   }
   input.setHumains(places.humains(S), touchDevice);
@@ -307,7 +310,7 @@ function goCarte() {
   G.etape = -1;
   G.nivAt = G.realT;
   G.etCur = Math.min(av.prochaine(G.etoiles), av.ETAPES.length - 1);
-  G.sel.locked[0] = true;
+  G.sel.locked = [true, true, true, true];
   ui.hideHUD();
   ui.setPauseButton(false);
   ui.setTouchVisible(false);
@@ -315,7 +318,7 @@ function goCarte() {
   refreshSelect();
   ui.show('carte');
   ui.setPadsIcon(false);
-  ui.renderCarte(G.etCur, G.etoiles);
+  ui.renderCarte(G.etCur, G.etoiles, places.actives(G.sel).length > 1);
   audio.music('menu');
 }
 
@@ -323,13 +326,13 @@ function etapeVise(k) {
   if (k === G.etCur) return;
   G.etCur = k;
   audio.sfx('move');
-  ui.renderCarte(k, G.etoiles);
+  ui.renderCarte(k, G.etoiles, places.actives(G.sel).length > 1);
 }
 
 function etapeChoix(k) {
   if (G.screen !== 'carte') return;
   G.etCur = k;
-  ui.renderCarte(k, G.etoiles);
+  ui.renderCarte(k, G.etoiles, places.actives(G.sel).length > 1);
   if (!av.ouverte(G.etoiles, k)) return audio.sfx('back');
   audio.sfx('go');
   startEtape(k);
@@ -348,34 +351,39 @@ function sortCarte() {
 }
 
 function startEtape(k) {
+  const S = G.sel;
   const E = av.ETAPES[k];
-  if (G.echecsA !== k) [G.echecsA, G.echecs] = [k, 0];
+  const A = places.actives(S);
+  const cle = `${k}/${A.length}`; // seul ou à deux, les défaites se comptent à part
+  if (G.echecsA !== cle) [G.echecsA, G.echecs] = [cle, 0];
   G.etape = k;
   G.niveau = E.stage;
-  const L = av.combattants(k, { char: allChars()[G.sel.cur[0]].id, alt: 0 }, G.echecs);
+  const L = av.combattants(k, A.map((i) => ({ char: allChars()[S.cur[i]].id, alt: places.tenue(S, i) })), G.echecs);
   G.qui = L.map((_, i) => i);
   G.sim = new Sim(L, { seed: (Math.random() * 2 ** 31) | 0, stage: E.stage, items: G.sel.items });
   G.ai = L.map((c) => (c.cpu ? createAI(c.cpu) : null));
   G.turn = L.map(() => ({}));
-  input.setHumains([0], touchDevice);
-  const seul = L.length === 2;
-  G.labels = L.map((c, i) => (i ? { label: c.char.startsWith('boss-') ? 'BOSS' : seul ? 'ORDI' : `ORDI ${i}`, color: c.char.startsWith('boss-') ? '#7a3fe0' : NUANCES[1][i - 1] } : { label: 'J1', color: PCOLORS[0] }));
+  input.setHumains(A, touchDevice);
+  const n = A.length;
+  const seul = L.length === n + 1;
+  G.labels = L.map((c, i) => (i < n ? { label: `J${i + 1}`, color: PCOLORS[i] } : { label: c.char.startsWith('boss-') ? 'BOSS' : seul ? 'ORDI' : `ORDI ${i - n + 1}`, color: c.char.startsWith('boss-') ? '#7a3fe0' : (n > 1 ? NUANCES_DUO : NUANCES[1])[i - n] }));
   lanceCombat(E.stage);
 }
 
 // Fin d'une étape : les étoiles, et la suite
 function finEtape(W) {
   const k = G.etape;
+  const duo = places.actives(G.sel).length > 1;
   const bravo = !!W && W.team === 0;
   const der = k === av.ETAPES.length - 1;
   if (!bravo) {
     G.echecs++;
     return {
       title: `Étape ${k + 1} : raté !`, boutons: ['Réessayer', 'La carte', 'Autre combattant'],
-      sub: av.viesDe(G.echecs) > av.viesDe(G.echecs - 1) ? 'Coup de pouce : tu auras une vie de plus.' : 'Tu y es presque !',
+      sub: av.viesDe(G.echecs) > av.viesDe(G.echecs - 1) ? `Coup de pouce : ${duo ? 'vous aurez une vie de plus chacun' : 'tu auras une vie de plus'}.` : duo ? 'Vous y êtes presque !' : 'Tu y es presque !',
     };
   }
-  const n = av.etoilesDe(W.stocks);
+  const n = av.etoilesDe(Math.max(...G.sim.fighters.filter((f) => f.team === 0).map((f) => f.stocks))); // à deux : celui qui s'en sort le mieux
   G.echecs = 0;
   G.etoiles[k] = Math.max(G.etoiles[k], n);
   return {
@@ -391,7 +399,7 @@ function suite(i) {
   if (G.etape < 0) return i ? goNiveaux() : startFight();
   if (i) return goCarte();
   // Réussie : la suivante. Ratée : la même.
-  const bravo = G.sim.winner === 0;
+  const bravo = G.sim.fighters[G.sim.winner]?.team === 0;
   startEtape(bravo ? Math.min(G.etape + 1, av.ETAPES.length - 1) : G.etape);
 }
 
@@ -447,7 +455,7 @@ function goResults() {
   const pct = (v) => `${Math.round(v)} %`;
   const n = (v) => String(v);
   const rows = [
-    ...(eq ? [{ label: 'Équipe', vals: F.map((f) => (f.team ? 'Bleue' : 'Rouge')), best: -1 }] : F.length > 2 ? [{ label: 'Place', vals: F.map((f) => (rang(f) === 1 ? '1er' : `${rang(f)}e`)), best: w }] : []),
+    ...(G.etape >= 0 ? [] : eq ? [{ label: 'Équipe', vals: F.map((f) => (f.team ? 'Bleue' : 'Rouge')), best: -1 }] : F.length > 2 ? [{ label: 'Place', vals: F.map((f) => (rang(f) === 1 ? '1er' : `${rang(f)}e`)), best: w }] : []),
     { label: 'Éjections', ...stat('kos', n) },
     { label: 'Vies perdues', ...stat('falls', n, true) },
     { label: 'Dégâts infligés', ...stat('dealt', pct) },
@@ -509,7 +517,7 @@ function apresGeste(son) {
   savePrefs();
 }
 
-// Humain, ordi (niveau 1 à 3) ou personne
+// Humain, ordi (niveau 1 à 3) ou personne. En aventure : un deuxième joueur, ou non
 function changePlace(p, v) {
   const S = G.sel;
   const avant = S.mode[p];
@@ -522,8 +530,9 @@ function changePlace(p, v) {
   }
   G.sel.note = '';
   G.attend = -1;
+  if (S.solo) S.duo = v === 0;
   if (avant < 0) S.cur[p] = places.libre({ ...S, mode: S.mode.map((m, i) => (i === p ? -1 : m)) }, ROSTER.length);
-  if (avant < 0 && S.equipes) S.eq[p] = +(places.actives(S).filter((i) => i !== p && S.eq[i]).length < places.actives(S).length / 2); // la moins nombreuse
+  if (avant < 0 && S.equipes && !S.solo) S.eq[p] = +(places.actives(S).filter((i) => i !== p && S.eq[i]).length < places.actives(S).length / 2); // la moins nombreuse
   apresGeste('move');
   if (v === 0) placeMain(p);
 }
@@ -544,7 +553,7 @@ function agit(p, z, pointeur = false) {
   const t = places.enMain(S, p);
   switch (z?.type) {
     case 'mode': return changePlace(z.p, z.v);
-    case 'plus': return changePlace(z.p, 2);
+    case 'plus': return changePlace(z.p, S.solo ? 0 : 2);
     case 'moins': return changePlace(z.p, -1);
     case 'go': return versNiveaux();
     case 'accueil':
@@ -659,10 +668,11 @@ function majMains(dt) {
 // Une manette sans joueur appuie sur un bouton : elle prend la première place qui n'est pas à un humain
 function rejoint(ev) {
   const S = G.sel;
-  const p = S.mode.findIndex((m) => m !== 0);
+  const p = S.mode.findIndex((m, i) => m !== 0 && (!S.solo || i === 1));
   if (p < 0) return;
   if (S.mode[p] < 0) S.cur[p] = places.libre(S, ROSTER.length);
   places.change(S, p, 0, true);
+  if (S.solo) S.duo = true;
   input.placeManette(ev.pad, p, places.humains(S), touchDevice);
   note(`J${p + 1} entre dans la partie !`);
   apresGeste('ok');
@@ -672,7 +682,7 @@ function rejoint(ev) {
 function selectEvent(ev) {
   const S = G.sel;
   if (ev.player === -2) {
-    if (!S.solo && (ev.type === 'ok' || ev.type === 'start')) rejoint(ev);
+    if (ev.type === 'ok' || ev.type === 'start') rejoint(ev);
     return;
   }
   if (ev.type === 'start') return versNiveaux();

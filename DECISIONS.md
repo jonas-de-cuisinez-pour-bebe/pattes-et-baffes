@@ -506,3 +506,10 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Rage à la dernière vie, sauf pour Braisemort : pouvoirs plus rapprochés, et plus de cadeaux, de tirs, de boulets ou d'ondes.
 - Le boss se présente 2,5 s avant le compte à rebours. Rien de cette mise en scène n'entre dans les règles.
 - Mesuré avec un ordi de niveau 2 à la place du joueur : 16, 16, 6 et 5 victoires sur 16 contre les quatre boss. Image à 8 ms environ en plein combat de boss, 5 ms au calme.
+
+## 24/12/2026 : l'aventure à deux
+
+- Demande de Jonas. Le deuxième joueur est un humain, dans l'équipe du premier : pas de coups entre eux. Une seule progression, seul ou à deux.
+- `versAventure` (places.js) met de côté les places de la baston et les rend en sortant. `S.duo` retient si on joue à deux.
+- Les adversaires à deux sont dans `duo`, étape par étape : deux au plus, car le jeu est fait pour quatre combattants. Aux étapes 5 et 9, ils sont donc deux au lieu de trois, avec plus de vies.
+- Difficulté mesurée avec deux ordis de niveau 2, sur 24 combats : 24 aux étapes 1, 2, 3, 5 et 6, puis 18 (jungle), 11 (planète), 19 (Zorglax), 19 (petite planète), 16 (Barbe-Salée).
