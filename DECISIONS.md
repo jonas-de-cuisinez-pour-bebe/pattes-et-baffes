@@ -565,5 +565,5 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Une vie perdue est notée tout de suite : quitter le combat ne la rend pas. Le continue n'est compté qu'en repartant.
 - Une partie par combattant ou par duo. Les étapes ouvertes se rejouent hors partie : cinq vies, ni trophée ni continue, mais les étoiles comptent.
 - À deux, celui qui est tombé revient avec une vie si l'autre a gagné ; un continue rend cinq vies aux deux.
-- Jonas repartait toujours du début : ses dix étapes étaient déjà réussies, et rien ne disait où il en était. La carte s'ouvre maintenant sur l'étape de la partie en cours. La progression est aussi gardée dans son compte (`data/users/<id>/aventure`), en réunissant toujours les deux copies.
+- Jonas repartait toujours du début : cause pas prouvée. Dans son Chrome, les dix étapes étaient bien gardées ; ailleurs (panneau de l'app Claude, autre navigateur), le stockage est à part et vide. La carte s'ouvre sur l'étape de la partie en cours, et la progression est aussi gardée dans son compte (`data/users/<id>/aventure`), en réunissant toujours les deux copies.
 - Trophée : le modèle du combattant figé, avec un reflet dessiné (matcap). Ni lumière ni reflet calculé, donc rien à payer.
