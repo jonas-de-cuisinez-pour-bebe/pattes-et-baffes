@@ -6,6 +6,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { SPH, mat, add, group, eyes } from './models.js';
 import * as acc from './accessoires.js';
 import * as par from './parures.js';
+import { poing } from './badass.js';
 
 const { sin, cos, PI, abs, max, min, hypot, atan2, sqrt } = Math;
 const clamp = (v, a, b) => min(b, max(a, v));
@@ -91,12 +92,14 @@ export function buildMii(def, pal) {
   R.hips = group(R.body, [0, HIPS, 0]);
   R.upper = group(R.hips);
   R.chest = group(R.upper, [0, 0.5, 0]);
-  R.head = group(R.chest, [0, TETE - HIPS - 0.5, 0]);
+  R.head = group(R.chest, [0, TETE - HIPS - 0.5 - (def.parure ? 0 : 0.035), 0]);
   R.info = { pose: { arm: 0, leg: 0 }, ka: 1, kl: 1 };
   R.morphs = [0, 0, 0];
   const J = (R.J = {});
   const car1 = { mince: 0.86, moyenne: 1, costaude: 1.2 }[T.carrure];
-  const EP = 0.187 + 0.055 * car1; // demi-largeur aux épaules
+  // Carrure de bagarreur ; les boss gardent la leur, leurs costumes sont taillés dessus
+  const FORT = !def.parure;
+  const EP = 0.187 + 0.055 * car1 + (FORT ? 0.035 : 0); // demi-largeur aux épaules
   for (const [k, s] of [['L', 1], ['R', -1]]) {
     const arm = (R[`arm${k}`] = group(R.chest, [s * EP, -0.06, 0]));
     J[`fore${k}`] = group(arm, [0, -0.165, 0]);
@@ -217,7 +220,8 @@ export function buildMii(def, pal) {
   R.eyes.forEach((e, i) => {
     const s = i ? 1 : -1;
     e.rotation.set(0, s * 0.16, s * PLI[1]);
-    e.scale.y = PLI[0];
+    e.scale.y = PLI[0] * (FORT ? 0.94 : 1);
+    if (FORT) { e.rotation.y = s * 0.09; e.children[1].scale.multiplyScalar(0.88); e.children[2].scale.multiplyScalar(0.86); }
   });
   if (T.cils) for (const l of R.lids) {
     const arc = [];
@@ -226,7 +230,7 @@ export function buildMii(def, pal) {
   }
 
   // Sourcils : dans des pivots, ils bougent avec l'humeur
-  const ep = { fins: 0.011, normaux: 0.018, epais: 0.029 }[T.sourcils];
+  const ep = { fins: 0.014, normaux: 0.021, epais: 0.031 }[T.sourcils];
   const by = ey + er * 1.2 * PLI[0] + 0.034 + ep * 0.4;
   const brows = [-1, 1].map((s) => {
     const p = face(ex, by);
@@ -282,15 +286,17 @@ export function buildMii(def, pal) {
   if (repos) bg.scale.x = 1.25;
   R.mimique = (X) => {
     const [fache, souci, joie, jaw] = X;
-    const o = max(jaw * 2.6, repos * (def.mechant ? 1 : 1 - fache) * (1 - souci));
+    const vif = def.mechant ? fache : max(0, fache - 0.82) / 0.18; // la bouche ne se crispe que dans l'effort, au repos il sourit en coin
+    const o = max(jaw * 2.6, repos * (def.mechant ? 1 : 1 - vif) * (1 - souci));
     ouvre.visible = o > 0.12;
     ferme.visible = !ouvre.visible;
     ouvre.scale.set(1 - souci * 0.25, clamp(o, 0.3, 1.15), 1);
-    ferme.scale.y = 1 + joie * 0.4 - souci * 2 - fache * 1.3;
+    ferme.scale.y = 1 + joie * 0.4 - souci * 2 - vif * 1.3;
+    if (FORT) ferme.rotation.z = 0.13 * (1 - vif) * (1 - souci);
     for (const { g, s } of brows) {
       const f = max(0, fache - 0.35) * 1.4;
-      g.rotation.z = s * (f * 0.5 - souci * 0.35 - 0.13);
-      g.position.y = by - f * 0.02 + (souci + joie) * 0.018;
+      g.rotation.z = s * (f * (FORT ? 0.72 : 0.5) - souci * 0.35 - 0.13);
+      g.position.y = by - f * (FORT ? 0.034 : 0.02) + (souci + joie) * 0.018;
     }
   };
 
@@ -439,7 +445,7 @@ export function buildMii(def, pal) {
   const manches = T.haut === 'chemise' || T.haut === 'sweat';
   const PROF = [[-0.09, 0.02], [-0.085, 0.13], [-0.04, 0.175], [0.04, 0.186], [0.14, 0.19], [0.26, 0.205], [0.36, 0.218], [0.43, 0.214], [0.485, 0.18], [0.52, 0.115], [0.54, 0.075]];
   const rayon = (y) => { let i = 1; while (i < PROF.length - 1 && PROF[i][0] < y) i++; const [a, b] = [PROF[i - 1], PROF[i]]; return mix(a[1], b[1], clamp((y - a[0]) / (b[0] - a[0]), 0, 1)); };
-  const large = (y) => mix(1, car1, step(-0.1, 0.12, y));
+  const large = (y) => mix(1, car1, step(-0.1, 0.12, y)) * (FORT ? mix(1, 0.93, step(0, 0.12, y)) * mix(1, 1.2, step(0.12, 0.4, y)) : 1);
   const tronc = [];
   const NR = 64;
   const idx = [];
@@ -458,13 +464,14 @@ export function buildMii(def, pal) {
     if (T.haut === 'raye' && (y * 13.5) % 1 < 0.42) return second;
     return haut;
   }, 'hips', ['upper', (x, y) => step(-0.02, 0.14, y)]);
+  const av = FORT ? 1.17 : 1; // cordons, col et poche suivent le buste élargi
   if (T.haut === 'chemise') {
-    for (const s of [-1, 1]) pose(place(new THREE.BoxGeometry(0.1, 0.05, 0.02), [s * 0.055, 0.485, 0.135 * car1 ** 0.5], [1, 1, 1], [-0.75, s * 0.35, -s * 0.5]), teinte(pal.main, 0.3), 'upper');
-    for (let i = 0; i < 4; i++) { const y = 0.11 + i * 0.09; pose(place(SPH(0.012), [0, y, rayon(y) * car1 * 0.9], [1, 1, 0.6]), '#ffffff', 'upper'); }
+    for (const s of [-1, 1]) pose(place(new THREE.BoxGeometry(0.1, 0.05, 0.02), [s * 0.055, 0.485, 0.135 * car1 ** 0.5 * av], [1, 1, 1], [-0.75, s * 0.35, -s * 0.5]), teinte(pal.main, 0.3), 'upper');
+    for (let i = 0; i < 4; i++) { const y = 0.11 + i * 0.09; pose(place(SPH(0.012), [0, y, rayon(y) * large(y) * 0.9], [1, 1, 0.6]), '#ffffff', 'upper'); }
   }
   if (T.haut === 'sweat') {
-    pose(place(new THREE.TorusGeometry(0.135, 0.05, 10, 24), [0, 0.47, -0.035], [1.1, 1, 0.9], [PI / 2 - 0.35, 0, 0]), teinte(pal.main, -0.15), 'upper');
-    for (const s of [-1, 1]) pose(tube([[s * 0.05, 0.45, 0.165 * car1], [s * 0.055, 0.38, 0.19 * car1], [s * 0.05, 0.31, 0.192 * car1]], 0.007), '#ffffff', 'upper');
+    pose(place(new THREE.TorusGeometry(0.135, 0.05, 10, 24), [0, 0.47, -0.035], [1.1 * av, av, 0.9 * av], [PI / 2 - 0.35, 0, 0]), teinte(pal.main, -0.15), 'upper');
+    for (const s of [-1, 1]) pose(tube([[s * 0.05, 0.45, 0.168 * car1 * av], [s * 0.055, 0.38, 0.192 * car1 * av], [s * 0.05, 0.31, 0.19 * car1 * av]], 0.007), '#ffffff', 'upper');
     pose(place(PTI, [0, 0.13, 0.14 * car1], [0.115, 0.06, 0.05]), teinte(pal.main, -0.12), 'upper');
   }
 
@@ -477,17 +484,19 @@ export function buildMii(def, pal) {
     const z = -y < l1 ? mix(0, z1, -y / l1) : mix(z1, z1 + z2, clamp((-y - l1) / l2, 0, 1));
     return [(d[0] / n) * r, y, (d[2] / n) * r + z];
   }, 14, 24);
-  const gB = mix(1, car1, 0.8);
-  const gJ = mix(1, car1, 0.5);
+  const gB = mix(1, car1, 0.8) * (FORT ? 1.2 : 1);
+  const gJ = mix(1, car1, 0.5) * (FORT ? 1.06 : 1);
+  const gA = FORT ? 1.22 : 1; // avant-bras
   for (const [k, s] of [['L', 1], ['R', -1]]) {
     // Épaule : une boule du vêtement qui relie le buste au bras
     pose(place(PTI, [s * (EP - 0.02), 0.44, 0], [0.09 * gB, 0.082 * gB, 0.086 * gB]), haut, 'upper');
-    pose(membre((manches ? 0.082 : 0.074) * gB, 0.058 * gB, 0.05 * gB, 0.165, 0.155, 0, 0.004), (x, y) => (y > (manches ? -0.29 : -0.115) ? (T.haut === 'raye' && ((y + 1) * 13.5) % 1 < 0.42 ? second : haut) : peau), `arm${k}`, [`fore${k}`, (x, y) => step(-0.125, -0.205, y)]);
+    pose(membre((manches ? 0.082 : 0.074) * gB, 0.058 * gB * gA, 0.05 * gB * gA, 0.165, 0.155, 0, 0.004), (x, y) => (y > (manches ? -0.29 : -0.115) ? (T.haut === 'raye' && ((y + 1) * 13.5) % 1 < 0.42 ? second : haut) : peau), `arm${k}`, [`fore${k}`, (x, y) => step(-0.125, -0.205, y)]);
     if (!manches) pose(boule((d) => [d[0] * 0.083 * gB, -0.05 + d[1] * 0.08, d[2] * 0.083 * gB], 18, 14), (x, y) => (T.haut === 'raye' && ((y + 1) * 13.5) % 1 < 0.42 ? second : haut), `arm${k}`);
     const croc = T.crochet === 'deux' || T.crochet === (s > 0 ? 'gauche' : 'droite');
     if (croc) acc.crochet(outils, k);
+    else if (FORT) pose(place(poing(s, '#ffffff'), [0, 0.012, 0], [1.2, 1.2, 1.2]), peau, `hand${k}`);
     else pose(place(PTI, [0, -0.055, 0], [0.066, 0.076, 0.07]), peau, `hand${k}`);
-    if (!croc) pose(place(PTI, [-s * 0.045, -0.035, 0.045], [0.026, 0.045, 0.028], [0.5, 0, -s * 0.5]), peau, `hand${k}`);
+    if (!croc && !FORT) pose(place(PTI, [-s * 0.045, -0.035, 0.045], [0.026, 0.045, 0.028], [0.5, 0, -s * 0.5]), peau, `hand${k}`);
     pose(membre(0.112 * gJ, 0.092 * gJ, 0.082 * gJ, 0.19, 0.18, 0.02, -0.032), pant, `leg${k}`, [`shin${k}`, (x, y) => step(-0.14, -0.24, y)]);
     pose(boule((d) => [d[0] * 0.082, max(-0.062, -0.022 + d[1] * 0.068 * (d[2] < 0 ? 1 : 1 - d[2] * 0.25)), 0.045 + d[2] * 0.135], 24, 18), teinte(pal.main, clair ? -0.3 : 0.08), `foot${k}`);
     pose(boule((d) => [d[0] * 0.088, clamp(-0.062 + d[1] * 0.05, -0.085, -0.048), 0.047 + d[2] * 0.143], 24, 10), def.mechant ? '#17141a' : '#f7f4ee', `foot${k}`);
@@ -521,8 +530,8 @@ export function buildMii(def, pal) {
     } else lame = acc.sabre(ms);
     lame.castShadow = true;
     if (T.crochet === 'deux') {
-      lame.position.set(0.2 * car1, 0.1, 0.02);
-      lame.rotation.set(PI + 0.55, 0, -0.12);
+      lame.position.set(0.21 * car1, 0.17, 0.02);
+      lame.rotation.set(PI + 1.05, 0, -0.12);
       R.hips.add(lame);
     } else {
       const droite = T.crochet !== 'droite';

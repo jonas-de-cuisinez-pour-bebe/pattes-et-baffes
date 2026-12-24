@@ -5,8 +5,9 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import { isWeapon } from './items.js';
-import { hasSculpt, addSculpt, poseSculpt } from './sculpt.js';
+import { hasSculpt, addSculpt, poseSculpt, devant } from './sculpt.js';
 import { buildMii } from './mii.js';
+import { poing, taillePoing } from './badass.js';
 
 const GEO = new Map();
 const geo = (key, make) => {
@@ -258,7 +259,15 @@ function sculpted(R, M, B, pal) {
   const { at, ka, kl } = R.info;
   const [ex, ey, ez, er] = at.eye;
   eyes(R, M, { x: ex, y: ey, r: er, z: ez, slit: K.slit });
-  R.eyes.forEach((e, i) => e.rotation.set(K.top ? -0.25 : 0, (i ? 1 : -1) * 0.2, 0));
+  R.eyes.forEach((e, i) => {
+    e.rotation.set(K.top ? -0.2 : 0, (i ? 1 : -1) * 0.09, 0);
+    e.children[1].scale.multiplyScalar(0.86); // petites pupilles, regard fixe
+    e.children[2].scale.multiplyScalar(0.82);
+    e.scale.set(1.08, 0.94, 1);
+    const g = group(e, [0, er, er * 0.5]);
+    add(g, SPH(1), M.arcade, [0, 0, 0], [er * 1.32, er * 0.34, er * 0.55]);
+    (R.arcades ||= []).push({ g, s: i ? 1 : -1, r: er * (K.top ? 0.86 : 1), pente: K.top ? 0.4 : 0.62 });
+  });
   const [ny, nz] = at.nose;
   if (K.nez) add(R.head, SPH(1), M.nose, [0, ny, nz], K.nez);
   // Bouche : gorge, langue et petites dents, cachées quand elle est fermée
@@ -280,6 +289,10 @@ function sculpted(R, M, B, pal) {
     const L = nz - jz; // longueur de la bouche
     add(R.head, SPH(0.05), gum, [0, jy - 0.005, jz + L * 0.33], [0.95, 0.35, L * 8]);
     add(J.jaw, SPH(0.03), tongue, [0, 0.024, L * 0.42], [0.8, 0.4, L * 9]);
+    if (id !== 'elephant') {
+      const x = { ours: 0.075, lion: 0.066, cochon: 0.128 }[id] || 0.05;
+      add(R.head, CONE(0.013, 0.05), M.claw, [x, jy + 0.004, devant(R, x, jy + 0.012) + 0.001], [1, 1, 1], [Math.PI - 0.1, 0, 0]); // le croc qui dépasse
+    }
     if (K.crocs) for (const s of [-1, 1]) add(R.head, CONE(0.009, 0.035), M.claw, [s * 0.027, jy - 0.018, nz - 0.085], [1, 1, 1], [Math.PI, 0, 0]);
     if (K.dents) for (const s of [-1, 1]) add(R.head, BOX(0.026, 0.042, 0.014), M.eyeW, [s * 0.014, jy - 0.022, nz - 0.03]);
   }
@@ -291,23 +304,24 @@ function sculpted(R, M, B, pal) {
   const [h, fo, fz] = { renard: [1, 1, 1], ours: [1.25, 1.25, 1], lapin: [0.92, 1.05, 1.35], chat: [0.95, 0.92, 1], lion: [1.12, 1.1, 1], elephant: [1.2, 1.2, 1] }[id] || [1, 1, 1];
   const pad = PADS[id] && mat(PADS[id], 0.65);
   if (pad) R.mats.push(pad);
+  const tp = taillePoing(id);
   const claws = id === 'ours' || id === 'lion' || id === 'chat';
   for (const k of ['R', 'L']) {
     const foot = J[`foot${k}`];
     const hand = J[`hand${k}`];
+    add(hand, poing(k === 'L' ? 1 : -1, pal[{ renard: 'dark', chat: 'light' }[id] || 'main'], id === 'grenouille' || id === 'elephant' ? 3 : 4), M.skin, [0, 0.012, 0], [tp, tp, tp]);
     if (pad) {
       add(foot, SPH(0.04), pad, [0, -0.079, 0.06 * fo * fz], [1.25 * fo, 0.4, 1.15 * fo * fz]);
       for (const i of [-1, 0, 1]) add(foot, SPH(0.018), pad, [i * 0.058 * fo, -0.082, (0.18 - Math.abs(i) * 0.02) * fo * fz], [fo, 0.45, 1.3 * fo]);
-      add(hand, SPH(0.034), pad, [0, -0.06 * h, 0.057 * h], [1.2 * h, h, 0.5 * h]);
     }
     for (const i of [-1, 0, 1]) {
       const a = Math.abs(i);
       if (claws) {
-        add(hand, CONE(0.011 * h, 0.042 * h), M.claw, [i * 0.064 * h, -(0.205 - a * 0.012) * h, 0.068 * h], [1, 1, 1], [Math.PI - 0.6, 0, 0]);
+        add(hand, CONE(0.012 * tp, 0.036 * tp), M.claw, [(i * 0.048 + (k === 'L' ? 0.018 : -0.018)) * tp, -0.05 * tp, 0.078 * tp], [1, 1, 1], [0.35, 0, 0]);
         add(foot, CONE(0.011 * fo, 0.04 * fo), M.claw, [i * 0.064 * fo, -0.055, (0.236 - a * 0.022) * fo], [1, 1, 1], [Math.PI / 2 + 0.3, 0, 0]);
       }
       if (id === 'elephant') {
-        add(hand, SPH(0.03), M.claw, [i * 0.055, -0.12, 0.078 - a * 0.012], [1, 0.9, 0.5]);
+        add(hand, SPH(0.02), M.claw, [i * 0.056 * tp, -(0.142 - a * 0.008) * tp, 0.034 * tp], [1.5, 0.8, 1.3]);
         add(foot, SPH(0.036), M.claw, [i * 0.075, -0.05, 0.158 - a * 0.024], [1, 0.95, 0.5], [0, i * 0.5, 0]);
       }
     }
@@ -334,6 +348,7 @@ export function buildModel(def, pal) {
     M.skin = mat('#ffffff', def.id === 'grenouille' ? 0.38 : 0.8); // la grenouille est mouillée
     M.skin.vertexColors = true;
     M.claw = mat('#f4ead6', 0.4);
+    M.arcade = mat(new THREE.Color(pal.main).multiplyScalar(0.8), 0.8);
     M.lid = mat(new THREE.Color(pal.main).multiplyScalar(0.86), 0.8);
   }
   const R = { def, mats: Object.values(M), eyes: [], lids: [], ears: [], tail: null, tongue: null, trunk: null };
@@ -507,6 +522,22 @@ function stance(P, time) {
   P.tail = [Math.sin(time * 2.1) * 0.15, Math.sin(time * 1.7) * 0.3, 0];
 }
 
+// Garde de boxeur : poings devant le menton, jambes écartées, genoux pliés
+function garde(P, time, R) {
+  stance(P, time);
+  if (R.def.parure) return; // les boss gardent leur pose : armes et robes sont réglées dessus
+  const b = Math.sin(time * 3.2);
+  P.armR = [-1.2 + b * 0.05, 0.3, -0.32];
+  P.armL = [-1.42 + b * 0.06, -0.3, 0.32];
+  P.elbR = 1.8;
+  P.elbL = 1.5;
+  P.legR = [0.34, 0, -0.3];
+  P.legL = [-0.36, 0, 0.3];
+  P.y = -0.035 + b * 0.012;
+  P.lean = 0.12;
+  P.head = [0.05, 0, 0];
+}
+
 function run(P, ph) {
   const s = Math.sin(ph);
   P.legR = [s * 0.95, 0, -0.05];
@@ -564,16 +595,16 @@ function hurt(P, f, time) {
   }
 }
 
-function attack(P, f, time) {
+function attack(P, f, time, R) {
   const m = f.move;
-  if (!m) return stance(P, time);
+  if (!m) return garde(P, time, R);
   const A = ANIMS[m.anim] || ANIMS.punch;
   if (m.air) air(P, f, time);
-  else stance(P, time);
+  else garde(P, time, R);
   P.flip = 0;
   const base = ZERO();
   if (m.air) air(base, { ...f, djT: 99 }, time);
-  else stance(base, time);
+  else garde(base, time, R);
   const F0 = m.first;
   const F1 = m.last;
   const T = m.total;
@@ -602,7 +633,7 @@ export function animate(R, f, time) {
       run(P, f.runPhase || 0);
       break;
     case 'crouch':
-      stance(P, time);
+      garde(P, time, R);
       P.sq = 0.74;
       P.y = -0.08;
       P.legR = [-0.9, 0, -0.25];
@@ -632,12 +663,12 @@ export function animate(R, f, time) {
       P.lean = 0.5;
       break;
     case 'jumpsquat':
-      stance(P, time);
+      garde(P, time, R);
       P.sq = 0.82;
       P.y = -0.05;
       break;
     case 'land': {
-      stance(P, time);
+      garde(P, time, R);
       const k = clamp01(f.t / Math.max(1, f.landLag || 4));
       P.sq = 0.84 + 0.16 * k;
       P.y = -0.06 * (1 - k);
@@ -737,7 +768,7 @@ export function animate(R, f, time) {
       break;
     }
     case 'attack':
-      attack(P, f, time);
+      attack(P, f, time, R);
       break;
     case 'hitstun':
       hurt(P, f, time);
@@ -843,7 +874,7 @@ export function animate(R, f, time) {
       break;
     }
     default:
-      stance(P, time);
+      garde(P, time, R);
   }
   // Objet en main : le bras droit le tient devant soi (l'arme pointée vers l'avant),
   // ou le parapluie ouvert au-dessus de la tête pendant qu'on plane
@@ -859,6 +890,7 @@ export function animate(R, f, time) {
       P.grip = 0;
     } else if (HOLD.has(f.state)) {
       const run = f.state === 'run' ? Math.sin(f.runPhase || 0) * 0.12 : 0;
+      P.elbR = Math.min(P.elbR, 1.25);
       if (isWeapon(it)) {
         P.armR = [-0.85 + run, 0, -0.3];
         P.grip = -1.1;
@@ -866,7 +898,7 @@ export function animate(R, f, time) {
     }
   }
   // Regard : décidé en attaque, inquiet quand il encaisse, ravi quand il gagne
-  P.brow = { attack: 0.75, throw: 0.6, cast: 0.9, roar: 1, run: 0.4, hitstun: -0.5, knock: -0.4, dizzy: -0.5, ledge: -0.35, win: -0.15 }[f.state] ?? 0.12;
+  P.brow = { attack: 0.75, throw: 0.6, cast: 0.9, roar: 1, run: 0.6, hitstun: -0.5, knock: -0.4, dizzy: -0.5, ledge: -0.35, win: 0.35 }[f.state] ?? (R.def.parure ? 0.12 : 0.72);
   if (R.def.mechant) P.brow = Math.max(P.brow, R.def.mechant);
   // clignement des yeux
   const bt = (time + R.blink) % 3.7;
@@ -907,5 +939,11 @@ function applyPose(R, P) {
   // Paupières : fermeture (clignement, douleur) et expression (sourcils froncés ou levés)
   if (!R.J) for (const e of R.eyes) e.scale.y = P.eyes;
   const shut = 1 - P.eyes;
-  for (const l of R.lids) l.rotation.set(-0.92 + shut * 1.75 + Math.max(0, P.brow) * 0.42, 0, -l.userData.s * P.brow * 0.75, 'ZXY');
+  for (const l of R.lids) l.rotation.set(-0.92 + shut * 1.75 + Math.max(0, P.brow) * 0.68, 0, l.userData.s * P.brow * 0.62, 'ZXY');
+  // Arcades : elles plongent vers le nez dans la colère, remontent dans la peur
+  if (R.arcades) for (const { g, s, r, pente } of R.arcades) {
+    const b = P.brow;
+    g.position.y = r * (0.98 - Math.max(0, b) * 0.3 + Math.max(0, -b) * 0.3);
+    g.rotation.z = s * b * pente;
+  }
 }

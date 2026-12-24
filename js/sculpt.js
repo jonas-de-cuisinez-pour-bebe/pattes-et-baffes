@@ -10,6 +10,7 @@ import * as chat from './sculpt/chat.js';
 import * as elephant from './sculpt/elephant.js';
 import * as cochon from './sculpt/cochon.js';
 import * as lion from './sculpt/lion.js';
+import { carrure, remodele } from './badass.js';
 
 const DATA = { renard, ours, lapin, grenouille, chat, elephant, cochon, lion };
 const off = new URLSearchParams(globalThis.location?.search || '').get('sculpture') === '0';
@@ -119,7 +120,11 @@ export function addSculpt(R, pal, skinM, hips) {
 
   R.root.updateMatrixWorld(true);
   const bone = (n) => ({ hips: R.hips, upper: R.upper, head: R.head, tail1: R.tail }[n] || (n.startsWith('trunk') ? R.trunk[n[5] - 1] : R[n] || J[n]));
-  const skeleton = new THREE.Skeleton(INFO.bones.map(bone));
+  const os = INFO.bones.map(bone);
+  const C = carrure(R, at, os);
+  const L = load(R.def.id);
+  if (!L.fait) { remodele(L.g, R.def.id, INFO.bones, C); L.fait = true; }
+  const skeleton = new THREE.Skeleton(os);
   const skin = new THREE.SkinnedMesh(paint(R.def.id, pal), skinM);
   skin.frustumCulled = false;
   skin.castShadow = true;
@@ -135,6 +140,15 @@ export function addSculpt(R, pal, skinM, hips) {
   box.visible = false;
   R.head.add(box);
   return J;
+}
+
+// Où est la peau du visage, vue de face, au point (x, y) du repère de la tête
+export function devant(R, x, y) {
+  const p = load(R.def.id).g.attributes.position;
+  const y0 = R.hips.position.y + 0.5 + R.head.position.y + y;
+  let z = 0;
+  for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) - x) < 0.016 && Math.abs(p.getY(i) - y0) < 0.016) z = Math.max(z, p.getZ(i));
+  return z;
 }
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -157,15 +171,17 @@ export function poseSculpt(R, P, f, time) {
     const b = P[`elb${k}`] * (1 - 0.75 * up);
     arm.rotation.x += b * 0.5;
     J[`fore${k}`].rotation.x = -b;
-    J[`hand${k}`].rotation.x = b * 0.5;
+    // Poing dans l'axe de l'avant-bras, sauf s'il tient quelque chose
+    J[`hand${k}`].rotation.x = b * (f.item || (R.epee && k === (R.epeeD ? 'R' : 'L')) ? 0.5 : 0.08);
     // Jambes : au sol, le genou plie juste ce qu'il faut pour que le pied reste posé
     const leg = R[`leg${k}`];
     const r = leg.rotation.x;
     let kn = P[`knee${k}`];
     const kick = Math.abs(r) > 0.85 && st === 'attack';
-    if (planted && !kick) kn = 2 * Math.acos(clamp((1 - (0.03 - P.y) / (0.37 * kl)) / Math.cos(r), 0.25, 1));
+    if (planted && !kick) kn = 2 * Math.acos(clamp((1 - (0.03 - P.y) / (0.37 * kl)) / (Math.cos(r) * Math.cos(leg.rotation.z)), 0.25, 1));
     leg.rotation.x = r - kn * 0.5;
     J[`shin${k}`].rotation.x = kn;
+    J[`foot${k}`].rotation.z = planted && !kick ? -leg.rotation.z : 0; // semelle à plat malgré les jambes écartées
     J[`foot${k}`].rotation.x = planted && !kick ? -(r + kn * 0.5) : -kn * 0.5 + (inAir || kick ? 0.45 : 0);
   }
   if (planted) R.body.position.y -= 0.03;
@@ -181,9 +197,9 @@ export function poseSculpt(R, P, f, time) {
 
   // Visage : colère, souci, joie, bouche
   let [fache, souci, joie, jaw] = {
-    run: [0.45, 0, 0, 0.06], hitstun: [0, 1, 0, 0.42], knock: [0, 1, 0, 0.3], dizzy: [0, 0.8, 0, 0.2], ledge: [0, 0.9, 0, 0.16],
-    win: [0, 0, 1, 0.4], wave: [0, 0, 1, 0.24], clap: [0, 0, 0.8, 0.1], throw: [0.8, 0, 0, 0.2], cast: [1, 0, 0, 0.12], roar: [1, 0, 0, 0.46], climb: [0.6, 0, 0, 0.05],
-  }[st] || [0.15, 0, 0.25, 0];
+    run: [0.85, 0, 0, 0.08], hitstun: [0, 1, 0, 0.42], knock: [0, 1, 0, 0.3], dizzy: [0, 0.8, 0, 0.2], ledge: [0, 0.9, 0, 0.16],
+    win: [0.55, 0, 0.8, 0.4], wave: [0, 0, 1, 0.24], clap: [0, 0, 0.8, 0.1], throw: [0.8, 0, 0, 0.2], cast: [1, 0, 0, 0.12], roar: [1, 0, 0, 0.46], climb: [0.6, 0, 0, 0.05],
+  }[st] || [0.8, 0, 0.3, 0];
   if (st === 'attack' && f.move) {
     fache = 1;
     joie = 0;

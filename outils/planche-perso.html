@@ -8,7 +8,7 @@ import { BOSS } from '../js/roster.js';
 import '../js/aventure.js'; // ?boss=1 : les quatre boss côte à côte
 const q = new URLSearchParams(location.search), an = (q.get('anim') || 'idle').split(',');
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
-r.setPixelRatio(2); r.setSize(innerWidth, innerHeight, false); r.setClearColor('#bcd3e6'); r.toneMapping = THREE.NeutralToneMapping;
+r.setPixelRatio(2); r.setSize(innerWidth, innerHeight, false); r.setClearColor(q.get('fond') || '#bcd3e6'); r.toneMapping = THREE.NeutralToneMapping;
 const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, innerWidth / innerHeight, 0.1, 100);
 s.add(new THREE.HemisphereLight('#d9eeff', '#ecc59c', 1.8)); const k = new THREE.DirectionalLight('#fff3df', 2.6); k.position.set(-5, 8, 9); s.add(k);
 const VAR = [{ peau: '#f3c6a5', cheveux: '#5a3a24' }, { peau: '#8a5635', cheveux: '#17120f', haut_c: '#f0c030' }, { peau: '#e6b08c', cheveux: '#17120f', haut_c: '#4aa35a' }, { peau: '#fbdcc8', cheveux: '#a8431f', haut_c: '#7b4fb0', taches: true }];
