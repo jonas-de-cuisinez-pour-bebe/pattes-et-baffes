@@ -105,7 +105,7 @@ Une arme lancée exprès touche une fois, puis retombe sans danger et se ramasse
   - **Baobabs** : ils poussent, rougissent, explosent et disparaissent (5 s en tout).
 - **Plage aux trois mondes**, d'après trois dessins. On change de scène toutes les 30 secondes.
   - **Plateforme** : elle sort à 22 secondes, avec un compte à rebours avant le départ. Elle s'élève lentement : on peut encore sauter dessus du sol pendant une bonne seconde. La marée monte derrière elle et noie qui reste en bas (une vie).
-  - **Vol** : quatre nuages bien blancs, sur les côtés, servent de marches pour remonter. Rien en dessous : qui tombe perd une vie, sauf tout à la fin, quand le nouveau monde arrive. On ne s'y noie pas pendant les sept premières secondes.
+  - **Vol** : six nuages bien blancs, sur les côtés et sous la plateforme, servent de marches pour remonter. Plus bas, le vide : qui tombe perd une vie, sauf tout à la fin, quand le nouveau monde arrive. On ne s'y noie pas pendant les sept premières secondes.
   - **Scène 1, la grande plage** : l'eau est à gauche, on s'y enfonce et on se noie si on y reste. Le toit du marchand de glaces fait rebondir. Trois plateformes dans le palmier.
   - **Scène 2, la petite île** : très peu de place, un feu de camp qui brûle les fesses, un petit palmier à cinq plateformes.
   - **Scène 3, la mer au poisson** : du sable aux deux bouts, de l'eau au milieu où l'on tient un moment. Toutes les 10 secondes environ, des bulles, puis le gros poisson saute. Sa gueule emporte au fond (une vie).

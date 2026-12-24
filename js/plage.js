@@ -22,8 +22,8 @@ export const FLY = 360; // le voyage ; on change de scène au milieu
 export const LOW = 85; // de combien le monde s'éloigne
 export const DOCK = 110; // l'arrivée : elle descend vers sa place
 export const STAY = 250; // puis elle attend un peu avant de s'enfoncer
-// Les nuages où l’on tient debout, à hauteur de la plateforme ; rien dessous : [centre, hauteur, demi-largeur]
-export const CLOUDS = [[-7.6, 5.0, 1.5], [7.6, 5.0, 1.5], [-11, 7.4, 1.4], [11, 7.4, 1.4]];
+// Les nuages où l’on tient debout ; entre eux et plus bas, le vide : [centre, hauteur, demi-largeur]
+export const CLOUDS = [[-7.6, 5.0, 1.5], [7.6, 5.0, 1.5], [-11, 7.4, 1.4], [11, 7.4, 1.4], [-4.6, 2.0, 1.7], [4.6, 2.0, 1.7]];
 export const CLOUD_IN = 40;
 export const CLOUD_OUT = FLY - 40;
 export const FOND = -11; // plus bas pendant le voyage, une vie de perdue

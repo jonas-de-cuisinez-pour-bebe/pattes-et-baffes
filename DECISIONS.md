@@ -525,5 +525,5 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 
 ## 24/12/2026 : plage, on peut tomber pendant le voyage
 
-- Demande de Jonas : trop facile, les nuages rattrapaient toujours. Le matelas du bas et les deux nuages sous la plateforme sont retirés ; il en reste quatre sur les côtés.
+- Demande de Jonas : trop facile, les nuages rattrapaient toujours. Le matelas du bas est retiré. Les six nuages séparés restent, y compris les deux sous la plateforme (Jonas les veut).
 - Tomber coûte une vie (`FOND`). Quand le nouveau monde arrive (dernière seconde), il cueille encore.
