@@ -2,7 +2,9 @@
 // son palmier, l'arbre à échelle, le pont de rondins et son hérisson, les sables mouvants, l'arbre du singe.
 // Les règles sont dans jungle.js ; ici on ne fait que dessiner. Tout ce qui est fixe tient en un maillage.
 
+import { objet } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
+import { peinture, greffe } from './beau/matieres.js';
 import { merge, makeCrowd, makeMotes, paintMat } from './details.js';
 import { BLOB, limb, bark, makeLeaves } from './foret.js';
 import { ARM } from './jungle.js';
@@ -45,7 +47,8 @@ export function frond(len, droop, width) {
   return g;
 }
 
-function makeMonkey() {
+function makeMonkey(...a) { return objet(makeMonkey0)(...a); }
+function makeMonkey0() {
   const g = new THREE.Group();
   const D = '#6b3f24';
   const L = '#e2b07c';
@@ -84,7 +87,8 @@ function cocoGeo() {
   return (COCO = merge(p));
 }
 
-function makeHog() {
+function makeHog(...a) { return objet(makeHog0)(...a); }
+function makeHog0() {
   const g = new THREE.Group();
   const p = [[BALL, '#c99a6c', [0, 0.3, 0], [0.42, 0.26, 0.3]], [CONE5, '#d8ad80', [0.5, 0.26, 0], [0.17, 0.36, 0.17], [0, 0, -Math.PI / 2]], [BALL, '#ff9bb0', [0.7, 0.27, 0], 0.075], [BALL, '#1d120c', [0.46, 0.37, 0.15], 0.045], [BALL, '#ffffff', [0.475, 0.385, 0.185], 0.014], [BALL, '#c99a6c', [0.3, 0.5, 0.14], [0.08, 0.09, 0.04]]];
   for (const x of [-0.22, 0.2]) for (const z of [-0.14, 0.16]) p.push([CYL, '#8a5f3c', [x, 0.07, z], [0.055, 0.16, 0.055]]);
@@ -105,7 +109,8 @@ function makeHog() {
   return { g, spikes };
 }
 
-function makeFlower(q) {
+function makeFlower(...a) { return objet(makeFlower0)(...a); }
+function makeFlower0(q) {
   const g = new THREE.Group();
   g.position.set(q.x, q.y, 0);
   g.add(new THREE.Mesh(merge([[limb([[0, -0.9, -2.4, 0.3], [0, 0, -1.4, 0.24], [0, 0.4, -0.5, 0.2], [0, q.h - 0.3, 0, 0.26]], 8), '#6fae36']]), paintMat));
@@ -133,7 +138,7 @@ function makeFlower(q) {
   }
   p.push([BALL, '#ffd52e', [0, 0.16, 0], [0.5, 0.2, 0.42]]);
   for (let i = 0; i < 12; i++) p.push([BALL, i % 2 ? '#ffb52e' : '#ffe978', [Math.cos(i * 0.52) * 0.4, 0.27, Math.sin(i * 0.52) * 0.34], 0.09]);
-  const m = new THREE.Mesh(merge(p), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(merge(p), peinture({ vertexColors: true, side: THREE.DoubleSide }));
   m.castShadow = true;
   cup.add(m);
   g.add(cup);
@@ -231,8 +236,8 @@ export function makeJungle(S) {
   const sandGeo = new THREE.PlaneGeometry(sw, 5.5, 52, 16);
   sandGeo.rotateX(-Math.PI / 2);
   const sandT = { value: 0 };
-  const sandMat = new THREE.MeshLambertMaterial({ color: '#d9a34a' });
-  sandMat.onBeforeCompile = (s) => {
+  const sandMat = peinture({ color: '#d9a34a' });
+  greffe(sandMat, { genre: 'terre', cle: 'sable', suite: (s) => {
     s.uniforms.sandT = sandT;
     s.vertexShader = 'varying vec2 vS;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vS = position.xz;');
     s.fragmentShader = 'uniform float sandT;\nvarying vec2 vS;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -241,7 +246,7 @@ export function makeJungle(S) {
       float w = sin(r * 5.5 + sandT * 1.3 + sin(atan(q.y, q.x) * 3.0) * 0.8);
       float w2 = sin(vS.x * 3.1 - sandT * 0.5 + sin(vS.y * 4.0));
       diffuseColor.rgb *= 0.9 + 0.13 * smoothstep(-0.2, 0.9, w) + 0.05 * w2 - 0.2 * exp(-r * r * 0.7);`);
-  };
+  } });
   const sand = new THREE.Mesh(sandGeo, sandMat);
   sand.position.set(sx, 0.005, -1.24);
   sand.receiveShadow = true;
@@ -383,7 +388,7 @@ export function makeJungle(S) {
   const wood = new THREE.Mesh(merge(parts), paintMat);
   wood.receiveShadow = true;
   g.add(wood);
-  const green = new THREE.Mesh(merge(leafy), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const green = new THREE.Mesh(merge(leafy), peinture({ vertexColors: true, side: THREE.DoubleSide }));
   g.add(green);
   const { mesh: leaf, wind } = makeLeaves(leaves, R);
   g.add(leaf);

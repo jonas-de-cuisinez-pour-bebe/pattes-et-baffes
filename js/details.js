@@ -2,48 +2,15 @@
 // Règle : tout ce qui est fixe est fondu en un seul maillage (couleurs sur les points), tout ce qui
 // se répète passe en instances. Aucun matériau à texture, aucune ombre portée : presque gratuit.
 
+import { objet } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
+import { merge, sapin } from './beau/formes.js';
+import { peinture } from './beau/matieres.js';
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-export const paintMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-
-const E = new THREE.Euler();
-const Q = new THREE.Quaternion();
-const M4 = new THREE.Matrix4();
-const VP = new THREE.Vector3();
-const VS = new THREE.Vector3();
-
-// Une pièce : [géométrie, couleur ou fonction(x, y, z des points de la pièce) → couleur, position, échelle, rotation, facettes]
-export function merge(parts) {
-  const pos = [];
-  const nor = [];
-  const col = [];
-  const c = new THREE.Color();
-  for (const [geo, color, p = [0, 0, 0], s = 1, r = [0, 0, 0], flat = false] of parts) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    const local = g.attributes.position.array.slice();
-    const S = Array.isArray(s) ? s : [s, s, s];
-    M4.compose(VP.set(...p), Q.setFromEuler(E.set(...r)), VS.set(...S));
-    g.applyMatrix4(M4);
-    if (flat) g.computeVertexNormals();
-    const a = g.attributes.position.array;
-    for (let i = 0; i < a.length; i += 3) {
-      pos.push(a[i], a[i + 1], a[i + 2]);
-      nor.push(g.attributes.normal.array[i], g.attributes.normal.array[i + 1], g.attributes.normal.array[i + 2]);
-      if (typeof color === 'function') {
-        const t = i - (i % 9); // une couleur par triangle, prise à son centre
-        c.set(color((local[t] + local[t + 3] + local[t + 6]) / 3, (local[t + 1] + local[t + 4] + local[t + 7]) / 3, (local[t + 2] + local[t + 5] + local[t + 8]) / 3));
-      } else c.set(color);
-      col.push(c.r, c.g, c.b);
-    }
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return out;
-}
+export const paintMat = peinture({ vertexColors: true });
+export { merge };
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const BALL = new THREE.SphereGeometry(1, 10, 7);
@@ -117,10 +84,16 @@ export function islandGeo(k) {
 export function cloudGeo(i) {
   const n = 4 + (i % 3);
   const puff = new THREE.SphereGeometry(1, 14, 10);
+  const R = rng(77 + i * 13);
   const parts = [];
   for (let j = 0; j < n; j++) {
     const mid = j > 0 && j < n - 1 ? 0.45 : 0;
-    parts.push([puff, '#ffffff', [j * 1.25 - n * 0.62, Math.sin(j * 1.7 + i) * 0.3 + mid * 0.5, (j % 2) * 0.5], 0.9 + Math.abs(Math.sin(j * 2.3 + i)) * 0.4 + mid]);
+    parts.push([puff, '#ffffff', [j * 1.25 - n * 0.62, Math.sin(j * 1.7 + i) * 0.3 + mid * 0.5, (j % 2) * 0.5], 0.9 + Math.abs(Math.sin(j * 2.3 + i)) * 0.4 + mid, [0, j, 0], false, 'neige']);
+    // de plus petites volutes tout autour, plates dessous
+    for (let k = 0; k < 9; k++) {
+      const a = R() * 6.28, h = R() * 0.9 - 0.15, r = 0.95 + Math.abs(Math.sin(j * 2.3 + i)) * 0.4 + mid, q = Math.sqrt(1 - Math.min(0.9, h * h));
+      parts.push([puff, '#ffffff', [j * 1.25 - n * 0.62 + Math.cos(a) * q * r * 0.92, Math.sin(j * 1.7 + i) * 0.3 + mid * 0.5 + h * r * 0.95, (j % 2) * 0.5 + Math.sin(a) * q * r * 0.8], 0.28 + R() * 0.38, [0, k, 0], false, 'neige']);
+    }
   }
   const g = merge(parts);
   const no = g.attributes.normal.array;
@@ -136,7 +109,8 @@ export function cloudGeo(i) {
 
 // ---------------------------------------------------------------- Le monde autour (les deux niveaux)
 
-export function makeSkyLife(scene) {
+export function makeSkyLife(...a) { return objet(makeSkyLife0)(...a); }
+function makeSkyLife0(scene) {
   const balloons = [];
   const envelope = new THREE.SphereGeometry(1, 16, 12);
   for (const [a, b, x, y, z, s] of [['#e2493f', '#fff1dc', -23, 9, -64, 3.4], ['#3f7fd0', '#ffd36b', 34, 15, -96, 4], ['#5fae6b', '#fff1dc', 6, 24, -150, 5]]) {
@@ -253,7 +227,8 @@ function fanGeo(kind) {
 }
 
 // Gradins flottants : [x, y, z, rotation]. Le public sautille, et bondit pendant quelques secondes après un K.-O.
-export function makeCrowd(group, stands, cloth) {
+export function makeCrowd(...a) { return objet(makeCrowd0)(...a); }
+function makeCrowd0(group, stands, cloth) {
   const wood = [];
   const seats = [];
   const R = rng(777);
@@ -279,7 +254,7 @@ export function makeCrowd(group, stands, cloth) {
     }
   }
   group.add(new THREE.Mesh(merge(wood), paintMat));
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const mat = peinture({ vertexColors: true });
   const sets = [0, 1, 2].map((k) => {
     const list = seats.filter((_, i) => i % 3 === k);
     const m = new THREE.InstancedMesh(fanGeo(k), mat, list.length);
@@ -365,7 +340,7 @@ export function arenaDetails(g, B, W, D) {
   const zB = -D / 2 - 0.1;
   const X = W / 2 - 0.5;
   for (const s of [-1, 1]) {
-    parts.push([CYL, '#9a6b3f', [s * X, 2.35, zB], [0.07, 5.5, 0.07]], [BALL, '#e5b24a', [s * X, 5.2, zB], 0.15]);
+    parts.push([CYL, '#9a6b3f', [s * X, 2.35, zB], [0.07, 5.5, 0.07], [0, 0, 0], false, 'bois'], [BALL, '#e5b24a', [s * X, 5.2, zB], 0.15]);
     for (const y of [0.4, 2, 3.6]) parts.push([CYL, '#e5b24a', [s * X, y, zB], [0.1, 0.07, 0.1]]);
   }
   const F = ['#e2493f', '#fff1dc', '#3f7fd0', '#ffd36b', '#5fae6b'];
@@ -376,7 +351,7 @@ export function arenaDetails(g, B, W, D) {
     const x = -X + 2 * X * u;
     const sl = Math.atan2(rope(u + 0.01) - rope(u - 0.01), 0.04 * X);
     parts.push([BOX, '#f5ead6', [x, rope(u), zB], [(2 * X) / n + 0.02, 0.025, 0.025], [0, 0, sl]]);
-    parts.push([CONE4, F[i % 5], [x, rope(u) - 0.13, zB], [0.13, 0.25, 0.012], [Math.PI, 0, -sl]]);
+    parts.push([CONE4, F[i % 5], [x, rope(u) - 0.13, zB], [0.13, 0.25, 0.012], [Math.PI, 0, -sl], false, 'lisse']);
   }
   g.add(new THREE.Mesh(merge(parts), paintMat));
   const crowd = makeCrowd(g, [[-14, -1.6, -17, 0.5], [14, -1.6, -17, -0.5]], '#d2453c');

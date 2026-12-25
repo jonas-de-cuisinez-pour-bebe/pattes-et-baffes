@@ -1,0 +1,101 @@
+<!doctype html><meta charset="utf-8"><title>Contact des coups</title><style>body{margin:0;font:12px monospace}canvas{display:block}</style><canvas id="c"></canvas><pre id="p"></pre>
+<script type="module">
+// Mesure l'écart visible entre celui qui frappe et celui qui reçoit, à l'image où le jeu compte le coup.
+// ?data=coups.json : liste de coups relevés dans de vraies parties ; &voir=perso,coup,... : dessine le pire cas de chaque.
+import * as THREE from '../vendor/three.module.min.js';
+import { buildModel, animate, versLaCible, langueSur } from '../js/models.js';
+import { buildMoves } from '../js/moves.js';
+import { ROSTER } from '../js/roster.js';
+import { fiche } from '../js/perso.js';
+import { ItemViews } from '../js/itemviews.js';
+import { circleBox } from '../js/geom.js';
+const q = new URLSearchParams(location.search);
+const PERSOS = ['equilibre', 'rapide', 'costaud'].map((c, i) => ({ ...fiche({ combat: c }, i), id: 'perso_' + c }));
+const TOUS = [...ROSTER, ...PERSOS];
+const FACE = Math.PI / 2 - 0.45, PAS = 0.03;
+const D = Object.fromEntries(TOUS.map((c) => [c.id, c]));
+const MV = Object.fromEntries(TOUS.map((c) => [c.id, buildMoves(c)]));
+const cache = {};
+const modele = (id, n) => (cache[id + n] ||= (() => { const R = buildModel(D[id], n ? D[id].alt : D[id].pal); R.blink = 1; return R; })());
+const IV = new ItemViews(new THREE.Scene(), {}), armes = {};
+function arme(R, kind) { // comme ItemViews.place : l'arme prolonge la main
+  for (const o of R.grip.children) o.visible = false;
+  if (!kind) return;
+  const v = (armes[R.root.uuid + kind] ||= IV.make(kind));
+  v.root.position.set(0, 0, 0); v.root.quaternion.identity(); v.root.scale.setScalar(1 / R.def.s);
+  v.spin.rotation.set(Math.PI, 0, 0); v.inner.position.set(0, 0, 0); v.root.visible = true; R.grip.add(v.root);
+}
+function pose(R, f, dir) {
+  arme(R, f.move && f.move.weapon);
+  R.root.scale.x = dir; R.face.rotation.y = FACE;
+  for (let i = 0; i < 2; i++) animate(R, f, 0.9);
+  R.root.updateMatrixWorld(true);
+}
+const visible = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+// Silhouette vue de face : les cases de 3 cm couvertes par un point du modèle
+function cases(R) {
+  const S = new Set(), v = new THREE.Vector3();
+  R.root.traverse((o) => {
+    if (!o.isMesh || !visible(o)) return;
+    if (R.tongue && (o === R.tongue.stem || o.parent === R.tongue.stem)) { // long cylindre : pas de points entre ses deux bouts
+      const b = new THREE.Vector3(); R.tongue.tip.getWorldPosition(b); R.tongue.stem.getWorldPosition(v);
+      for (let i = 0; i <= 80; i++) for (const e of [-0.05, 0, 0.05]) S.add(Math.round((v.x + (b.x - v.x) * i / 80) / PAS) * 4096 + Math.round((v.y + (b.y - v.y) * i / 80 + e) / PAS) + 2048);
+      return;
+    }
+    const n = o.geometry.attributes.position.count;
+    for (let i = 0; i < n; i++) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); S.add(Math.round(v.x / PAS) * 4096 + Math.round(v.y / PAS) + 2048); }
+  });
+  return Float32Array.from([...S].flatMap((k) => { const y = ((k % 4096) + 4096) % 4096; return [((k - y) / 4096) * PAS, (y - 2048) * PAS]; }));
+}
+const memo = {};
+const attaque = (h) => ({ state: 'attack', mf: h.mf, t: h.mf, move: MV[h.a][h.k], vy: h.vy, ky: 0, djT: 99, grounded: !MV[h.a][h.k].air, facing: 1, item: MV[h.a][h.k].weapon ? { kind: MV[h.a][h.k].weapon, uses: 10 } : null });
+const touche = { state: 'hitstun', t: 0, vy: 0, vx: 0, djT: 99, hitlag: 5 };
+const A = (h) => (memo[h.a + h.k + h.mf + (h.vy > 0)] ||= (() => { const R = modele(h.a, 0); R.root.position.set(0, 0, 0); pose(R, attaque(h), 1); return cases(R); })());
+const T = (h) => (memo['t' + h.t + h.tf] ||= (() => { const R = modele(h.t, 1); R.root.position.set(0, 0, 0); pose(R, touche, h.tf); return cases(R); })());
+function ecart(h) {
+  const t = T(h), a = A(h); let m = 9;
+  // L'attaquant se colle à sa cible, comme dans render.js
+  const Ra = modele(h.a, 0), Rt = modele(h.t, 1);
+  Ra.root.position.set(0, 0, 0); Rt.root.position.set(h.dx, h.dy, 0); pose(Ra, attaque(h), 1); pose(Rt, touche, h.tf);
+  h.c = q.get('colle') === '0' ? [0, 0] : versLaCible(Ra, attaque(h), Rt, D[h.t].w); Rt.root.position.set(0, 0, 0);
+  for (let i = 0; i < a.length; i += 2) { const x = a[i] - h.dx + h.c[0], y = a[i + 1] - h.dy + h.c[1]; for (let j = 0; j < t.length; j += 2) { const u = x - t[j], w = y - t[j + 1], d = u * u + w * w; if (d < m) m = d; } if (m < 0.0009) return 0; }
+  return Math.sqrt(m);
+}
+// ?grille=1 : tous les coups, armes et persos compris, contre une victime placée partout où le jeu compte le coup
+function grille() {
+  const L = [];
+  for (const c of TOUS) for (const [k, m] of Object.entries(MV[c.id])) for (const g of m.hits) for (const t of ['lapin', 'ours']) {
+    const { w, h } = D[t];
+    for (let dx = -2.6; dx <= 2.6; dx += 0.2) for (const dy of m.air ? [-1.2, -0.6, 0, 0.6, 1.2] : [0]) {
+      if (Math.abs(dx) < (c.w + w) * 0.35 && Math.abs(dy) < 1) continue; // les corps se repoussent
+      if (g.boxes.some(([x, y, r]) => circleBox(x, y, r, [dx - w / 2, dy, dx + w / 2, dy + h]))) L.push({ a: c.id, t, k, mf: g.f0, dx, dy, tf: dx > 0 ? -1 : 1, vy: 0 });
+    }
+  }
+  return L;
+}
+const L = q.get('grille') ? grille() : await (await fetch(q.get('data') || 'coups.json')).json();
+const G = {};
+for (const h of L) { h.e = ecart(h); (G[h.k] ||= []).push(h); }
+const pc = (a, p) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))];
+const ligne = (n, l) => { const e = l.map((h) => h.e); return `${n.padEnd(20)} ${String(l.length).padStart(5)} coups  sans contact (>8 cm) ${String(Math.round((100 * e.filter((x) => x > 0.08).length) / l.length)).padStart(3)}%  moyenne ${(e.reduce((a, b) => a + b, 0) / l.length).toFixed(2)}  9/10 ${pc(e, 0.9).toFixed(2)}  pire ${Math.max(...e).toFixed(2)}`; };
+let txt = ligne('TOUT', L) + '\n' + Object.entries(G).map(([k, l]) => ligne(k, l)).join('\n') + '\n';
+const P = {}; for (const h of L) (P[h.a + ' ' + h.k] ||= []).push(h);
+txt += Object.entries(P).sort((a, b) => b[1].filter((h) => h.e > 0.08).length / b[1].length - a[1].filter((h) => h.e > 0.08).length / a[1].length).slice(0, +(q.get('n') || 24)).map(([k, l]) => ligne(k, l)).join('\n');
+document.getElementById('p').textContent = txt; window.RES = txt;
+// Dessins : le cas aux 3/4 du classement de chaque « perso coup » demandé
+if (q.get('voir')) {
+  const V = q.get('voir').split(','), W = 1280, H = 720, cols = Math.ceil(Math.sqrt(V.length * 1.4)), rows = Math.ceil(V.length / cols);
+  const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+  r.setSize(W, H, false); r.setScissorTest(true); r.toneMapping = THREE.NeutralToneMapping;
+  const s = new THREE.Scene(); s.background = new THREE.Color('#bcd3e6'); s.add(new THREE.HemisphereLight('#d9eeff', '#ecc59c', 1.8)); const k = new THREE.DirectionalLight('#fff3df', 2.6); k.position.set(-5, 8, 9); s.add(k);
+  const w = W / cols, hh = H / rows, cam = new THREE.PerspectiveCamera(20, w / hh, 0.1, 100);
+  V.forEach((n, i) => {
+    const l = (P[n.replace('-', ' ').replace('.', '_')] || []).sort((a, b) => a.e - b.e); if (!l.length) return; const h = l[Math.floor(l.length * +(q.get('rang') || 0.75))];
+    const a = modele(h.a, 0), t = modele(h.t, 1); a.root.position.set(h.c[0], h.c[1], 0.16); t.root.position.set(h.dx, h.dy, -0.16); pose(a, attaque(h), 1); pose(t, touche, h.tf); a.root.position.z = 0.16; if (MV[h.a][h.k].anim === 'tongue') langueSur(a, t); s.add(a.root, t.root);
+    const g = new THREE.Group(); for (const x of MV[h.a][h.k].hits) if (h.mf >= x.f0 && h.mf <= x.f1) for (const [bx, by, br] of x.boxes) { const m = new THREE.Mesh(new THREE.RingGeometry(br - 0.02, br, 40), new THREE.MeshBasicMaterial({ color: '#e00', depthTest: false })); m.position.set(bx, by, 1); g.add(m); }
+    s.add(g); cam.position.set(h.dx / 2, 0.9 + h.dy / 2, 11); cam.lookAt(h.dx / 2, 0.9 + h.dy / 2, 0);
+    const x = (i % cols) * w, y = H - (Math.floor(i / cols) + 1) * hh; r.setViewport(x, y, w, hh); r.setScissor(x, y, w, hh); r.render(s, cam); s.remove(a.root, t.root, g);
+  });
+}
+document.title = 'FINI';
+</script>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr"><!-- Le même combat à 4 ordis, image par image : outils/banc.html?base=/avant ou rien. Piloté par outils/banc.mjs -->
+<head><meta charset="utf-8"><title>Banc</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#222}#gl{position:fixed;inset:0;width:100%;height:100%;display:block}</style></head>
+<body><canvas id="gl"></canvas><div id="tags" hidden></div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const B = q.get('base') || '';
+let g = 12345;
+Math.random = () => ((g = (g * 16807) % 2147483647) / 2147483647);
+const T0 = performance.now();
+const [{ Sim, NOINPUT }, { createAI, aiInput }, R, { STAGES }] = await Promise.all(['sim', 'ai', 'render', 'stages'].map((m) => import(`${B}/js/${m}.js`)));
+const T1 = performance.now();
+const view = new R.View(document.getElementById('gl'), document.getElementById('tags'));
+const gl = view.r.getContext();
+const px = new Uint8Array(4);
+const fin = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+view.update(1 / 60, 1 / 60, 0, 1); fin();
+while (view.chauffe?.()); fin();
+const T2 = performance.now();
+let sim, ais, T;
+const EV = { hit: 'hit', ko: 'ko', ispawn: 'itemSpawn', ivanish: 'itemVanish', boom: 'boom', splat: 'splat', geyser: 'geyser', spring: 'spring', burn: 'burn', prick: 'prick', nboom: 'nboom', nback: 'nback', gift: 'gift' };
+const b = (window.banc = {
+  view, STAGES: STAGES.map((s) => s.id), charge: [T1 - T0, T2 - T1], get sim() { return sim; }, fin,
+  async combat(stage, persos = ['ours', 'renard', 'lion', 'lapin'], niveau = 3) {
+    g = 12345; T = 3;
+    const t = performance.now();
+    await view.prepare?.(stage, persos);
+    sim = new Sim(persos.map((c) => ({ char: c })), { stocks: 9, seed: 7, stage, items: true });
+    ais = persos.map(() => createAI(niveau));
+    const t2 = performance.now();
+    view.setFight(sim, persos.map((_, i) => ({ label: '', color: R.PCOLORS[i] })));
+    b.pas(); fin();
+    return [t2 - t, performance.now() - t2];
+  },
+  pas(rend = true) {
+    sim.step(sim.fighters.map((f, i) => aiInput(ais[i], f, sim)));
+    T += 1 / 60;
+    for (const e of sim.events) { const m = EV[e.type]; if (m) try { view[m](e, m === 'ko' ? '#ff4545' : undefined); } catch {} }
+    if (rend) view.update(1 / 60, 1 / 60, T, 1);
+  },
+  // Où part le temps : on coupe un effet à la fois
+  essais(L) {
+    const o = {};
+    for (const [nom, code] of L) { const r = new Function('view', 'R', code)(view, R); o[nom] = b.mesure(o[nom] ? 0 : 20, 10).ms; r?.(); }
+    return o;
+  },
+  // Avance le combat sans dessiner, puis mesure : temps par image (par lots de 4, carte graphique comprise), et pire image seule
+  mesure(avance = 240, lots = 12, n = 4) {
+    for (let i = 0; i < avance; i++) b.pas(i > avance - 50);
+    view.snap = true;
+    for (let i = 0; i < 8; i++) b.pas();
+    fin();
+    const v = [], c = [];
+    for (let k = 0; k < lots; k++) {
+      const t = performance.now(); let s = 0;
+      for (let i = 0; i < n; i++) { b.pas(); }
+      s = performance.now() - t; fin();
+      v.push((performance.now() - t) / n); c.push(s / n);
+    }
+    const tri = (a) => a.slice().sort((x, y) => x - y);
+    const i = view.rendu?.infos || view.r.info.render;
+    return { ms: +tri(v)[lots >> 1].toFixed(2), max: +tri(v)[lots - 1].toFixed(2), cpu: +tri(c)[lots >> 1].toFixed(2), appels: i.calls, tri: i.triangles, taille: [gl.drawingBufferWidth, gl.drawingBufferHeight] };
+  },
+  acoups(n) {
+    const L = [];
+    for (let i = 0; i < n; i++) { const t = performance.now(); b.pas(); fin(); L.push([+(performance.now() - t).toFixed(1), i, sim.events.map((e) => e.type).join('+')]); }
+    const v = L.map((l) => l[0]).sort((x, y) => x - y);
+    return { mediane: v[n >> 1], plus16: v.filter((x) => x > 16.6).length, pires: L.sort((x, y) => y[0] - x[0]).slice(0, 5) };
+  },
+  // Une image toutes les 16,7 ms pendant s secondes, comme en vraie partie : combien débordent, carte graphique comprise
+  async tient(s) {
+    const L = [], pause = new MessageChannel(); let suite; pause.port1.onmessage = () => suite();
+    const T0 = performance.now(); let prochain = T0;
+    while (performance.now() - T0 < s * 1000) {
+      while (performance.now() < prochain) await new Promise((r) => { suite = r; pause.port2.postMessage(0); });
+      const t = performance.now(); b.pas(); fin(); L.push(performance.now() - t);
+      prochain = Math.max(prochain + 1000 / 60, performance.now() - 1);
+    }
+    const v = L.slice().sort((x, y) => x - y), q = (k) => +v[Math.floor((v.length - 1) * k)].toFixed(1);
+    return { images: L.length, parSeconde: +(L.length / s).toFixed(1), mediane: q(0.5), p95: q(0.95), p99: q(0.99), pire: q(1), debordent: L.filter((x) => x > 16.7).length };
+  },
+  froids(n) {
+    const L = [], P = view.r.info.programs; let k = P.length;
+    for (let i = 0; i < n; i++) { b.pas(); if (P.length > k) { L.push([i, sim.events.map((e) => e.type).join('+'), P.slice(k).map((p) => (p.type || p.name) + ' ' + p.cacheKey.slice(0, 60).replace(/\s+/g, ' '))]); k = P.length; } }
+    return L;
+  },
+  // Personnages au repos, de près : [{ char, alt, x, faceY, state }]
+  async expose(stage, L, [x, y, d], z = 0.4) {
+    view.setActors([]); view.showStage(stage); view.mode = 'expose';
+    const [{ CUSTOM }, { fiche }] = await Promise.all([import(`${B}/js/roster.js`), import(`${B}/js/perso.js`), import(`${B}/js/aventure.js`)]);
+    L = L.map((o) => { if (!o.char.startsWith('mii')) return o; const T = [{ nom: 'A', coiffure: 'herisse', haut: 'raye', taches: true }, { nom: 'B', coiffure: 'long', haut: 'sweat', haut_c: '#d0407a', cheveux: '#c98a3a', yeux: 'amande' }, { nom: 'C', coiffure: 'afro', haut: 'chemise', barbe: 'courte', peau: '#8a5a3c', cheveux: '#1c1410', lunettes: 'rondes' }][+o.char[3] || 0]; const c = fiche(T, 20 + (+o.char[3] || 0)); if (!CUSTOM.some((q) => q.id === c.id)) CUSTOM.push(c); return { ...o, char: c.id }; });
+    if (L[0].char === 'objets') { const I = view.items || view.itemViews; ['bomb', 'pie', 'banana', 'hive', 'boomerang', 'bat', 'pan', 'baguette', 'fish', 'umbrella'].forEach((k, i) => { const v = I.make(k); v.root.position.set(-3.2 + (i % 5) * 1.3, i < 5 ? 1.5 : 0.5, z); view.scene.add(v.root); }); L = []; }
+    view.setActors(L.map((o) => ({ z, faceY: 0.35, ...o })));
+    const f = view.updCamera; view.updCamera = () => { const c = view.cam; c.position.set(x, y + d * 0.09, d + z); c.lookAt(x, y, z); view.camPos.copy(c.position); };
+    for (let i = 0; i < 40; i++) view.update(1 / 60, 1 / 60, (T = (T || 3) + 1 / 60), 1);
+    fin(); view.updCamera0 = f;
+  },
+  cliche(w = 1470, qualite = 0.9) {
+    view.update(1 / 60, 1 / 60, T, 1);
+    const c = document.createElement('canvas'); const s = view.canvas;
+    c.width = w; c.height = Math.round((w * s.height) / s.width);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', qualite).split(',')[1];
+  },
+  cadre(x, y, d) { if (x === undefined) delete view.fightTarget; else view.fightTarget = () => ({ cx: x, cy: y, d }); view.snap = true; },
+  photo(n = 1, w = 1470, qualite = 0.9) {
+    for (let i = 0; i < n; i++) { view.snap = true; b.pas(); }
+    const c = document.createElement('canvas'); const s = view.canvas;
+    c.width = w; c.height = Math.round((w * s.height) / s.width);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', qualite).split(',')[1];
+  },
+});
+</script></body></html>

@@ -8,6 +8,8 @@ import { isWeapon } from './items.js';
 import { hasSculpt, addSculpt, poseSculpt, devant } from './sculpt.js';
 import { buildMii } from './mii.js';
 import { poing, taillePoing } from './badass.js';
+import { greffe } from './beau/matieres.js';
+import { aPoil, pelage, poilPoing } from './beau/pelage.js';
 
 const GEO = new Map();
 const geo = (key, make) => {
@@ -309,7 +311,8 @@ function sculpted(R, M, B, pal) {
   for (const k of ['R', 'L']) {
     const foot = J[`foot${k}`];
     const hand = J[`hand${k}`];
-    add(hand, poing(k === 'L' ? 1 : -1, pal[{ renard: 'dark', chat: 'light' }[id] || 'main'], id === 'grenouille' || id === 'elephant' ? 3 : 4), M.skin, [0, 0.012, 0], [tp, tp, tp]);
+    const pg = add(hand, poing(k === 'L' ? 1 : -1, pal[{ renard: 'dark', chat: 'light' }[id] || 'main'], id === 'grenouille' || id === 'elephant' ? 3 : 4), M.skin, [0, 0.012, 0], [tp, tp, tp]);
+    if (aPoil(id)) poilPoing(R, pg, id, `${id}${k}${pal.main}${pal.dark}`);
     if (pad) {
       add(foot, SPH(0.04), pad, [0, -0.079, 0.06 * fo * fz], [1.25 * fo, 0.4, 1.15 * fo * fz]);
       for (const i of [-1, 0, 1]) add(foot, SPH(0.018), pad, [i * 0.058 * fo, -0.082, (0.18 - Math.abs(i) * 0.02) * fo * fz], [fo, 0.45, 1.3 * fo]);
@@ -326,6 +329,8 @@ function sculpted(R, M, B, pal) {
       }
     }
   }
+  R.root.updateMatrixWorld(true);
+  if (aPoil(id)) pelage(R, R.peau, id);
   R.blink = Math.random() * 10;
   return R;
 }
@@ -347,6 +352,8 @@ export function buildModel(def, pal) {
   if (hasSculpt(def.id)) {
     M.skin = mat('#ffffff', def.id === 'grenouille' ? 0.38 : 0.8); // la grenouille est mouillée
     M.skin.vertexColors = true;
+    // Peau lisse ; celle de la grenouille brille, elle est mouillée
+    greffe(M.skin, { genre: 'peau', perso: true, cle: def.id === 'grenouille' ? 'gren' : '', peint: def.id === 'grenouille' ? 'rug=.34;' : '' });
     M.claw = mat('#f4ead6', 0.4);
     M.arcade = mat(new THREE.Color(pal.main).multiplyScalar(0.8), 0.8);
     M.lid = mat(new THREE.Color(pal.main).multiplyScalar(0.86), 0.8);
@@ -402,6 +409,7 @@ const ZERO = () => ({
   armR: [0, 0, 0], armL: [0, 0, 0], legR: [0, 0, 0], legL: [0, 0, 0],
   lean: 0, twist: 0, bend: 0, head: [0, 0, 0], tail: [0, 0, 0],
   y: 0, sq: 1, flip: 0, spinY: 0, tongue: 0, trunk: [0, 0, 0], eyes: 1, grip: -1.0, brow: 0.1,
+  z: 0, long: null, // élan du corps vers l'avant ; membres étirés pendant la frappe (voir ANIMS)
   elbR: 0.5, elbL: 0.5, kneeR: 0.3, kneeL: 0.3, // coudes et genoux : modèles sculptés seulement
 });
 
@@ -411,7 +419,7 @@ function mixInto(P, Q, k) {
     if (Array.isArray(q)) {
       const p = P[key];
       for (let i = 0; i < q.length; i++) p[i] += (q[i] - p[i]) * k;
-    } else P[key] += (q - P[key]) * k;
+    } else if (q !== null) P[key] += (q - P[key]) * k;
   }
 }
 
@@ -420,81 +428,102 @@ const easeInOut = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
 const clamp01 = (k) => (k < 0 ? 0 : k > 1 ? 1 : k);
 
 // Clés de pose : w = armé, h = frappe. Angles en radians.
+// long : membre qui frappe et allongement à l'impact. Le jeu touche loin (zones de moves.js) : la patte doit y être.
+// z : élan du corps vers l'avant. À contrôler avec outils/contact.html et outils/bouts.html.
 // Bras : [-1,6,0,0] = droit devant, [-3,1,0,0] = levé, [0,8,0,0] = en arrière.
 const ANIMS = {
-  jab: { w: { armR: [-0.5, 0, -0.45], twist: 0.35 }, h: { armR: [-1.65, 0, 0.05], twist: -0.4, lean: 0.12 } },
-  jab2: { w: { armL: [-0.5, 0, 0.45], twist: -0.35 }, h: { armL: [-1.65, 0, -0.05], twist: 0.4, lean: 0.12 } },
-  jab3: { w: { legR: [0.6, 0, 0], lean: 0.05 }, h: { legR: [-1.55, 0, 0], lean: -0.3, armR: [0.7, 0, -0.5], armL: [0.7, 0, 0.5] } },
-  punch: { w: { armR: [1.0, 0, -0.3], twist: 0.7, lean: -0.15, legL: [-0.3, 0, 0] }, h: { armR: [-1.65, 0, 0], twist: -0.6, lean: 0.35, armL: [0.6, 0, 0.3], legR: [0.5, 0, 0], legL: [-0.5, 0, 0] } },
-  kick: { w: { legR: [0.9, 0, 0], lean: 0.15, armR: [-0.8, 0, -0.4], armL: [-0.6, 0, 0.4] }, h: { legR: [-1.6, 0, 0], lean: -0.4, armR: [0.6, 0, -0.6], armL: [0.6, 0, 0.6] } },
-  dblkick: { w: { legR: [0.8, 0, 0], legL: [0.8, 0, 0], lean: 0.5, sq: 0.9 }, h: { legR: [-1.5, 0, 0.1], legL: [-1.5, 0, -0.1], lean: -0.7, y: 0.15, armR: [0.8, 0, -0.6], armL: [0.8, 0, 0.6] } },
-  slam: { w: { armR: [-3.1, 0, -0.25], armL: [-3.1, 0, 0.25], lean: -0.35, sq: 1.08 }, h: { armR: [-1.1, 0, 0.15], armL: [-1.1, 0, -0.15], lean: 0.6, sq: 0.92 } },
-  claw: { w: { armR: [-2.8, 0, -0.7], twist: 0.5, lean: -0.1 }, h: { armR: [-0.8, 0, 0.4], twist: -0.6, lean: 0.35 } },
-  tongue: { w: { lean: -0.12, head: [-0.2, 0, 0], tongue: 0 }, h: { lean: 0.15, head: [0.1, 0, 0], tongue: 1, armR: [0.4, 0, -0.4], armL: [0.4, 0, 0.4] } },
-  trunk: { w: { trunk: [0.9, 0.6, 0.5], lean: -0.15, head: [-0.25, 0, 0] }, h: { trunk: [-1.25, -0.05, 0.3], lean: 0.3, head: [0.2, 0, 0] } },
-  headbutt: { w: { lean: -0.4, head: [-0.35, 0, 0], armR: [0.5, 0, -0.2], armL: [0.5, 0, 0.2] }, h: { lean: 0.75, head: [0.35, 0, 0], armR: [1.0, 0, -0.3], armL: [1.0, 0, 0.3], legL: [0.6, 0, 0] } },
+  jab: { w: { armR: [-0.5, 0, -0.45], twist: -0.4 }, h: { armR: [-1.8, 0, 0.05], twist: 0.4, lean: 0.12, z: 0.18 }, long: { armR: 1.75 } },
+  jab2: { w: { armL: [-0.5, 0, 0.45], twist: -0.35 }, h: { armL: [-1.8, 0, -0.05], twist: 0.4, lean: 0.12, z: 0.2 }, long: { armL: 1.85 } },
+  jab3: { w: { legR: [0.6, 0, 0], lean: 0.05 }, h: { legR: [-1.85, 0, 0], lean: -0.3, spinY: 0.4, z: 0.22, armR: [0.7, 0, -0.5], armL: [0.7, 0, 0.5] }, long: { legR: 1.8 } },
+  punch: { w: { armR: [1.0, 0, -0.3], twist: -0.6, lean: -0.15, legL: [-0.3, 0, 0] }, h: { armR: [-1.8, 0, 0], twist: 0.45, lean: 0.35, z: 0.3, armL: [0.6, 0, 0.3], legR: [0.5, 0, 0], legL: [-0.5, 0, 0] }, long: { armR: 2 } },
+  kick: { w: { legR: [0.9, 0, 0], lean: 0.15, armR: [-0.8, 0, -0.4], armL: [-0.6, 0, 0.4] }, h: { legR: [-1.85, 0, 0], lean: -0.4, spinY: 0.4, z: 0.3, armR: [0.6, 0, -0.6], armL: [0.6, 0, 0.6] }, long: { legR: 1.9 } },
+  dblkick: { w: { legR: [0.8, 0, 0], legL: [0.8, 0, 0], lean: 0.5, sq: 0.9 }, h: { legR: [-1.6, 0, 0.1], legL: [-1.6, 0, -0.1], lean: -0.7, y: 0.15, spinY: 0.4, z: 0.3, armR: [0.8, 0, -0.6], armL: [0.8, 0, 0.6] }, long: { legR: 1.85, legL: 1.85 } },
+  slam: { w: { armR: [-3.1, 0, -0.25], armL: [-3.1, 0, 0.25], lean: -0.35, sq: 1.08 }, h: { armR: [-1.45, 0, 0.15], armL: [-1.45, 0, -0.15], lean: 0.6, sq: 0.92, spinY: 0.4, z: 0.32 }, long: { armR: 1.85, armL: 1.85 } },
+  claw: {
+    w: { armR: [-2.8, 0, -0.7], twist: -0.5, lean: -0.1 }, h: { armR: [-1.8, 0, 0.2], twist: 0.45, lean: 0.35, z: 0.32 }, long: { armR: 2.1 },
+    fn(P, a) { // la griffe tranche de haut en bas pendant qu'elle touche
+      if (a.mf >= a.F0) P.armR[0] += 1.1 * clamp01((a.mf - a.F0) / (a.F1 - a.F0 + 3)) * (1 - clamp01((a.mf - a.F1 - 3) / 8));
+    },
+  },
+  tongue: { w: { lean: -0.12, head: [-0.2, 0, 0], tongue: 0 }, h: { lean: 0.15, head: [-0.08, 0, 0], tongue: 1, spinY: 0.4, z: 0.14, armR: [0.4, 0, -0.4], armL: [0.4, 0, 0.4] } },
+  trunk: { w: { trunk: [0.9, 0.6, 0.5], lean: -0.15, head: [-0.25, 0, 0] }, h: { trunk: [-1.25, -0.05, 0.3], lean: 0.3, head: [0.2, 0, 0], spinY: 0.4, z: 0.3 }, long: { trunk: 1.9 } },
+  headbutt: { w: { lean: -0.4, head: [-0.35, 0, 0], armR: [0.5, 0, -0.2], armL: [0.5, 0, 0.2] }, h: { lean: 0.75, head: [0.35, 0, 0], armR: [1.0, 0, -0.3], armL: [1.0, 0, 0.3], legL: [0.6, 0, 0], spinY: 0.4, z: 0.22 }, long: { head: 1.12 } },
   scratch: {
     w: { armR: [-2.4, 0, -0.4], armL: [-1.0, 0, 0.3] },
-    h: { armR: [-0.6, 0, 0.2], armL: [-2.4, 0, 0.3], lean: 0.2 },
+    h: { armR: [-1.6, 0, 0.1], armL: [-1.0, 0, 0.3], lean: 0.2, z: 0.25 },
+    long: { armR: 1.9, armL: 1.9 },
     fn(P, a) {
-      if (a.mf >= a.F0 - 1 && a.mf <= a.F1 + 1) {
-        const o = Math.sin(a.mf * 1.5);
-        P.armR[0] = -1.5 + o * 0.95;
-        P.armL[0] = -1.5 - o * 0.95;
-      }
+      // Une patte par coup, tendue à l'image où il touche, pendant que l'autre s'arme
+      if (a.mf < a.F0 - 2 || a.mf > a.F1 + 1) return;
+      a.hits.forEach((h, i) => {
+        const k = clamp01(1 - Math.max(h.f0 - a.mf, a.mf - h.f1, 0) / 3);
+        if (!k) return;
+        const [s, o] = (i + (a.key === 'jab2' ? 1 : 0)) % 2 ? ['L', 'R'] : ['R', 'L'];
+        P[`arm${s}`][0] += (-1.8 - P[`arm${s}`][0]) * k;
+        P[`elb${s}`] = 0.08;
+        P[`arm${o}`][0] += (-0.7 - P[`arm${o}`][0]) * k;
+        P[`elb${o}`] = 1.2 * k;
+        P.twist = 0.4 * k;
+      });
     },
   },
-  uppercut: { w: { armR: [0.5, 0, -0.2], sq: 0.85, lean: 0.25, y: -0.05 }, h: { armR: [-3.05, 0, 0.15], armL: [0.4, 0, 0.4], sq: 1.1, lean: -0.15, y: 0.08 } },
+  uppercut: { w: { armR: [0.5, 0, -0.2], sq: 0.85, lean: 0.25, y: -0.05 }, h: { armR: [-2.7, 0, 0.15], armL: [0.4, 0, 0.4], sq: 1.1, twist: 0.3, lean: 0, y: 0.12, z: 0.12 }, long: { armR: 2 } },
   flipkick: {
     w: { sq: 0.85, armR: [-0.5, 0, 0], armL: [-0.5, 0, 0] },
-    h: { legR: [-2.9, 0, 0], legL: [0.3, 0, 0], armR: [0.6, 0, -0.6], armL: [0.6, 0, 0.6] },
+    h: { legR: [-2.5, 0, 0], legL: [0.3, 0, 0], y: 0.34, z: 0.15, armR: [0.6, 0, -0.6], armL: [0.6, 0, 0.6] },
+    long: { legR: 2.15 },
     fn(P, a) {
-      P.flip = -1.1 * clamp01((a.mf - a.F0 + 2) / 4) * (1 - clamp01((a.mf - a.F1 - 2) / 8));
+      P.flip = -0.8 * clamp01((a.mf - a.F0 + 4) / 4) * (1 - clamp01((a.mf - a.F1 - 2) / 8));
     },
   },
-  trunkup: { w: { trunk: [-0.2, 0.3, 0.3], lean: 0.15 }, h: { trunk: [-2.6, -0.3, -0.2], lean: -0.2, head: [-0.35, 0, 0] } },
-  headup: { w: { sq: 0.82, lean: 0.3, head: [0.3, 0, 0] }, h: { sq: 1.12, lean: -0.35, head: [-0.55, 0, 0], y: 0.1 } },
+  trunkup: { w: { trunk: [-0.2, 0.3, 0.3], lean: 0.15 }, h: { trunk: [-2.4, -0.2, -0.1], lean: -0.1, head: [-0.35, 0, 0], y: 0.08 }, long: { trunk: 1.8 } },
+  headup: { w: { sq: 0.82, lean: 0.3, head: [0.3, 0, 0] }, h: { sq: 1.18, lean: -0.15, head: [-0.45, 0, 0], y: 0.24 }, long: { head: 1.12 } },
   sweep: {
     w: { sq: 0.8, y: -0.12, legR: [-0.3, 0, 0] },
-    h: { legR: [-1.5, 0, 0], y: -0.18, sq: 0.8, lean: 0.2 },
+    h: { legR: [-1.4, 0, 0], y: -0.18, sq: 0.8, lean: 0.2 },
+    long: { legR: 1.9 },
     fn(P, a) {
-      P.spinY = Math.PI * 2 * easeInOut(clamp01((a.mf - a.F0 + 2) / (a.F1 - a.F0 + 8)));
+      // Un tour pour s'armer, la jambe devant au premier coup, derrière au second, puis il revient de face
+      const b = a.hits[1] || a.hits[0];
+      P.spinY = Math.PI * (2 * easeOut(clamp01(a.mf / a.F0)) + clamp01((a.mf - a.hits[0].f1) / Math.max(1, b.f0 - a.hits[0].f1)) + easeInOut(clamp01((a.mf - a.F1 - 1) / 9)));
     },
   },
-  splits: { w: { sq: 0.9 }, h: { legR: [-1.45, 0, 0], legL: [1.45, 0, 0], y: -0.25, armR: [-1.6, 0, -0.9], armL: [-1.6, 0, 0.9] } },
-  pound: { w: { armR: [-3.0, 0, -0.6], armL: [-3.0, 0, 0.6], sq: 1.1 }, h: { armR: [-0.3, 0, -1.0], armL: [-0.3, 0, 1.0], sq: 0.8, lean: 0.5, y: -0.1 } },
+  splits: { w: { sq: 0.9 }, h: { legR: [-1.5, 0, 0], legL: [1.5, 0, 0], spinY: 0.4, y: -0.2, armR: [-1.6, 0, -0.9], armL: [-1.6, 0, 0.9] }, long: { legR: 1.9, legL: 1.9 } },
+  pound: { w: { armR: [-3.0, 0, -0.6], armL: [-3.0, 0, 0.6], sq: 1.1, spinY: -0.6 }, h: { armR: [-0.35, 0, -0.95], armL: [-0.35, 0, 0.95], sq: 0.8, lean: 0.35, y: -0.1, spinY: -1.12 }, long: { armR: 1.95, armL: 1.95 } },
   spin: {
     w: { armR: [0, 0, -1.4], armL: [0, 0, 1.4], legR: [-0.6, 0, -0.3], legL: [0.4, 0, 0.3] },
     h: { armR: [-0.2, 0, -1.5], armL: [-0.2, 0, 1.5], legR: [-0.8, 0, -0.4], legL: [0.5, 0, 0.4] },
+    long: { armR: 1.6, armL: 1.6, legR: 1.25, legL: 1.25 },
     fn(P, a) {
       P.spinY = Math.PI * 4 * easeOut(clamp01((a.mf - a.F0 + 2) / (a.F1 - a.F0 + 8)));
     },
   },
-  backkick: { w: { legL: [-0.6, 0, 0], lean: 0.25 }, h: { legL: [1.6, 0, 0], lean: 0.55, armR: [-1.2, 0, -0.3], armL: [-1.2, 0, 0.3], head: [-0.3, 0, 0] } },
-  tail: { w: { twist: -0.8 }, h: { twist: 2.4, lean: 0.2, tail: [0, 1.2, 0] } },
-  stomp: { w: { legR: [-1.3, 0, 0], legL: [-1.3, 0, 0], sq: 0.88, armR: [-2.6, 0, -0.4], armL: [-2.6, 0, 0.4] }, h: { legR: [0.1, 0, 0.05], legL: [0.1, 0, -0.05], sq: 1.12, armR: [-2.9, 0, -0.6], armL: [-2.9, 0, 0.6], lean: -0.1 } },
-  ledgeatk: { w: { sq: 0.8, y: -0.1 }, h: { legR: [-1.5, 0, 0], lean: -0.3, y: -0.15 } },
+  backkick: { w: { legL: [-0.6, 0, 0], lean: 0.25 }, h: { legL: [1.45, 0, 0], lean: 0.2, flip: 0.4, spinY: 0.4, z: -0.25, armR: [-1.2, 0, -0.3], armL: [-1.2, 0, 0.3], head: [-0.5, 0, 0] }, long: { legL: 1.95 } },
+  tail: { w: { twist: -0.8 }, h: { twist: 0.5, lean: 0.35, z: -0.25, tail: [-0.5, 0, 0], head: [-0.2, -0.4, 0] }, long: { tail: 1.7 }, fn(P, a) { P.spinY = Math.PI * 2 * easeOut(clamp01(a.mf / a.F0)); } },
+  stomp: { w: { legR: [-1.3, 0, 0], legL: [-1.3, 0, 0], sq: 0.88, armR: [-2.6, 0, -0.4], armL: [-2.6, 0, 0.4] }, h: { legR: [0.1, 0, 0.05], legL: [0.1, 0, -0.05], sq: 1.12, y: -0.1, armR: [-2.9, 0, -0.6], armL: [-2.9, 0, 0.6], lean: -0.1 }, long: { legR: 1.7, legL: 1.7 } },
+  ledgeatk: { w: { sq: 0.8, y: -0.1 }, h: { legR: [-1.75, 0, 0], lean: -0.3, y: -0.1, spinY: 0.4, z: 0.25 }, long: { legR: 1.8 } },
   // Coups d'arme (grip : inclinaison de l'arme dans la main ; 0 = dans le prolongement du bras)
-  wswing: { w: { armR: [-2.5, 0, -0.55], grip: -1.3, twist: 0.45, lean: -0.05 }, h: { armR: [-0.95, 0, 0.15], grip: -0.6, twist: -0.5, lean: 0.18 } },
-  wsmash: { w: { armR: [-3.05, 0, -0.3], grip: -1.6, lean: -0.3, sq: 1.05 }, h: { armR: [-0.85, 0, 0.12], grip: -0.55, lean: 0.55, sq: 0.92, y: -0.03 } },
-  wbat: { w: { armR: [-2.2, 0, -1.0], grip: -1.6, twist: 0.7, lean: -0.15 }, h: { armR: [-1.45, 0, 0.25], grip: -0.3, twist: -0.4, lean: 0.3 } },
+  wswing: { w: { armR: [-2.5, 0, -0.55], grip: -1.3, twist: -0.4, lean: -0.05 }, h: { armR: [-1.3, 0, 0.15], grip: -0.4, twist: 0.4, lean: 0.18, z: 0.2 } },
+  wsmash: { w: { armR: [-3.05, 0, -0.3], grip: -1.6, lean: -0.3, sq: 1.05 }, h: { armR: [-1.4, 0, 0.12], grip: -0.35, lean: 0.5, spinY: 0.4, z: 0.25, sq: 0.92, y: -0.03 } },
+  wbat: { w: { armR: [-2.2, 0, -1.0], grip: -1.6, twist: -0.7, lean: -0.15 }, h: { armR: [-1.45, 0, 0.25], grip: -0.3, twist: 0.4, lean: 0.3, z: 0.28 } },
   wthrust: {
-    w: { armR: [-1.15, 0, -0.25], grip: -0.15, twist: 0.55, lean: -0.12, legL: [-0.3, 0, 0] },
-    h: { armR: [-1.62, 0, 0.05], grip: 0, twist: -0.35, lean: 0.32, legR: [0.45, 0, 0], legL: [-0.5, 0, 0] },
+    w: { armR: [-1.15, 0, -0.25], grip: -0.15, twist: -0.4, lean: -0.12, legL: [-0.3, 0, 0] },
+    h: { armR: [-1.62, 0, 0.05], grip: 0, twist: 0.4, lean: 0.32, z: 0.2, legR: [0.45, 0, 0], legL: [-0.5, 0, 0] },
   },
   wflurry: {
     w: { armR: [-2.2, 0, -0.4], grip: -1.1 },
-    h: { armR: [-1.0, 0, 0.1], grip: -0.6, lean: 0.15 },
+    h: { armR: [-1.3, 0, 0.1], grip: -0.4, lean: 0.15, z: 0.2 },
     fn(P, a) {
       if (a.mf >= a.F0 - 1 && a.mf <= a.F1 + 1) {
-        const o = Math.sin(a.mf * 1.6);
-        P.armR[0] = -1.6 + o * 0.6;
-        P.grip = -0.85 + o * 0.3;
-        P.twist = o * 0.3;
+        // Le poisson claque à chaque image où il touche, et remonte entre deux gifles
+        const o = Math.min(1, Math.min(...a.hits.map((h) => Math.max(h.f0 - a.mf, a.mf - h.f1, 0))) / 2);
+        P.armR[0] = -1.35 - o * 0.8;
+        P.grip = -0.4 - o * 0.6;
+        P.twist = 0.4 - o * 0.4;
       }
     },
   },
-  wair: { w: { armR: [-2.95, 0, -0.4], grip: -1.4, lean: -0.2 }, h: { armR: [-0.55, 0, 0.1], grip: -0.65, lean: 0.35 } },
+  wair: { w: { armR: [-2.95, 0, -0.4], grip: -1.4, lean: -0.2 }, h: { armR: [-1.0, 0, 0.1], grip: -0.45, lean: 0.35, spinY: 0.4, z: 0.2 } },
 };
 
 // Le membre qui frappe se replie à l'armé et se tend au moment du coup
@@ -613,16 +642,18 @@ function attack(P, f, time, R) {
     mixInto(P, A.w, 1);
     P.lean += Math.sin(time * 70) * 0.04;
     P.sq *= 0.97;
-  } else if (mf < F0) mixInto(P, A.w, easeOut(mf / F0));
-  else if (mf <= F1 + 1) {
-    mixInto(P, A.w, 1);
-    mixInto(P, A.h, Math.min(1, (mf - F0 + 1) / 2));
+  } else if (mf <= F1 + 1) {
+    // Le membre part deux images avant et arrive tendu pile à l'impact : l'image s'y fige (hitlag)
+    mixInto(P, A.w, easeOut(Math.min(1, mf / Math.max(1, F0 - 2))));
+    mixInto(P, A.h, clamp01((mf - F0 + 3) / 3));
   } else {
     mixInto(P, A.w, 1);
     mixInto(P, A.h, 1);
     mixInto(P, base, easeInOut(clamp01((mf - F1 - 1) / Math.max(1, T - F1 - 1))));
   }
-  if (A.fn) A.fn(P, { mf, F0, F1, T, time });
+  if (A.fn) A.fn(P, { mf, F0, F1, T, time, hits: m.hits, key: m.key });
+  // Étirement : il monte avec la frappe et se range aussitôt (les boss gardent leurs proportions)
+  if (A.long && !R.def.parure) P.long = { k: clamp01((mf - F0 + 3) / 3) * (1 - clamp01((mf - F1 - 1) / 5)), m: A.long };
 }
 
 // Pose du personnage pour cette image. f : état du combattant (sim.js) ou d'une marionnette.
@@ -1077,6 +1108,62 @@ export function animate(R, f, time) {
   if (R.mimique) R.mimique(R.expr);
 }
 
+// Membres allongés pendant la frappe : surtout en longueur, un peu en épaisseur (le poing grossit aussi)
+const MEMBRES = ['armR', 'armL', 'legR', 'legL', 'head'];
+function etire(R, L) {
+  for (const n of MEMBRES) {
+    const v = 1 + ((L && L.m[n]) || 1) * (L ? L.k : 0) - (L ? L.k : 0);
+    if (n === 'head') R.head.scale.setScalar(v);
+    else R[n].scale.set(1 + (v - 1) * 0.45, v, 1 + (v - 1) * 0.45);
+  }
+  for (const [n, o] of [['trunk', R.trunk && R.trunk[0]], ['tail', R.tail]]) if (o) o.scale.setScalar(1 + (((L && L.m[n]) || 1) - 1) * (L ? L.k : 0));
+}
+
+// Le coup porte : de combien l'attaquant doit glisser pour que son membre se pose sur la victime.
+// Ra, Rt : les deux modèles déjà posés ; w : largeur de la victime. Rend [x, y] à l'écran, plafonné.
+const PA = new THREE.Vector3(), PB = new THREE.Vector3(), PC = new THREE.Vector3(), PD = new THREE.Vector3();
+const ARMES = { bat: 0.9, pan: 0.75, baguette: 1, fish: 0.65, umbrella: 0.92 }; // longueur au-delà de la main
+export function versLaCible(Ra, f, Rt, w) {
+  const A = f.move && ANIMS[f.move.anim];
+  if (!A || !Ra.J) return [0, 0];
+  Ra.root.updateMatrixWorld(true);
+  Rt.root.updateMatrixWorld(true);
+  PC.setFromMatrixPosition(Rt.hips.matrixWorld);
+  PD.setFromMatrixPosition(Rt.head.matrixWorld);
+  const s = Ra.def.s;
+  const M = f.move.weapon ? ['arme'] : Ra.tongue && f.move.anim === 'tongue' ? ['tongue'] : Object.keys(A.long || {});
+  let best = 9, ox = 0, oy = 0;
+  for (const n of M) {
+    const o = { armR: [Ra.armR, Ra.J.handR], armL: [Ra.armL, Ra.J.handL], legR: [Ra.legR, Ra.J.footR], legL: [Ra.legL, Ra.J.footL], head: [Ra.upper, Ra.head], trunk: Ra.trunk && [Ra.trunk[0], Ra.trunk[2], 0, -0.2, 0], tail: [Ra.tail, Ra.J.tail3 || Ra.tail, 0, 0.2, 0], tongue: Ra.tongue && [Ra.tongue.stem, Ra.tongue.tip], arme: [Ra.J.handR, Ra.grip, 0, -ARMES[f.move.weapon] / s] }[n];
+    if (!o || !o[0] || !o[1]) continue;
+    PA.setFromMatrixPosition(o[0].matrixWorld);
+    PB.set(o[2] || 0, o[3] || 0, o[4] || 0).applyMatrix4(o[1].matrixWorld);
+    for (let i = 2; i <= 5; i++) for (let j = -1; j <= 5; j++) {
+      const x = PC.x + (PD.x - PC.x) * j / 4 - (PA.x + (PB.x - PA.x) * i / 5);
+      const y = PC.y + (PD.y - PC.y) * j / 4 - (PA.y + (PB.y - PA.y) * i / 5);
+      const d = Math.hypot(x, y);
+      if (d < best) { best = d; ox = x; oy = y; }
+    }
+  }
+  const m = best - w * 0.36 - 0.07 * s; // épaisseur du corps touché et du poing
+  if (best > 8 || m <= 0) return [0, 0];
+  const k = Math.min(m, 0.5) / best;
+  return [ox * k, Math.max(f.move.air ? -9 : -0.04, Math.min(oy * k, f.move.air ? 9 : 0.18))];
+}
+
+// La langue s'arrête sur sa cible au lieu de la traverser
+export function langueSur(Ra, Rt) {
+  const T = Ra.tongue;
+  if (!T || !T.g.visible) return;
+  Ra.root.updateMatrixWorld(true);
+  PA.setFromMatrixPosition(T.stem.matrixWorld);
+  PB.setFromMatrixPosition(T.tip.matrixWorld);
+  PC.setFromMatrixPosition(Rt.upper.matrixWorld);
+  const k = Math.min(1, Math.max(0.15, (PC.x - PA.x) / (PB.x - PA.x || 1)));
+  T.stem.scale.z *= k;
+  T.tip.position.z *= k;
+}
+
 function applyPose(R, P) {
   R.armR.rotation.set(P.armR[0], P.armR[1], P.armR[2] - 0.12);
   R.armL.rotation.set(P.armL[0], P.armL[1], P.armL[2] + 0.12);
@@ -1085,7 +1172,8 @@ function applyPose(R, P) {
   R.grip.rotation.x = P.grip;
   R.upper.rotation.set(P.lean, P.twist, P.bend);
   R.head.rotation.set(P.head[0], P.head[1], P.head[2]);
-  R.body.position.y = -R.cy + P.y;
+  R.body.position.set(0, -R.cy + P.y, P.z);
+  etire(R, P.long);
   const sx = 1 / Math.sqrt(P.sq);
   R.body.scale.set(sx, P.sq, sx);
   R.center.rotation.set(P.flip, P.spinY, 0);

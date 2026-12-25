@@ -7,6 +7,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ITEMS, GROUND_LIFE, BLINK, FUSE, BAGUETTE_USES, isWeapon } from './items.js';
 import { polar } from './ronde.js';
+import { greffe } from './beau/matieres.js';
 
 const GEO = new Map();
 const geo = (k, make) => {
@@ -59,6 +60,9 @@ function mats() {
     beeDark: std('#222222', 0.6),
     wing: new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.6, roughness: 0.2, depthWrite: false }),
   };
+  // Lisses, tous ; du métal pour la bombe et la poêle, le fil du bois pour les bâtons
+  const MAT = { bomb: ['metal', 2], fuse: ['tissu', 1], metal: ['metal', 3], tin: ['metal', 3], crust: ['lisse', 1], cream: ['lisse', 1], banana: ['lisse', 1], bananaIn: ['tissu', 1], stem: ['lisse', 1], hive: ['lisse', 1], hiveRing: ['lisse', 1], boom: ['bois', 3], boom2: ['bois', 3], wood: ['bois', 3], tape: ['tissu', 1], pan: ['metal', 2], panIn: ['metal', 4], bread: ['lisse', 1], breadDark: ['lisse', 1], fish: ['papier', 1], fishBelly: ['papier', 1], umbr: ['satin', 1], umbr2: ['satin', 1], umbHandle: ['bois', 4], bee: ['lisse', 1] };
+  for (const k in MAT) greffe(M[k], { uni: true, genre: MAT[k][0], echelle: MAT[k][1] });
   return M;
 }
 
@@ -85,7 +89,7 @@ function group(parent, p = [0, 0, 0], r = [0, 0, 0]) {
 
 const BUILD = {
   bomb(g, v) {
-    v.bodyMat = M.bomb.clone();
+    v.bodyMat = greffe(M.bomb.clone(), { uni: true, genre: 'metal', echelle: 2 });
     v.body = add(g, SPH(0.24), v.bodyMat);
     add(g, CYL(0.075, 0.085, 0.08), M.metal, [0, 0.235, 0]);
     add(g, CYL(0.016, 0.016, 0.15, 6), M.fuse, [0.035, 0.33, 0], [1, 1, 1], [0, 0, -0.35]);

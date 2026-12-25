@@ -2,7 +2,9 @@
 // boulets et leurs cibles au sol, onde tranchante, et l'aura des boss en rage. Rien n'est créé hors de l'aventure.
 
 import * as THREE from '../vendor/three.module.min.js';
+import { peinture } from './beau/matieres.js';
 import { merge } from './details.js';
+import { theme } from './beau/formes.js';
 import { CHUTE, SOUCOUPE, SORTS } from './boss.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -30,7 +32,7 @@ export class BossVues {
       const n = { feu: 1, cadeau: 5, soucoupe: 1, boulet: 5, onde: 2 }[k];
       for (let i = 0; i < n; i++) this.un(k, i).visible = true;
     }
-    this.vue.r.compile(this.scene, this.vue.cam);
+    for (const L of Object.values(this.pools)) for (const m of L) if (m.visible) this.vue.compile(m);
     this.cache();
   }
 
@@ -41,7 +43,9 @@ export class BossVues {
   un(k, i) {
     const L = (this.pools[k] ||= []);
     if (!L[i]) {
+      theme('objet');
       L[i] = this[`fait_${k}`]();
+      theme(null);
       L[i].visible = false;
       this.scene.add(L[i]);
     }
@@ -49,7 +53,7 @@ export class BossVues {
   }
 
   mat() {
-    return (this.peint ||= new THREE.MeshLambertMaterial({ vertexColors: true }));
+    return (this.peint ||= peinture({ vertexColors: true }));
   }
 
   fait_feu() {
@@ -67,7 +71,7 @@ export class BossVues {
     // Une tête de mort blanche : ce cadeau-là n'est pas gentil
     p.push([BALL, '#ffffff', [0, 0.02, 0.37], [0.17, 0.15, 0.05]], [BOX, '#ffffff', [0, -0.12, 0.38], [0.16, 0.1, 0.06]]);
     for (const s of [-1, 1]) p.push([BALL, '#17151c', [s * 0.065, 0.03, 0.42], [0.045, 0.05, 0.02]]);
-    const m = new THREE.Mesh(merge(p), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ff2a12', emissiveIntensity: 0 }));
+    const m = new THREE.Mesh(merge(p), peinture({ vertexColors: true, emissive: '#ff2a12', emissiveIntensity: 0 }));
     m.castShadow = true;
     g.add(m);
     return g;
@@ -85,7 +89,7 @@ export class BossVues {
     feux.push([BALL, '#ff5a7a', [0, -0.32, 0], [0.5, 0.12, 0.5]]);
     const tourne = new THREE.Group();
     tourne.add(corps, new THREE.Mesh(merge(feux), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.85, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#9affc8', transparent: true, opacity: 0.55, emissive: '#2f9a6a', emissiveIntensity: 0.5 }));
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.85, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), peinture({ color: '#9affc8', transparent: true, opacity: 0.55, emissive: '#2f9a6a', emissiveIntensity: 0.5 }));
     dome.position.y = 0.38;
     // Le rayon : un cylindre d'une unité, étiré jusqu'au sol
     const geo = new THREE.CylinderGeometry(1, 1, 1, 22, 1, true);
@@ -101,7 +105,7 @@ export class BossVues {
 
   fait_boulet() {
     const g = new THREE.Group();
-    const m = new THREE.Mesh(BALL, new THREE.MeshLambertMaterial({ color: '#23262e', emissive: '#1f7a4c', emissiveIntensity: 0.22 }));
+    const m = new THREE.Mesh(BALL, peinture({ color: '#23262e', emissive: '#1f7a4c', emissiveIntensity: 0.22 }));
     m.scale.setScalar(0.5);
     m.castShadow = true;
     const cible = new THREE.Mesh(merge([[new THREE.RingGeometry(0.8, 1, 32), '#ffffff'], [new THREE.RingGeometry(0.3, 0.42, 24), '#ffffff'], [new THREE.PlaneGeometry(0.1, 0.5), '#ffffff', [0, 0.85, 0]], [new THREE.PlaneGeometry(0.1, 0.5), '#ffffff', [0, -0.85, 0]], [new THREE.PlaneGeometry(0.5, 0.1), '#ffffff', [0.85, 0, 0]], [new THREE.PlaneGeometry(0.5, 0.1), '#ffffff', [-0.85, 0, 0]]]), new THREE.MeshBasicMaterial({ color: '#ff3a2a', transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }));

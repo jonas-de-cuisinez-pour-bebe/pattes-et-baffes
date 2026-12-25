@@ -2,6 +2,8 @@
 // Tout ce qui est fixe est fondu en une seule peau, posée sur les mêmes articulations que les animaux sculptés :
 // mêmes animations, et presque le même coût à dessiner.
 
+import { greffe } from './beau/matieres.js';
+import { theme } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { SPH, mat, add, group, eyes } from './models.js';
 import * as acc from './accessoires.js';
@@ -81,6 +83,7 @@ export function buildMii(def, pal) {
     lip: mat(T.levres > 0.55 ? T.levres_c : teinte(T.levres_c, -0.25), 0.55), gorge: mat('#6a1f24', 0.5), dent: mat('#ffffff', 0.35), langue: mat('#e0717c', 0.4),
   };
   M.skin.vertexColors = true;
+  greffe(M.skin, { perso: true, cle: 'mii' });
   const R = { def, mats: Object.values(M), eyes: [], lids: [], ears: [], tail: null, tongue: null, trunk: null, cy: 0.8, headR: 0.32, headS: [1, 1, 1] };
   R.root = new THREE.Group();
   R.spin = group(R.root, [0, R.cy * def.s, 0]);
@@ -117,7 +120,22 @@ export function buildMii(def, pal) {
   R.root.updateMatrixWorld(true);
   const inv = R.scaleG.matrixWorld.clone().invert();
   const POSE = OS.map((n) => new THREE.Matrix4().multiplyMatrices(inv, os(n).matrixWorld));
-  const B = { p: [], n: [], c: [], si: [], sw: [], i: [] };
+  const B = { p: [], n: [], c: [], si: [], sw: [], i: [], m: [] };
+  // La matière de chaque point se devine à sa couleur : peau, tissu, poil, métal ou cuir
+  const TEINTES = [];
+  for (const [c, m] of [[T.peau, 13], [T.cheveux, 17], [T.barbe_c, 17], [pal.main, 7], [T.haut_c, 7], [T.chapeau_c, 7], [def.pantalon || '#3b4a66', 7], ...(def.parure ? [['#f0c040', 12], ['#d9b46a', 12], ['#e0a83a', 12]] : [])]) for (const k of [-0.32, -0.2, -0.1, 0, 0.1, 0.25]) TEINTES.push([new THREE.Color(teinte(c, k)), m]);
+  const VUE = new Map();
+  const genreDe = (c) => {
+    const k = `${(c.r * 60) | 0},${(c.g * 60) | 0},${(c.b * 60) | 0}`;
+    let g = VUE.get(k);
+    if (g === undefined) {
+      let d = 0.004;
+      g = 0;
+      for (const [q, m] of TEINTES) { const e = (q.r - c.r) ** 2 + (q.g - c.g) ** 2 + (q.b - c.b) ** 2; if (e < d) { d = e; g = m; } }
+      VUE.set(k, g);
+    }
+    return g;
+  };
   const c0 = new THREE.Color();
   // couleur : une teinte, ou une fonction du point ; poids : une articulation, ou [a, b, fonction du point → part de b]
   const pose = (g, couleur, bone, poids = null) => {
@@ -133,6 +151,7 @@ export function buildMii(def, pal) {
       B.n.push(N.getX(i), N.getY(i), N.getZ(i));
       const c = fixe || c0.copy(couleur(O.getX(i), O.getY(i), O.getZ(i)));
       B.c.push(c.r, c.g, c.b);
+      B.m.push(genreDe(c));
       const k = poids ? clamp(poids[1](O.getX(i), O.getY(i), O.getZ(i)), 0, 1) : 0;
       B.si.push(b, poids ? OS.indexOf(poids[0]) : 0, 0, 0);
       B.sw.push(1 - k, k, 0, 0);
@@ -502,7 +521,19 @@ export function buildMii(def, pal) {
     pose(boule((d) => [d[0] * 0.088, clamp(-0.062 + d[1] * 0.05, -0.085, -0.048), 0.047 + d[2] * 0.143], 24, 10), def.mechant ? '#17141a' : '#f7f4ee', `foot${k}`);
   }
 
+  // Une seule matière par triangle : on dédouble les points à la frontière
+  for (let t = 0; t < B.i.length; t += 3) {
+    const g = B.m[B.i[t]];
+    for (let k = 1; k < 3; k++) {
+      const v = B.i[t + k];
+      if (B.m[v] === g) continue;
+      B.i[t + k] = B.m.length;
+      B.m.push(g);
+      for (const [L, n] of [[B.p, 3], [B.n, 3], [B.c, 3], [B.si, 4], [B.sw, 4]]) for (let j = 0; j < n; j++) L.push(L[v * n + j]);
+    }
+  }
   const G = new THREE.BufferGeometry();
+  G.setAttribute('mati', new THREE.Float32BufferAttribute(B.m.flatMap((m) => [m, { 7: 2, 12: 2, 13: 3, 17: 2.5 }[m] || 2, 0]), 3));
   G.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3));
   G.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3));
   G.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3));
@@ -521,6 +552,8 @@ export function buildMii(def, pal) {
   if (T.epee === 'oui') {
     const ms = mat('#ffffff', 0.4);
     ms.vertexColors = true;
+    greffe(ms);
+    theme('objet');
     R.mats.push(ms);
     let lame;
     if (def.arme) {
@@ -528,6 +561,7 @@ export function buildMii(def, pal) {
       lame = new THREE.Mesh(g, ms);
       if (vif) lame.add(new THREE.Mesh(vif, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
     } else lame = acc.sabre(ms);
+    theme(null);
     lame.castShadow = true;
     if (T.crochet === 'deux') {
       lame.position.set(0.21 * car1, 0.17, 0.02);

@@ -51,6 +51,12 @@ export function createAI(level = 2) {
     goal: -1,
     near: false,
     ride: null, // champignon qu'il va prendre comme ascenseur
+    aie: [], // blessures récentes (images) : clôture, ronces, hérisson, Martien
+    rate: new Map(), // passages qui viennent de le blesser : il cherche un autre chemin pendant un moment
+    essai: null, // dernier passage tenté
+    still: 0, // depuis combien d'images l'adversaire ne bouge pas
+    oppX: 1e9,
+    oppY: 0,
     waitT: 0, // patience : images pendant lesquelles on attend l'adversaire au lieu d'aller vers lui
     // Objets
     holdFull: 0, // coup de circuit en cours de charge
@@ -77,6 +83,7 @@ function input(ai, me, sim) {
     if (ai.hop >= 0 && S[ai.hop].off) ai.hop = -1;
     if (ai.nav >= 0 && S[ai.nav].off) ai.nav = -1;
   }
+  learn(ai, me, sim);
   think(ai, me, sim, out);
   if (sim.items.length) itemsAfter(ai, me, sim, out);
   if (sim.space) spaceAfter(ai, me, sim, out);
@@ -96,6 +103,24 @@ function input(ai, me, sim) {
   };
   ai.prev = out;
   return res;
+}
+
+// Il retient ce qui l'a blessé : un passage qui finit dans la clôture ou les ronces devient plus coûteux pendant
+// vingt secondes, et à chaque nouvel échec davantage. Sans cela, il refaisait le même saut raté sans fin.
+function learn(ai, me, sim) {
+  for (const e of sim.events) {
+    if (e.f !== me.idx || (e.type !== 'zap' && e.type !== 'prick')) continue;
+    ai.aie.push(sim.frame);
+    const E = ai.essai;
+    if (E && sim.frame - E.f < 120) {
+      const r = ai.rate.get(E.k);
+      ai.rate.set(E.k, { n: (r && sim.frame < r.fin ? r.n : 0) + 1, fin: sim.frame + 1200 });
+      ai.essai = null;
+      ai.hopCd = 0;
+    }
+    ai.leapF = -999;
+  }
+  while (ai.aie.length && sim.frame - ai.aie[0] > 900) ai.aie.shift();
 }
 
 // Bouclier : face à un coup qui arrive et qu'il a le temps de voir, l'ordi se protège, ou roule de côté.
@@ -444,7 +469,11 @@ function hopMode(A, B, x, S) {
   }
   const right = (B.L + B.R) / 2 > (A.L + A.R) / 2;
   if ((right && A.wallR) || (!right && A.wallL)) return null;
-  return { mode: 'jump', tx: right ? A.R - 0.45 : A.L + 0.45, dir: right ? 1 : -1 };
+  // Au bord de la clôture ou des ronces, on saute de plus loin : il faut déjà être haut en passant le bord
+  const H = S && (S.thorns || (S.jungle && S.jungle.fence));
+  const bord = right ? A.R : A.L;
+  const m = H && A.y < H.top && Math.abs(bord - (right ? H.L : H.R)) < 0.2 ? 1.15 : 0.45;
+  return { mode: 'jump', tx: right ? A.R - m : A.L + m, dir: right ? 1 : -1 };
 }
 
 // Un corps « fantôme » qui a les sauts du perso, pour simuler un trajet (k < 1 : un peu moins bon, par prudence)
@@ -498,7 +527,7 @@ function graphFor(ai, me, S) {
 }
 
 // Prochaine surface du chemin le moins risqué de a vers b (−1 si aucun)
-export function nextHop(adj, a, b) {
+export function nextHop(adj, a, b, rate, now) {
   if (a === b || a < 0 || b < 0) return -1;
   const n = adj.length;
   const dist = new Array(n).fill(Infinity);
@@ -510,7 +539,9 @@ export function nextHop(adj, a, b) {
     for (let i = 0; i < n; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
     if (u < 0 || u === b) break;
     done[u] = true;
-    for (const [v, w] of adj[u]) {
+    for (const [v, w0] of adj[u]) {
+      const r = rate && rate.get(u * 100 + v);
+      const w = r && now < r.fin ? w0 + r.n * 4 : w0;
       if (dist[u] + w < dist[v]) {
         dist[v] = dist[u] + w;
         prev[v] = u;
@@ -712,6 +743,15 @@ function thinkMulti(ai, me, opp, sim, out) {
   const rng = sim.rng;
   const P = ai.p;
   const adj = graphFor(ai, me, S);
+  if (opp) {
+    // Un adversaire qui rebondit dans la clôture ou les ronces compte aussi comme immobile
+    const bouge = Math.abs(opp.x - ai.oppX) > 0.5 || (Math.abs(opp.y - ai.oppY) > 0.5 && !(opp.prick && opp.burnT > 0));
+    if (bouge) {
+      ai.oppX = opp.x;
+      ai.oppY = opp.y;
+      ai.still = 0;
+    } else ai.still++;
+  }
 
   // Forêt : un champignon fait office d'ascenseur
   if (S.thorns && rideMush(ai, me, opp, sim, out)) return;
@@ -786,11 +826,14 @@ function thinkMulti(ai, me, opp, sim, out) {
     const goal = ig >= 0 ? ig : oppSurface(opp, sim, ai);
     // (au-dessus du cratère, il faut être vraiment à portée : sinon les deux se regardent par-dessus l'écart)
     // (planète : deux qui frappent dans le vide d'un bout à l'autre finissent par aller se chercher)
-    const vain = S.space && here !== goal && sim.frame - Math.max(me.lastHitF, opp ? opp.lastHitF : 0) > 300;
+    // Pareil partout si l'adversaire ne bouge pas : inutile de l'attendre, et s'il est hors de portée on change de place
+    const calme = sim.frame - Math.max(me.lastHitF, opp ? opp.lastHitF : 0);
+    const plante = ai.still > 60 && calme > 90;
+    const vain = here !== goal && ((S.space && calme > 300) || (plante && calme > 150));
     // (un seul perd patience à la fois, chacun dix secondes : à deux, ils se croiseraient)
-    const las = sim.frame - Math.max(me.lastHitF, opp ? opp.lastHitF : 0) > 360 && Math.floor(sim.frame / 600) % sim.fighters.length === me.idx;
+    const las = calme > 360 && Math.floor(sim.frame / 600) % sim.fighters.length === me.idx;
     const near = ig < 0 && !vain && opp && opp.alive && Math.abs(opp.x - me.x) < me.reach + (S.ladders || S.space ? 0.1 : 1) && Math.abs(opp.y - me.y) < 1.6;
-    let hop = goal < 0 || goal === here || near ? -1 : nextHop(adj, here, goal);
+    let hop = goal < 0 || goal === here || near ? -1 : nextHop(adj, here, goal, ai.rate, sim.frame);
     // Volcan : jamais vers une plaque que la lave va recouvrir ; si l'on y est, on sort par l'échelle
     if (hop >= 0 && (lavaNear(sim, S.surf[hop]) || (S.lava && jetBetween(sim, A, S.surf[hop])))) hop = -1;
     // Planète : jamais vers un bout qui tombe ; si c'est le nôtre, on file
@@ -814,7 +857,8 @@ function thinkMulti(ai, me, opp, sim, out) {
       if (hop >= 0 && !vain && !las && oppMoving(opp)) hop = -1;
       // Parfois on l'attend de pied ferme au lieu d'aller le chercher, surtout s'il est plus haut :
       // c'est plutôt à celui du haut de descendre
-      if (hop >= 0 && ai.hop < 0 && ai.waitT === 0) {
+      if (plante) ai.waitT = 0;
+      else if (hop >= 0 && ai.hop < 0 && ai.waitT === 0) {
         const higher = S.surf[goal].y > A.y + 0.5;
         if (rng() < (higher ? 0.75 : 0.15)) ai.waitT = (higher ? 45 : 15) + Math.floor(rng() * 45);
       }
@@ -848,7 +892,7 @@ function thinkMulti(ai, me, opp, sim, out) {
 
 // L'adversaire est-il en train de changer de surface (élan ou saut) ?
 function oppMoving(opp) {
-  if (!opp) return false;
+  if (!opp || (opp.prick && opp.burnT > 0)) return false;
   if (opp.state === 'jumpsquat') return true;
   return !opp.grounded && opp.state !== 'ledge' && opp.state !== 'respawn' && opp.state !== 'ladder' && opp.state !== 'vine';
 }
@@ -894,6 +938,7 @@ function hopTo(ai, me, A, B, out, opp) {
   if (ai.prev.j) return;
   out.j = 1;
   ai.holdJ = 32;
+  ai.essai = { k: A.i * 100 + B.i, f: me.sim.frame };
   ai.nav = B.i;
   ai.navDir = h.dir;
   if (h.dir) out[h.dir > 0 ? 'r' : 'l'] = 1;
@@ -1202,7 +1247,9 @@ function marsAfter(ai, me, sim, out) {
   const o = foe(ai, me, sim, true);
   const X = D.martian;
   const dx = X.x - me.x;
-  const care = roll(ai, sim, 'martien', Math.floor(sim.frame / 240) * 2 + me.idx, ai.p.avoid);
+  // Rebond sur l'antenne : on en profite pour passer du côté de l'adversaire, sinon on s'écarte
+  if (bounceAway(ai, me, out, X.x, X.hw + 1.4, o && Math.abs(o.x - X.x) > X.hw + 0.8 ? Math.sign(o.x - X.x) : 0)) return;
+  const care = (ai.aie.length > 0 && sim.frame - ai.aie[ai.aie.length - 1] < 240) || roll(ai, sim, 'martien', Math.floor(sim.frame / 240) * 2 + me.idx, ai.p.avoid);
   if (care && me.y < X.h + 0.5 && Math.abs(dx) < X.hw + 1.6 && ai.nav < 0) {
     const side = Math.sign(dx) || 1;
     const past = o && (o.x - X.x) * side > X.hw && o.y < 4.5; // l'adversaire est de l'autre côté
@@ -1284,6 +1331,15 @@ function vineThink(ai, me, opp, sim, out) {
 function jungleAfter(ai, me, sim, out) {
   const { D, hog, bridge, cocos } = sim.jungle;
   if (me.state === 'respawn' || me.hitlag > 0 || me.state === 'hitstun' || me.state === 'ledge' || me.state === 'ladder' || me.state === 'vine') return;
+  // Dans la clôture, sous le gros bloc de terre : rien à gagner vers le haut, on file au sol d'à côté
+  const I = sim.stage.blocks.find((b) => b.isle);
+  if (I && me.state === 'air' && me.y < I.bottom && me.x > I.L - 0.8 && me.x < D.fence.R + 0.2) {
+    out.l = out.u = out.d = out.a = 0;
+    out.r = 1;
+    out.j = me.vy < 0 && me.y < 1.9 && me.jumpsLeft > 0 && !ai.prev.j ? 1 : 0;
+    ai.nav = -1;
+    return;
+  }
   if (me.sink > { 1: 0.6, 2: 0.4, 3: 0.25 }[ai.level] && !ai.sandDir) ai.sandDir = me.x - D.sand.L < D.sand.R - me.x ? -1 : 1;
   if (ai.sandDir) {
     if (me.x < D.sand.L - 0.3 || me.x > D.sand.R + 0.3 || me.y > 5) ai.sandDir = 0;
@@ -1315,7 +1371,20 @@ function jungleAfter(ai, me, sim, out) {
     }
   }
   const si = me.grounded ? me.gnd : sim.surfaceBelow(me.x, me.y);
-  if (si !== bridge.i || !roll(ai, sim, 'herisson', Math.floor(sim.frame / 200) * 4 + me.idx, ai.p.avoid + 0.1)) return;
+  if (si !== bridge.i || (!ai.aie.length && !roll(ai, sim, 'herisson', Math.floor(sim.frame / 200) * 4 + me.idx, ai.p.avoid + 0.1))) return;
+  const Z = sim.stage.surf[bridge.i];
+  const pres = hog.x - me.x;
+  if (!me.grounded && me.state === 'air' && (ai.nav < 0 || ai.nav === si) && me.y < Z.y + 6 && Math.abs(pres) < 1.6) {
+    // On retombe près de lui : toujours vers le grand côté du pont, sinon on rebondissait d'un bord à l'autre
+    // (s'il vient de sauter par-dessus, il garde son élan)
+    const v = sim.frame - (ai.leapF ?? -999) < 75 ? ai.leap : hog.x < (Z.L + Z.R) / 2 ? 1 : -1;
+    out.l = v < 0 ? 1 : 0;
+    out.r = v > 0 ? 1 : 0;
+    out.a = out.u = out.d = 0;
+    if (me.vy > 0) out.j = 1; // saut complet
+    if (me.y < Z.y + 0.9 && me.vy < 0 && Math.abs(pres) < 0.9 && me.jumpsLeft > 0 && !ai.prev.j) out.j = 1;
+    return;
+  }
   hopOver(ai, me, sim, out, si, [[hog.x, 0.45 + me.w * 0.3]]);
 }
 
@@ -1394,6 +1463,16 @@ function plageAfter(ai, me, sim, out) {
 }
 
 // Sauter par-dessus ce qui brûle, et ne pas retomber dedans. list : [centre, demi-largeur]
+// Il vient de rebondir sur un piquant : il s'en écarte avant tout, au lieu de retomber dessus
+function bounceAway(ai, me, out, x, d, vers = 0) {
+  if (!me.prick || me.burnT <= 0 || me.grounded || me.state !== 'air' || Math.abs(me.x - x) > d) return false;
+  const v = vers || (me.x === x ? Math.sign(me.vx) || 1 : Math.sign(me.x - x));
+  out.l = v < 0 ? 1 : 0;
+  out.r = v > 0 ? 1 : 0;
+  out.a = out.u = out.d = 0;
+  return true;
+}
+
 function hopOver(ai, me, sim, out, si, list) {
   for (const [x, hw] of list) {
     const dx = x - me.x;
@@ -1407,6 +1486,7 @@ function hopOver(ai, me, sim, out, si, list) {
       if (!ai.prev.j) {
         out.j = 1;
         ai.leap = mv || (dx > 0 ? -1 : 1);
+        ai.leapF = sim.frame;
       } else if (ahead) out.l = out.r = 0;
     } else if (me.vy < 3 && me.y - sim.stage.surf[si].y < 3 && Math.abs(dx) < hw + 0.35 && (ai.nav < 0 || ai.nav === si) && !out.a) {
       const dir = Math.abs(dx) > 0.3 ? -Math.sign(dx) : Math.sign(me.vx) || 1;

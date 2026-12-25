@@ -1,5 +1,6 @@
 // Chef d'orchestre : écrans, boucle de jeu à pas fixe, événements du combat.
 
+import { Allure } from './beau/allure.js';
 import * as accueil from './accueil.js';
 import { Sim, FPS } from './sim.js';
 import { ROSTER, CUSTOM, allChars, palOf, nomDe, cleDe } from './roster.js';
@@ -1766,11 +1767,13 @@ function throwUseful(sim) {
 
 // ---- Boucle principale
 let last = 0;
+let allure = null;
 function frame(now) {
   requestAnimationFrame(frame);
   const dtReal = last ? Math.min(0.1, Math.max(0, (now - last) / 1000)) : 1 / 60;
   last = now;
   G.realT += dtReal;
+  allure?.image(dtReal * 1000, G.screen === 'fight' && !G.paused && G.phase !== 'count');
   G.pads = input.pollPads();
   let ev;
   while ((ev = input.nextMenuEvent())) handleMenu(ev);
@@ -1841,6 +1844,10 @@ function start(data) {
   try {
     view = new View(document.getElementById('gl'), document.getElementById('tags'));
     portraits = makePortraits(allChars());
+    // Le reste des niveaux se prépare tranquillement, tant qu'on est dans les menus
+    allure = window.allure = new Allure(view);
+    const suiteChauffe = () => { if (G.screen === 'fight' && !G.paused) setTimeout(suiteChauffe, 1500); else if (view.chauffe()) setTimeout(suiteChauffe, 120); };
+    setTimeout(suiteChauffe, 700);
   } catch (err) {
     // Sans WebGL, pas de 3D : on le dit au lieu de laisser « Chargement… »
     console.error(err);

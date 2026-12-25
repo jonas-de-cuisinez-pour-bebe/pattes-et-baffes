@@ -3,6 +3,7 @@
 // ascenseurs, le rouge et le violet. Le décor fixe tient en un maillage, les feuilles en instances.
 
 import * as THREE from '../vendor/three.module.min.js';
+import { peinture, greffe } from './beau/matieres.js';
 import { merge, makeCrowd, makeMotes, paintMat } from './details.js';
 import { makeMushroom } from './volcan.js';
 
@@ -70,14 +71,14 @@ export function makeLeaves(leaves, R) {
   lg.setAttribute('position', new THREE.Float32BufferAttribute([0, -0.5, 0, 0.36, 0.05, 0.12, 0, 0.75, 0, 0, -0.5, 0, 0, 0.75, 0, -0.36, 0.05, 0.12], 3));
   lg.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: 6 }, () => [0, 0.55, 0.83]).flat(), 3));
   const wind = { value: 0 };
-  const lm = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-  lm.onBeforeCompile = (s) => {
+  const lm = peinture({ side: THREE.DoubleSide });
+  greffe(lm, { genre: 'feuille', echelle: 0.6, cle: 'vent', suite: (s) => {
     s.uniforms.wind = wind;
     s.vertexShader = 'uniform float wind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float wp = instanceMatrix[3].x * 0.7 + instanceMatrix[3].y * 0.9;
       transformed.x += sin(wind * 1.9 + wp) * 0.16 * (position.y + 0.5);
       transformed.z += sin(wind * 2.7 + wp * 1.7) * 0.2 * (position.y + 0.5);`);
-  };
+  } });
   const leaf = new THREE.InstancedMesh(lg, lm, leaves.length);
   const o = new THREE.Object3D();
   const col = new THREE.Color();

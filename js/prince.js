@@ -3,7 +3,9 @@
 // bleu-gris en file et en fleur, les météorites à traînée rouge et les baobabs.
 // Les règles (ce qui tombe, ce qui pousse) sont dans ronde.js ; ici on ne fait que dessiner.
 
+import { objet } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
+import { peinture } from './beau/matieres.js';
 import { merge, makeMotes, paintMat } from './details.js';
 import { Ronde, polar, BLOW, ROCK_LIFE } from './ronde.js';
 
@@ -39,7 +41,8 @@ function trace(pts, z, w, out) {
   }
 }
 
-function makePrince() {
+function makePrince(...a) { return objet(makePrince0)(...a); }
+function makePrince0() {
   const p = [];
   const V = '#6fa83a';
   const skin = '#ffd3a6';
@@ -78,7 +81,8 @@ function makePrince() {
   return g;
 }
 
-function makeRose() {
+function makeRose(...a) { return objet(makeRose0)(...a); }
+function makeRose0() {
   const g = new THREE.Group();
   const p = [];
   p.push([CYL, '#3f8a34', [0, 0.32, 0], [0.035, 0.64, 0.035]]);
@@ -94,7 +98,7 @@ function makeRose() {
   g.add(new THREE.Mesh(merge(p), paintMat));
   const pr = [];
   for (let i = 0; i <= 10; i++) pr.push(new THREE.Vector2(Math.cos((i / 10) * Math.PI / 2) * 0.43, 0.78 + Math.sin((i / 10) * Math.PI / 2) * 0.43));
-  const dome = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0.43, 0), ...pr], 24), new THREE.MeshLambertMaterial({ color: '#cfe4f7', emissive: '#5f7f9c', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
+  const dome = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0.43, 0), ...pr], 24), peinture({ color: '#cfe4f7', emissive: '#5f7f9c', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
   dome.renderOrder = 1;
   g.add(dome);
   return g;
@@ -116,7 +120,7 @@ function makeBaobab(seed) {
     for (let k = 0; k < 2; k++) p.push([ROCK, ['#4f9a3c', '#69b84a', '#8bd05c'][(i + k) % 3], [e[0] * (1 + k * 0.1), e[1] + k * 0.2, e[2]], [0.42 + R() * 0.14, 0.3, 0.38], [i, k, 0], true]);
   }
   p.push([ROCK, '#8bd05c', [0, 2.15, 0], [0.55, 0.34, 0.5], [0, 1, 0], true]);
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ff2a10', emissiveIntensity: 0 });
+  const mat = peinture({ vertexColors: true, emissive: '#ff2a10', emissiveIntensity: 0 });
   const m = new THREE.Mesh(merge(p), mat);
   m.castShadow = true;
   const g = new THREE.Group();
@@ -323,7 +327,7 @@ export function makePlanet(S) {
   // ---- Les étoiles bleu-gris du dessin : la file, la fleur, les isolées
   const sg = starGeo(1, 0.52, 0.3);
   const STARS = paper([[300, 1130], [335, 1182], [392, 1226], [436, 1268], [535, 1285], [574, 1298], [237, 1415], [300, 1420], [215, 1462], [262, 1476], [258, 1440], [993, 238], [997, 398], [940, 1190]]);
-  const starMat = new THREE.MeshLambertMaterial({ color: '#b9cfe6', emissive: '#6f8db0', emissiveIntensity: 0.8, fog: false });
+  const starMat = peinture({ color: '#b9cfe6', emissive: '#6f8db0', emissiveIntensity: 0.8, fog: false });
   const stars = new THREE.InstancedMesh(sg, starMat, STARS.length);
   stars.frustumCulled = false;
   g.add(stars);
@@ -338,7 +342,7 @@ export function makePlanet(S) {
   far.push([new THREE.TorusGeometry(1.6, 0.13, 2, 40), '#d9f1ea', [54, -44, -95], [9, 9, 1.5], [1.25, -0.3, 0]]);
   far.push([B24, spots(['#cdb4f0', '#b397df']), [38, 24, -110], 5]);
   far.push([CONE, '#ffd95a', [38, 30.6, -110], [2.2, 3, 2.2]]);
-  g.add(new THREE.Mesh(merge(far), new THREE.MeshLambertMaterial({ vertexColors: true, fog: false })));
+  g.add(new THREE.Mesh(merge(far), peinture({ vertexColors: true, fog: false })));
   const sp = [];
   const sc = [];
   const c1 = new THREE.Color();

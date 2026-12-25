@@ -131,6 +131,9 @@ export function addSculpt(R, pal, skinM, hips) {
   R.scaleG.add(skin);
   skin.bind(skeleton, R.scaleG.matrixWorld);
   R.morphs = skin.morphTargetInfluences;
+  R.peau = skin;
+  R.acc = L.acc;
+  skin.receiveShadow = true;
   R.skeleton = skeleton;
   // Volume de la tête, pour cadrer le portrait (jamais dessiné)
   const [lo, hi] = at.box;

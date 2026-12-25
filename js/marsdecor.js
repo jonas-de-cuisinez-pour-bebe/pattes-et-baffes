@@ -2,7 +2,10 @@
 // Martien vert aux quatre épées violettes, la fusée rouge et blanche qui fume noir ; la Terre dans le ciel.
 // Les règles sont dans mars.js ; ici on ne fait que dessiner.
 
+import { objet } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
+import { peinture } from './beau/matieres.js';
+import { lisse } from './beau/formes.js';
 import { merge, makeCrowd, makeMotes, paintMat } from './details.js';
 import { AIM, REST, COUNT } from './mars.js';
 
@@ -46,13 +49,14 @@ function craterGeo(hw, rz, high, out, front) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  g.computeVertexNormals();
+  lisse(g, 0.5);
   return g;
 }
 
-const craterMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const craterMat = peinture({ vertexColors: true, side: THREE.DoubleSide, genre: 'roche' });
 
-function makeMartian() {
+function makeMartian(...a) { return objet(makeMartian0)(...a); }
+function makeMartian0() {
   const g = new THREE.Group();
   const LIGHT = '#a4dc4e';
   const DARK = '#6cb23a';
@@ -99,7 +103,8 @@ function makeMartian() {
   return { g, head, arms };
 }
 
-function makeRocket(h) {
+function makeRocket(...a) { return objet(makeRocket0)(...a); }
+function makeRocket0(h) {
   const g = new THREE.Group();
   const RED = '#e2342c';
   const WHITE = '#fbf6f0';
@@ -301,7 +306,7 @@ export function makeMars(S) {
   for (const [x, y, z, s] of [[-13, 15, -52, 1.2], [21, 17, -60, 1.5], [30, 11, -55, 1], [-34, 8, -60, 1.6]]) far.push([ROCK, '#a3492f', [x, y, z], [1.5 * s, s, s], [x, y, 0], true]);
   g.add(new THREE.Mesh(merge(far), paintMat));
   // La planète elle-même, très loin en bas
-  const globe = new THREE.Mesh(merge([[new THREE.SphereGeometry(1, 80, 40, 0, Math.PI * 2, 0, 1.1), (x, y, z) => (Math.sin(x * 23 + z * 9) + Math.sin(z * 31 - x * 7) > 1 ? '#a64a30' : '#b95636'), [0, -272, -190], 250]]), new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }));
+  const globe = new THREE.Mesh(merge([[new THREE.SphereGeometry(1, 80, 40, 0, Math.PI * 2, 0, 1.1), (x, y, z) => (Math.sin(x * 23 + z * 9) + Math.sin(z * 31 - x * 7) > 1 ? '#a64a30' : '#b95636'), [0, -272, -190], 250]]), peinture({ vertexColors: true, fog: false }));
   g.add(globe);
   const moon = new THREE.Mesh(merge([[ROCK, '#d9b59a', [-46, 58, -170], [6, 5, 5], [1, 2, 0]], [BALL, '#f0d5b8', [62, 46, -175], 3.2]]), basic);
   g.add(moon);
@@ -310,7 +315,7 @@ export function makeMars(S) {
   const rover = new THREE.Group();
   const r = [[BOX, '#f2ece2', [0, 0.42, 0], [0.9, 0.2, 0.5]], [BOX, '#3f6bb0', [-0.1, 0.56, 0], [0.8, 0.05, 0.6]], [CYL, '#b8b0a8', [0.34, 0.75, 0], [0.03, 0.5, 0.03]], [BOX, '#f2ece2', [0.36, 1.02, 0], [0.24, 0.16, 0.3]], [BALL, '#2a2530', [0.49, 1.02, 0.08], 0.05], [BALL, '#2a2530', [0.49, 1.02, -0.08], 0.05]];
   for (const x of [-0.34, 0, 0.34]) for (const z of [-0.28, 0.28]) r.push([CYL, '#3a3440', [x, 0.16, z], [0.16, 0.1, 0.16], [Math.PI / 2, 0, 0]]);
-  rover.add(new THREE.Mesh(merge(r), paintMat));
+  rover.add(new THREE.Mesh(objet(merge)(r), paintMat));
   rover.position.z = -3;
   g.add(rover);
 

@@ -84,6 +84,8 @@ export function faitTrophee(def, m) {
   const R = buildModel(def, palOf(def, 0));
   R.blink = 1;
   animate(R, { state: 'trophee', t: 0 }, 0.3);
+  // Une statue n'a pas de poils
+  for (const p of [R.poil, ...(R.poings || []).map((q) => q.m)]) p?.removeFromParent();
   const fait = new Map();
   R.root.traverse((o) => {
     if (!o.isMesh) return;

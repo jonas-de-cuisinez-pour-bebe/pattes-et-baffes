@@ -3,6 +3,8 @@
 // Les règles sont dans cadeaux.js ; ici on ne fait que dessiner.
 
 import * as THREE from '../vendor/three.module.min.js';
+import { peinture } from './beau/matieres.js';
+import { sapin } from './beau/formes.js';
 import { merge, makeCrowd, makeMotes, paintMat } from './details.js';
 import { WARN, FLY, SHUT, BACK } from './cadeaux.js';
 
@@ -22,12 +24,13 @@ const ZB = -3.5; // face arrière
 // Un nœud : deux boucles, deux pans, un cœur
 function bow(p, x, y, z, s, c, c2) {
   for (const k of [-1, 1]) {
-    p.push([new THREE.TorusGeometry(0.5, 0.17, 8, 18), c, [x + k * 0.55 * s, y + 0.42 * s, z], [s * 1.05, s * 0.75, s * 1.5], [0, k * 0.35, k * 0.5]]);
-    p.push([BOX, c2, [x + k * 0.5 * s, y + 0.06 * s, z + 0.12 * s], [0.75 * s, 0.09 * s, 0.4 * s], [0, 0, -k * 0.28]]);
+    p.push([new THREE.TorusGeometry(0.5, 0.17, 8, 18), c, [x + k * 0.55 * s, y + 0.42 * s, z], [s * 1.05, s * 0.75, s * 1.5], [0, k * 0.35, k * 0.5], false, 'satin']);
+    p.push([BOX, c2, [x + k * 0.5 * s, y + 0.06 * s, z + 0.12 * s], [0.75 * s, 0.09 * s, 0.4 * s], [0, 0, -k * 0.28], false, 'satin']);
   }
-  p.push([BALL, c2, [x, y + 0.26 * s, z + 0.05], [0.27 * s, 0.25 * s, 0.32 * s]]);
+  p.push([BALL, c2, [x, y + 0.26 * s, z + 0.05], [0.27 * s, 0.25 * s, 0.32 * s], [0, 0, 0], false, 'satin']);
 }
 
+const RUB = { m: 'satin', b: 0.02 };
 // Le corps et le couvercle d'un cadeau, chacun dans son repère. face(u, v) : couleur du papier (u, v de 0 à 1)
 function giftParts(w, h, face, rib, rib2, bs) {
   const LID = 0.34;
@@ -35,30 +38,20 @@ function giftParts(w, h, face, rib, rib2, bs) {
   const zc = (Z0 + ZB) / 2;
   const d = Z0 - ZB;
   const body = [];
-  for (const i of [0, 1]) for (const j of [0, 1]) body.push([BOX, face(i, j), [(i - 0.5) * w * 0.48, (j + 0.5) * bh * 0.5, zc], [w * 0.48, bh * 0.5, d]]);
-  body.push([BOX, rib, [0, bh / 2, zc], [w * 0.13, bh, d + 0.07]]);
-  body.push([BOX, rib, [0, bh * 0.5, zc], [w * 0.96 + 0.07, h * 0.12, d + 0.06]]);
+  for (const i of [0, 1]) for (const j of [0, 1]) body.push([BOX, face(i, j), [(i - 0.5) * w * 0.48, (j + 0.5) * bh * 0.5, zc], [w * 0.48, bh * 0.5, d], [0, 0, 0], false, { m: 'papier', b: 0.03 }]);
+  body.push([BOX, rib, [0, bh / 2, zc], [w * 0.13, bh, d + 0.07], [0, 0, 0], false, RUB]);
+  body.push([BOX, rib, [0, bh * 0.5, zc], [w * 0.96 + 0.07, h * 0.12, d + 0.06], [0, 0, 0], false, RUB]);
   body.push([BOX, '#120d1f', [0, bh + 0.004, zc], [w * 0.88, 0.01, d - 0.2]]); // l'intérieur, dans l'ombre
   // Le couvercle avance jusque sous les pieds des combattants
   const lid = [];
   const zf = 0.62;
   const lz = (zf + ZB - 0.08) / 2;
   const ld = zf - ZB + 0.08;
-  for (const i of [0, 1]) lid.push([BOX, face(i, 1), [(i - 0.5) * w * 0.5, -LID / 2, lz], [w * 0.5, LID, ld]]);
-  lid.push([BOX, rib, [0, -LID / 2, lz], [w * 0.13, LID + 0.05, ld + 0.05]]);
+  for (const i of [0, 1]) lid.push([BOX, face(i, 1), [(i - 0.5) * w * 0.5, -LID / 2, lz], [w * 0.5, LID, ld], [0, 0, 0], false, { m: 'papier', b: 0.04 }]);
+  lid.push([BOX, rib, [0, -LID / 2, lz], [w * 0.13, LID + 0.05, ld + 0.05], [0, 0, 0], false, RUB]);
   lid.push([BOX, '#ffffff', [0, -0.03, zf], [w + 0.02, 0.07, 0.05]]); // liseré clair : on voit où poser les pieds
   bow(lid, 0, 0, -2.35, bs, rib, rib2);
   return { body, lid, bh };
-}
-
-function fir(p, x, y, z, s, R, snow = '#f4faff') {
-  p.push([CYL, '#6b4630', [x, y + 0.3 * s, z], [0.16 * s, 0.7 * s, 0.16 * s]]);
-  for (let i = 0; i < 4; i++) {
-    const r = (1.25 - i * 0.26) * s;
-    const cy = y + (1.05 + i * 0.72) * s;
-    p.push([CONE, ['#1f6b4c', '#27805a', '#2f9267', '#3aa676'][i], [x, cy, z], [r, 1.15 * s, r], [0, i + x, 0], true]);
-    p.push([CONE, snow, [x, cy + 0.27 * s, z], [r * 0.56, 0.66 * s, r * 0.56], [0, i + x, 0], true]);
-  }
 }
 
 function cabin(p, glow, x, y, z, s, ry, wall, R) {
@@ -96,6 +89,12 @@ function lightGeo(w, h) {
   return g;
 }
 
+// Tricot pour les habits, peau pour le visage, cuir pour la ceinture
+const vet = (q, m) => {
+  const c = q[1];
+  const g = m || (c === '#ffc79c' || c === '#f58f7c' ? 'lisse' : c === '#ffffff' || c === EYE ? 'lisse' : c === '#ffd23c' ? 'metal' : c === '#5a3a22' ? 'peau' : 'tissu');
+  return [q[0], c, q[2], q[3] ?? 1, q[4] ?? [0, 0, 0], q[5] ?? false, { m: g, e: g === 'tissu' ? 2.2 : 1 }];
+};
 function makeElf(OR = '#f59a4e', V1 = '#6cb52d', V2 = '#7cc436') {
   const g = new THREE.Group();
   const p = [];
@@ -111,11 +110,11 @@ function makeElf(OR = '#f59a4e', V1 = '#6cb52d', V2 = '#7cc436') {
   p.push([BOX, '#ffd23c', [0, 0.96, 0.43], [0.18, 0.15, 0.05]]);
   face(p, 1.7, 0.02, '#ffc79c', 0.38);
   p.push([new THREE.TorusGeometry(0.13, 0.025, 6, 12, Math.PI), EYE, [0, 1.6, 0.36], 1, [0, 0, Math.PI]]);
-  g.add(new THREE.Mesh(merge(p), paintMat));
+  g.add(new THREE.Mesh(merge(p.map((q) => vet(q))), paintMat));
   const arms = [-1, 1].map((k) => {
     const G = new THREE.Group();
     G.position.set(k * 0.42, 1.24, 0.05);
-    G.add(new THREE.Mesh(merge([[CYL, OR, [0, -0.28, 0], [0.1, 0.56, 0.1]], [BALL, OR, [0, 0, 0], 0.13], [BALL, '#ffc79c', [0, -0.62, 0], 0.13]]), paintMat));
+    G.add(new THREE.Mesh(merge([[CYL, OR, [0, -0.28, 0], [0.1, 0.56, 0.1]], [BALL, OR, [0, 0, 0], 0.13], [BALL, '#ffc79c', [0, -0.62, 0], 0.13]].map((q) => vet(q))), paintMat));
     g.add(G);
     return G;
   });
@@ -132,7 +131,7 @@ function makeElf(OR = '#f59a4e', V1 = '#6cb52d', V2 = '#7cc436') {
   h.push([BALL, '#e33030', [0.13, 0.52, 0.33], 0.075]);
   h.push([BALL, '#ff9b52', [0.52, 1.42, 0], 0.24]);
   for (let i = 0; i < 6; i++) h.push([BALL, '#ffb074', [0.52 + Math.cos(i) * 0.15, 1.42 + Math.sin(i) * 0.15, 0.1], 0.12]);
-  hat.add(new THREE.Mesh(merge(h), paintMat));
+  hat.add(new THREE.Mesh(merge(h.map((q) => vet(q, 'tissu'))), paintMat));
   g.add(hat);
   g.traverse((m) => m.isMesh && (m.castShadow = true));
   return { g, arms, hat };
@@ -162,7 +161,7 @@ export function makeNoel(S) {
   for (let i = 0; i < 16; i++) parts.push([BALL, '#ffffff', [L + 0.9 + R() * (W - 1.8), 0, -3.5 - R() * 0.5], [0.7 + R() * 0.9, 0.24 + R() * 0.2, 0.5]]);
 
   // Sapins, sucres d'orge et petits paquets, derrière les combattants
-  for (const [x, s] of [[-13.4, 1.15], [-12.3, 0.8], [-3.6, 0.95], [3.4, 0.9], [11, 1.05], [13.7, 1.2]]) fir(parts, x, 0, -3.7, s, R);
+  for (const [x, s] of [[-13.4, 1.15], [-12.3, 0.8], [-3.6, 0.95], [3.4, 0.9], [11, 1.05], [13.7, 1.2]]) sapin(parts, x, 0, -4.25, s, x);
   for (const [x, k] of [[-12.6, 1], [13.6, -1]]) {
     for (let i = 0; i < 9; i++) parts.push([CYL, i % 2 ? '#ffffff' : '#e8323c', [x, 0.15 + i * 0.3, -2.5], [0.14, 0.31, 0.14]]);
     for (let i = 0; i < 7; i++) {
@@ -209,7 +208,7 @@ export function makeNoel(S) {
   cabin(far, glow, -20.6, 2.6, -32.5, 1.15, 0.1, '#9a7bb8', R);
   cabin(far, glow, 21, 4.3, -36, 1.4, -0.2, '#c07a4a', R);
   cabin(far, glow, 27.4, 4.2, -36.5, 1.2, -0.45, '#6f9a80', R);
-  for (const [x, y, z, s] of [[-30.5, 2.4, -33, 1.5], [-23.3, 2.6, -35, 1.7], [-16.6, 2.2, -33.5, 1.3], [17.2, 4, -37, 1.4], [24.4, 4.2, -39, 1.8], [31.4, 3.8, -37, 1.5], [-10.5, -2.6, -43, 1.9], [12.5, -2.6, -43, 1.9]]) fir(far, x, y, z, s, R);
+  for (const [x, y, z, s] of [[-30.5, 2.4, -33, 1.5], [-23.3, 2.6, -35, 1.7], [-16.6, 2.2, -33.5, 1.3], [17.2, 4, -37, 1.4], [24.4, 4.2, -39, 1.8], [31.4, 3.8, -37, 1.5], [-10.5, -2.6, -43, 1.9], [12.5, -2.6, -43, 1.9]]) sapin(far, x, y, z, s, x);
   for (let i = 0; i < 7; i++) {
     const r = 7.6 - i * 0.98;
     const y = 1.4 + i * 2.5;
@@ -265,7 +264,7 @@ export function makeNoel(S) {
     const q = giftParts(w, b.y, () => '#3b3646', i ? '#5f5570' : '#6a5a84', '#83739c', i ? 0.62 : 0.85);
     // Le petit a des points, comme sur le dessin
     if (i) for (const [u, v] of [[-0.3, 0.75], [0.28, 0.82], [-0.27, 0.25], [0.3, 0.2]]) q.body.push([BALL, '#6d6180', [u * w, v * q.bh, Z0 + 0.01], [0.11, 0.11, 0.04]]);
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ff2a12', emissiveIntensity: 0 });
+    const mat = peinture({ vertexColors: true, emissive: '#ff2a12', emissiveIntensity: 0 });
     const G = new THREE.Group();
     const lid = shade(new THREE.Mesh(merge(q.lid), mat));
     lid.position.y = b.y;
@@ -287,7 +286,7 @@ export function makeNoel(S) {
     return e;
   });
   const neiges = [0, 1, 2, 3].map(() => {
-    const m = new THREE.Mesh(BALL, new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8fb4d8', emissiveIntensity: 0.35 }));
+    const m = new THREE.Mesh(BALL, peinture({ color: '#ffffff', emissive: '#8fb4d8', emissiveIntensity: 0.35 }));
     m.scale.setScalar(0.17);
     m.visible = false;
     g.add(m);

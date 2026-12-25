@@ -15,12 +15,18 @@ import { makeMontagne } from './montagnedecor.js';
 import { FLY as VOYAGE } from './plage.js';
 import { FLY } from './cadeaux.js';
 import { polar } from './ronde.js';
-import { buildModel, animate } from './models.js';
+import { buildModel, animate, versLaCible, langueSur } from './models.js';
 import { faitTrophee } from './trophee3d.js';
 import { ItemViews } from './itemviews.js';
+import { ITEMS } from './items.js';
 import { BossVues, COULEUR } from './bossvues.js';
 import { STAGES, stageById } from './stages.js';
 import { ROSTER, rosterById, palOf, cleDe } from './roster.js';
+
+import { prepareMatieres, COMMUN, greffe, peinture } from './beau/matieres.js';
+import { theme } from './beau/formes.js';
+import { faitVolume, metVolume } from './beau/volume.js';
+import { Image } from './beau/image.js';
 
 export const PCOLORS = ['#ff4545', '#2f7bff', '#1fa552', '#ef8a00'];
 export const CPU_COLOR = '#8f9aa6';
@@ -39,71 +45,84 @@ function dampAngle(a, b, k, dt) {
 // Ambiances : grand ciel bleu pour l'arène, fin d'après-midi dorée pour le château
 const PALETTES = {
   arene: {
-    top: '#3b88d6', mid: '#8fcaf3', horizon: '#ffe2c2', sun: '#fff1d2', sunDir: [-0.45, 0.2, -1],
+    top: '#3b88d6', mid: '#8fcaf3', horizon: '#ffd9c6', sun: '#fff1d2', sunDir: [-0.45, 0.2, -1],
     cloudHi: '#fffaf3', cloudLo: '#aebfd9',
-    hemi: ['#d9eeff', '#ecc59c', 1.2], key: ['#fff3df', 2.3], rim: ['#ffd6ad', 1.3],
+    hemi: ['#d9eeff', '#ecc59c', 0.8], key: ['#fff3df', 2.3], rim: ['#ffd6ad', 1.3],
+    ciel: [1.6, 0.84], image: { halo: 0.07, satur: 1.16, contraste: 1.1, expo: 0.96 }, cirrus: ['#ffffff', 0.22],
   },
   tour: {
-    top: '#4a6cc2', mid: '#f3b48c', horizon: '#ffd2a2', sun: '#ffe4b4', sunDir: [0.42, 0.1, -1],
+    top: '#4a6cc2', mid: '#f2a48e', horizon: '#ffc9ae', sun: '#ffe4b4', sunDir: [0.42, 0.1, -1],
     cloudHi: '#fff0df', cloudLo: '#c6a2b8',
-    hemi: ['#dfe6ff', '#f1b98e', 1.15], key: ['#ffe8cc', 2.35], rim: ['#ffb26e', 1.8],
+    hemi: ['#dfe6ff', '#f1b98e', 0.8], key: ['#ffe8cc', 2.3], rim: ['#ffb26e', 1.8],
+    ciel: [1.35, 0.82], image: { halo: 0.07, satur: 1.14, contraste: 1.1, expo: 0.97 }, cirrus: ['#ffe0c4', 0.2],
   },
   volcan: {
     top: '#43305f', mid: '#b5586a', horizon: '#ff9d63', sun: '#ffd9a0', sunDir: [0.35, 0.12, -1],
     cloudHi: '#ffcaa0', cloudLo: '#9a5a62',
-    hemi: ['#ffe6dc', '#ff8a4a', 1.35], key: ['#fff0dd', 2.3], rim: ['#ff7a35', 2.1],
+    hemi: ['#ffe6dc', '#ff8a4a', 0.95], key: ['#fff0dd', 2.2], rim: ['#ff7a35', 2.1],
+    image: { satur: 1.12, contraste: 1.06 },
   },
   foret: {
     top: '#3f9bb5', mid: '#a9dcb4', horizon: '#dcecb4', sun: '#fffbd6', sunDir: [-0.35, 0.24, -1],
     cloudHi: '#eaf6d2', cloudLo: '#8fbf9a',
-    hemi: ['#f0ffe6', '#a9c77a', 1.35], key: ['#fff6d8', 2.4], rim: ['#e6f59a', 1.5],
+    hemi: ['#f0ffe6', '#a9c77a', 0.85], key: ['#fff6d8', 2.45], rim: ['#e6f59a', 1.5],
+    ciel: [1.45, 0.88], image: { halo: 0.08, satur: 1.14, contraste: 1.1 }, cirrus: ['#ffffff', 0.08],
   },
   planete: {
     top: '#0a0a2c', mid: '#1f1650', horizon: '#4a2a7c', sun: '#ffd9f2', sunDir: [0.5, 0.3, -1],
     cloudHi: '#8a6ad0', cloudLo: '#3a2a6c',
-    hemi: ['#e4e6ff', '#8a78d8', 1.45], key: ['#fff4e6', 2.4], rim: ['#c79bff', 2.2],
+    hemi: ['#e4e6ff', '#8a78d8', 1.05], key: ['#fff4e6', 1.75], rim: ['#c79bff', 2.2],
+    image: { satur: 1.14, contraste: 1.06, expo: 0.95 }, cirrus: ['#7a4ad0', 0.22],
   },
   prince: {
     top: '#10184a', mid: '#25367f', horizon: '#54508f', sun: '#ffe3b0', sunDir: [-0.55, 0.42, -1],
     cloudHi: '#8a90d0', cloudLo: '#3a3f78',
-    hemi: ['#f3f0ff', '#d9b9a8', 1.75], key: ['#fff1d6', 2.0], rim: ['#ffcf8a', 1.7],
+    hemi: ['#f3f0ff', '#d9b9a8', 1.1], key: ['#fff1d6', 2.0], rim: ['#ffcf8a', 1.7],
+    image: { satur: 1.14, contraste: 1.06 }, cirrus: ['#5a5ac0', 0.12],
   },
   noel: {
     top: '#1b2a68', mid: '#4a62b4', horizon: '#e8a9c0', sun: '#ffe9d0', sunDir: [0.3, 0.02, -1],
     cloudHi: '#e6ecff', cloudLo: '#7f8fcb',
-    hemi: ['#e8eeff', '#b9c4ee', 1.3], key: ['#fff0dc', 2.0], rim: ['#ffc4d8', 1.7],
+    hemi: ['#b9ccff', '#8496dc', 0.95], key: ['#ffe6c4', 2.05], rim: ['#ffb4d0', 1.8],
+    depot: ['#e9f1ff', 1], image: { satur: 1.14, ombre: '#05070f', expo: 0.98 }, aurore: 0.55, cirrus: ['#ffd9e6', 0.4],
   },
   mars: {
     top: '#2b1236', mid: '#8a3446', horizon: '#f09a62', sun: '#ffd27a', sunDir: [-0.6, 0.42, -1],
     cloudHi: '#f0a878', cloudLo: '#9a4a3c',
-    hemi: ['#ffe9dc', '#e08a5c', 1.4], key: ['#fff0d2', 2.3], rim: ['#ffb060', 1.9],
+    hemi: ['#ffe9dc', '#e08a5c', 0.95], key: ['#fff0d2', 2.3], rim: ['#ffb060', 1.9],
+    image: { satur: 1.08, contraste: 1.06 },
   },
   jungle: {
     top: '#2f93c4', mid: '#9fdcc0', horizon: '#eef0b0', sun: '#fff6c4', sunDir: [0.4, 0.26, -1],
     cloudHi: '#eefadb', cloudLo: '#8cc79a',
-    hemi: ['#f2ffe4', '#b9c46a', 1.4], key: ['#fff3cc', 2.4], rim: ['#f3f08a', 1.6],
+    hemi: ['#f2ffe4', '#b9c46a', 0.85], key: ['#fff3cc', 2.45], rim: ['#f3f08a', 1.6],
+    ciel: [1.5, 0.86], image: { halo: 0.08, satur: 1.16, contraste: 1.1 }, cirrus: ['#ffffff', 0.12],
   },
   // La montagne : grand air pur, soleil d'été en altitude
   montagne: {
     top: '#2a86dc', mid: '#8fd0f6', horizon: '#ffeecb', sun: '#fff4c0', sunDir: [-0.5, 0.36, -1],
     cloudHi: '#ffffff', cloudLo: '#b4cbe8',
-    hemi: ['#e6f3ff', '#f3c48e', 1.3], key: ['#fff3d8', 2.45], rim: ['#ffe2b0', 1.5],
+    hemi: ['#e6f3ff', '#f3c48e', 0.8], key: ['#fff3d8', 2.3], rim: ['#ffe2b0', 1.5],
+    ciel: [1.45, 0.86], image: { halo: 0.08, satur: 1.14, contraste: 1.08, expo: 0.96 }, cirrus: ['#ffffff', 0.3], depot: ['#ffffff', 0],
   },
   // La plage : plein soleil, puis coucher de soleil, puis matin turquoise
   plage: {
-    top: '#1f7fd0', mid: '#7fcdf2', horizon: '#d9f2f4', sun: '#fff8d8', sunDir: [0.42, 0.42, -1],
+    top: '#1f7fd0', mid: '#7fcdf2', horizon: '#cfeef8', sun: '#fff8d8', sunDir: [0.42, 0.42, -1],
     cloudHi: '#ffffff', cloudLo: '#b9d4e8',
-    hemi: ['#eaf7ff', '#f0d29a', 1.35], key: ['#fff4d6', 2.5], rim: ['#fff0c0', 1.4],
+    hemi: ['#eaf7ff', '#f0d29a', 0.8], key: ['#fff4d6', 2.35], rim: ['#fff0c0', 1.4],
+    ciel: [1.45, 0.98], image: { halo: 0.06, satur: 1.16, contraste: 1.08, expo: 0.95 }, cirrus: ['#ffffff', 0.22],
   },
   plage1: {
     top: '#4a4a9c', mid: '#e8837a', horizon: '#ffc48a', sun: '#ffe2a0', sunDir: [-0.3, 0.07, -1],
     cloudHi: '#ffd9b8', cloudLo: '#b87a90',
-    hemi: ['#ffe4d6', '#f0a878', 1.3], key: ['#ffe2bc', 2.2], rim: ['#ff9a5a', 2.2],
+    hemi: ['#ffe4d6', '#f0a878', 0.85], key: ['#ffe2bc', 2.2], rim: ['#ff9a5a', 2.2],
+    ciel: [1.35, 0.88], image: { halo: 0.09, satur: 1.12, contraste: 1.06 },
   },
   plage2: {
     top: '#1a6f9c', mid: '#74cfc4', horizon: '#e6f6cf', sun: '#fffbd6', sunDir: [0.1, 0.2, -1],
     cloudHi: '#f6fff0', cloudLo: '#9accc0',
-    hemi: ['#eafff6', '#a8d8b8', 1.35], key: ['#fff6dc', 2.35], rim: ['#c8fff0', 1.6],
+    hemi: ['#eafff6', '#a8d8b8', 0.85], key: ['#fff6dc', 2.35], rim: ['#c8fff0', 1.6],
+    ciel: [1.6, 0.82], image: { halo: 0.07, satur: 1.14, contraste: 1.08 }, cirrus: ['#ffffff', 0.2],
   },
 };
 const SKY = PALETTES.arene;
@@ -350,17 +369,37 @@ function makeSky() {
       hor: { value: new THREE.Color(SKY.horizon) },
       sunCol: { value: new THREE.Color(SKY.sun) },
       sunDir: { value: new THREE.Vector3(-0.45, 0.2, -1).normalize() },
+      cirrus: { value: new THREE.Vector4(1, 1, 1, 0) }, // couleur et force des voiles de nuages
+      aurore: { value: 0 },
+      time: { value: 0 },
+      tMati: COMMUN.tMati,
     },
     vertexShader: `varying vec3 vD;
       void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 sunCol; uniform vec3 sunDir;
+      uniform vec4 cirrus; uniform float aurore; uniform float time; uniform highp sampler2DArray tMati;
       varying vec3 vD;
       void main(){
         vec3 d = normalize(vD);
         float h = d.y;
-        vec3 c = mix(hor, mid, smoothstep(0.0, 0.22, h));
-        c = mix(c, top, smoothstep(0.22, 0.85, h));
+        vec3 c = mix(hor, mid, smoothstep(0.0, 0.17, h));
+        c = mix(c, top, smoothstep(0.14, 0.62, h));
         float s = max(dot(d, sunDir), 0.0);
+        if (cirrus.a > 0.0 && h > 0.0) {
+          vec2 p = d.xz / (h + 0.16);
+          float a = textureLod(tMati, vec3(p * vec2(0.09, 0.2) + time * 0.0006, 0.0), 1.0).a;
+          float b = textureLod(tMati, vec3(p * vec2(0.22, 0.6) + a * 0.12 - time * 0.0009, 1.0), 1.0).b;
+          float e = smoothstep(0.42, 0.78, a * 0.62 + b * 0.45) * smoothstep(0.01, 0.12, h) * cirrus.a;
+          c = mix(c, cirrus.rgb * (0.86 + 0.5 * pow(s, 5.0)), e);
+        }
+        if (aurore > 0.0 && h > 0.0) {
+          float x = d.x / max(0.2, -d.z);
+          float o = textureLod(tMati, vec3(x * 0.16 + time * 0.0022, 0.31, 0.0), 2.0).a - 0.5;
+          float o2 = textureLod(tMati, vec3(x * 0.7 - time * 0.004, 0.77, 1.0), 1.0).b;
+          float base = 0.27 + o * 0.55 + sin(x * 2.1 + time * 0.05) * 0.05;
+          float r = smoothstep(base - 0.015, base + 0.03, h) * exp(-max(0.0, h - base) * 7.0) * (0.35 + o2 * 1.1);
+          c += mix(vec3(0.10, 0.95, 0.55), vec3(0.65, 0.2, 0.95), smoothstep(0.0, 0.32, h - base)) * r * aurore;
+        }
         c += sunCol * (pow(s, 900.0) * 3.0 + pow(s, 40.0) * 0.4 + pow(s, 6.0) * 0.16);
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
@@ -383,24 +422,22 @@ function makeCloudSea() {
       hi: { value: new THREE.Color(SKY.cloudHi) },
       lo: { value: new THREE.Color(SKY.cloudLo) },
       fogc: { value: new THREE.Color(SKY.horizon) },
+      tMati: COMMUN.tMati,
     },
     vertexShader: `varying vec3 vW;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float time; uniform vec3 hi; uniform vec3 lo; uniform vec3 fogc;
+    fragmentShader: `uniform float time; uniform vec3 hi; uniform vec3 lo; uniform vec3 fogc; uniform highp sampler2DArray tMati;
       varying vec3 vW;
-      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float noise(vec2 p){
-        vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-      }
-      float fbm(vec2 p){ float v = 0.0; float a = 0.5; for (int i = 0; i < 5; i++){ v += a * noise(p); p = p * 2.03 + 1.7; a *= 0.5; } return v; }
       void main(){
-        vec2 p = vW.xz * 0.014 + vec2(time * 0.008, time * 0.003);
-        float n = fbm(p) * 0.72 + fbm(p * 2.6 + 5.2) * 0.4;
-        float c = smoothstep(0.4, 0.86, n);
-        vec3 col = mix(lo, hi, c);
+        vec2 p = vW.xz * 0.0052 + vec2(time * 0.0016, time * 0.0007);
+        vec4 a = texture(tMati, vec3(p, 1.0));
+        vec4 b = texture(tMati, vec3(p * 3.1 + a.rg * 0.12 + 0.4, 1.0));
+        float n = a.b * 0.75 + b.b * 0.35 - 0.05;
+        vec2 g = (a.rg - 0.5) * 1.1 + (b.rg - 0.5) * 0.5;
+        float c = smoothstep(0.3, 0.78, n) + dot(g, vec2(-0.7, 0.5)) * 0.9;
+        vec3 col = mix(lo * 0.94, hi, clamp(c, 0.0, 1.15));
         float d = length(vW.xz - cameraPosition.xz);
-        col = mix(col, fogc, smoothstep(50.0, 620.0, d));
+        col = mix(col, fogc, smoothstep(50.0, 520.0, d));
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -427,7 +464,7 @@ function makeDecor(scene) {
     islands.push({ g, y, ph: k * 1.7 });
   });
 
-  const cloudMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#fff6ec', emissiveIntensity: 0.22 });
+  const cloudMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#fff6ec', emissiveIntensity: 0.26 });
   const clouds = [];
   for (let i = 0; i < 10; i++) {
     const g = new THREE.Mesh(cloudGeo(i), cloudMat);
@@ -479,14 +516,14 @@ function makeArena(S) {
   stone.wrapS = stone.wrapT = THREE.RepeatWrapping;
   stone.repeat.set(2, 1);
   stone.anisotropy = 8;
-  const topMat = new THREE.MeshStandardMaterial({ map: stone, roughness: 0.8 });
-  const sideMat = new THREE.MeshStandardMaterial({ color: '#d8cab2', roughness: 0.85 });
+  const topMat = greffe(new THREE.MeshStandardMaterial({ map: stone, roughness: 0.8 }), { genre: 'pierre', echelle: 1, monde: true });
+  const sideMat = greffe(new THREE.MeshStandardMaterial({ color: '#d8cab2', roughness: 0.85 }), { genre: 'pierre', echelle: 1, monde: true });
   const slab = new THREE.Mesh(new THREE.BoxGeometry(W, 0.5, D), [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
   slab.position.y = -0.25;
   slab.receiveShadow = true;
   g.add(slab);
 
-  const gold = new THREE.MeshStandardMaterial({ color: '#e5b24a', metalness: 0.55, roughness: 0.35 });
+  const gold = greffe(new THREE.MeshStandardMaterial({ color: '#e5b24a', metalness: 0.55, roughness: 0.35 }), { genre: 'metal', echelle: 1, monde: true });
   for (const z of [D / 2, -D / 2]) {
     const t = new THREE.Mesh(new THREE.BoxGeometry(W + 0.14, 0.14, 0.14), gold);
     t.position.set(0, -0.05, z);
@@ -510,12 +547,12 @@ function makeArena(S) {
   const depth = D - 1.1;
   const rockGeo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.3, bevelSegments: 2, curveSegments: 4 });
   rockGeo.translate(0, 0, -depth / 2);
-  const rockMat = new THREE.MeshStandardMaterial({ color: '#a8978a', roughness: 0.95, flatShading: true });
+  const rockMat = greffe(new THREE.MeshStandardMaterial({ color: '#a8978a', roughness: 0.95, flatShading: true }), { genre: 'roche', echelle: 1, monde: true });
   const rock = new THREE.Mesh(rockGeo, rockMat);
   rock.receiveShadow = true;
   g.add(rock);
   // Strates plus sombres
-  const strataMat = new THREE.MeshStandardMaterial({ color: '#8d7c70', roughness: 1, flatShading: true });
+  const strataMat = greffe(new THREE.MeshStandardMaterial({ color: '#8d7c70', roughness: 1, flatShading: true }), { genre: 'roche', echelle: 0.8, monde: true });
   for (const [y, w] of [[-1.25, 13.2], [-2.6, 8.6], [-3.9, 4.6]]) {
     const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, depth + 0.85), strataMat);
     s.position.y = y;
@@ -535,7 +572,7 @@ function makeArena(S) {
     g.add(c);
   }
   // Emblème patte au centre
-  const pawMat = new THREE.MeshStandardMaterial({ color: '#d9ae52', metalness: 0.4, roughness: 0.45 });
+  const pawMat = greffe(new THREE.MeshStandardMaterial({ color: '#d9ae52', metalness: 0.4, roughness: 0.45 }), { genre: 'metal', echelle: 1, monde: true });
   const disc = new THREE.CylinderGeometry(1, 1, 0.02, 32);
   const pad = new THREE.Mesh(disc, pawMat);
   pad.scale.set(0.72, 1, 0.55);
@@ -612,14 +649,14 @@ function makeCastle(S) {
   const BOT = -46; // piliers et tour plongent dans la mer de nuages
   const D = 4.2; // profondeur des supports
   const unit = new THREE.BoxGeometry(1, 1, 1);
-  const stoneMat = new THREE.MeshStandardMaterial({ map: TEX.brick, color: '#ecdfc8', roughness: 0.95 });
-  const stonePlain = new THREE.MeshStandardMaterial({ color: '#d6c8b0', roughness: 0.95 });
-  const capMat = new THREE.MeshStandardMaterial({ map: TEX.flags, color: '#fff6e8', roughness: 0.85 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: '#f2e7d3', roughness: 0.8 });
-  const towerMat = new THREE.MeshStandardMaterial({ map: TEX.brick, color: '#8ea7e6', roughness: 0.9 });
-  const towerPlain = new THREE.MeshStandardMaterial({ color: '#7f97d2', roughness: 0.9 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: '#3b3431', metalness: 0.6, roughness: 0.5 });
-  const gold = new THREE.MeshStandardMaterial({ color: '#e5b24a', metalness: 0.55, roughness: 0.35 });
+  const stoneMat = greffe(new THREE.MeshStandardMaterial({ map: TEX.brick, color: '#ecdfc8', roughness: 0.95 }), { genre: 'pierre', echelle: 1, monde: true });
+  const stonePlain = greffe(new THREE.MeshStandardMaterial({ color: '#d6c8b0', roughness: 0.95 }), { genre: 'pierre', echelle: 1, monde: true });
+  const capMat = greffe(new THREE.MeshStandardMaterial({ map: TEX.flags, color: '#fff6e8', roughness: 0.85 }), { genre: 'pierre', echelle: 1, monde: true });
+  const trimMat = greffe(new THREE.MeshStandardMaterial({ color: '#f2e7d3', roughness: 0.8 }), { genre: 'pierre', echelle: 1, monde: true });
+  const towerMat = greffe(new THREE.MeshStandardMaterial({ map: TEX.brick, color: '#8ea7e6', roughness: 0.9 }), { genre: 'pierre', echelle: 1, monde: true });
+  const towerPlain = greffe(new THREE.MeshStandardMaterial({ color: '#7f97d2', roughness: 0.9 }), { genre: 'pierre', echelle: 1, monde: true });
+  const ironMat = greffe(new THREE.MeshStandardMaterial({ color: '#3b3431', metalness: 0.6, roughness: 0.5 }), { genre: 'metal', echelle: 1, monde: true });
+  const gold = greffe(new THREE.MeshStandardMaterial({ color: '#e5b24a', metalness: 0.55, roughness: 0.35 }), { genre: 'metal', echelle: 1, monde: true });
   const merlons = [];
   const blueMerlons = [];
   const trims = [];
@@ -739,8 +776,8 @@ function makeCastle(S) {
   g.add(top);
 
   // Les plaques rouges : planches peintes, liseré doré, une lueur dessous (elles flottent)
-  const plankMat = new THREE.MeshStandardMaterial({ map: TEX.plank, roughness: 0.62 });
-  const plateSide = new THREE.MeshStandardMaterial({ color: '#b5302b', roughness: 0.6 });
+  const plankMat = greffe(new THREE.MeshStandardMaterial({ map: TEX.plank, roughness: 0.62 }), { genre: 'tissu', echelle: 1, monde: true });
+  const plateSide = greffe(new THREE.MeshStandardMaterial({ color: '#b5302b', roughness: 0.6 }), { genre: 'tissu', echelle: 1, monde: true });
   const glowMat = new THREE.MeshBasicMaterial({
     map: TEX.glow, color: '#ffc46e', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
   });
@@ -911,7 +948,7 @@ export class View {
   constructor(canvas, tagLayer) {
     this.canvas = canvas;
     this.tagLayer = tagLayer;
-    const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -920,6 +957,9 @@ export class View {
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.setClearColor(SKY.horizon);
     this.r = r;
+    LAVUE = this;
+    prepareMatieres(r);
+    this.rendu = new Image(r);
     makeTextures();
     const scene = (this.scene = new THREE.Scene());
     scene.fog = new THREE.Fog(SKY.horizon, 80, 420);
@@ -934,15 +974,18 @@ export class View {
     scene.add(this.sky);
     this.sea = makeCloudSea();
     scene.add(this.sea);
+    theme('ciel');
     this.decor = makeDecor(scene);
     // Les niveaux sont construits au départ ; on n'affiche que celui du combat (l'arène pour les menus)
     this.stageViews = {};
     for (const S of STAGES) {
+      theme(S.id);
       const v = S.id === 'tour' ? makeCastle(S) : S.id === 'volcan' ? makeVolcano(S) : S.id === 'foret' ? makeForest(S) : S.id === 'planete' ? makeSpace(S) : S.id === 'prince' ? makePlanet(S) : S.id === 'noel' ? makeNoel(S) : S.id === 'mars' ? makeMars(S) : S.id === 'jungle' ? makeJungle(S) : S.id === 'plage' ? makePlage(S) : S.id === 'montagne' ? makeMontagne(S) : makeArena(S);
       v.group.visible = false;
       scene.add(v.group);
       this.stageViews[S.id] = v;
     }
+    theme(null);
     this.stage = null;
     this.showStage('arene');
     this.fx = new FX(scene);
@@ -1005,6 +1048,9 @@ export class View {
     for (const o of this.decor.air) o.visible = !space;
     this.sea.visible = !S.lava && !space && !S.plage; // au volcan, une mer de lave remplace les nuages
     const [x, y, hw, hh] = SHADOW_BOX[S.id] || SHADOW_BOX.arene;
+    const sv = this.stageViews[S.id];
+    this.volume(S.id);
+    metVolume(sv.volume, [0.85, 1.1, 0.25]);
     const k = this.key;
     k.target.position.set(x, y, 0);
     k.position.set(x - 7, y + 15, 11);
@@ -1016,19 +1062,63 @@ export class View {
     sc.updateProjectionMatrix();
   }
 
+  volume(id) {
+    const v = this.stageViews[id];
+    return (v.volume ||= faitVolume(v.group, SHADOW_BOX[id] || SHADOW_BOX.arene));
+  }
+
+  // Pendant les menus, un niveau à la fois : tout est prêt avant d'y entrer, il n'y a plus d'à-coup
+  // Prépare des objets pour l'image du jeu, sans les montrer
+  compile(racine) {
+    const cache = [];
+    racine.traverse((o) => { if (!o.visible) { cache.push(o); o.visible = true; } });
+    this.r.setRenderTarget(this.rendu.image);
+    this.r.compile(racine, this.cam, this.scene);
+    this.r.setRenderTarget(null);
+    for (const o of cache) o.visible = false;
+  }
+
+  // Objets à ramasser, étincelles, boucliers, ondes : tout ce qui surgit en plein combat
+  chauffeEffets() {
+    const g = new THREE.Group();
+    const V = [...Object.keys(ITEMS).map((k) => this.items.make(k)), this.items.swarm()];
+    for (const v of V) g.add(v.root);
+    this.compile(g);
+    for (const v of V) this.items.release(v);
+    for (let i = 0; i < 4; i++) { this.bulle(i, '#ffffff'); this.plat(i, '#ffffff'); }
+    const decors = new Set(Object.values(this.stageViews).map((v) => v.group));
+    for (const o of this.scene.children) if (!decors.has(o) && !o.isLight) this.compile(o);
+  }
+
+  chauffe() {
+    if (!this.froids) this.chauffeEffets();
+    this.froids ||= STAGES.map((S) => S.id).filter((id) => id !== 'arene');
+    const id = this.froids.shift();
+    if (!id) return false;
+    this.volume(id);
+    this.compile(this.stageViews[id].group);
+    return true;
+  }
+
   applyPalette(p) {
     const u = this.sky.material.uniforms;
-    u.top.value.set(p.top);
-    u.mid.value.set(p.mid);
-    u.hor.value.set(p.horizon);
+    // Ciel : [couleur, clarté]. L'image du cinéma pâlit les tons clairs, on les renforce avant
+    const [cs, cl] = p.ciel || [1, 1];
+    const ton = (c, hex) => { c.set(hex); const g = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; return c.setRGB(...[c.r, c.g, c.b].map((v) => Math.max(0, g + (v - g) * cs) * cl)); };
+    ton(u.top.value, p.top);
+    ton(u.mid.value, p.mid);
+    ton(u.hor.value, p.horizon);
     u.sunCol.value.set(p.sun);
     u.sunDir.value.set(...p.sunDir).normalize();
+    const ci = p.cirrus ?? (p.cloudHi ? [p.cloudHi, 0.55] : null);
+    u.cirrus.value.set(...(ci ? [...new THREE.Color(ci[0]).toArray(), ci[1]] : [1, 1, 1, 0]));
+    u.aurore.value = p.aurore || 0;
     const v = this.sea.material.uniforms;
-    v.hi.value.set(p.cloudHi);
-    v.lo.value.set(p.cloudLo);
-    v.fogc.value.set(p.horizon);
-    this.scene.fog.color.set(p.horizon);
-    this.r.setClearColor(p.horizon);
+    ton(v.hi.value, p.cloudHi);
+    ton(v.lo.value, p.cloudLo);
+    v.fogc.value.copy(u.hor.value);
+    this.scene.fog.color.copy(u.hor.value);
+    this.r.setClearColor(u.hor.value);
     this.hemi.color.set(p.hemi[0]);
     this.hemi.groundColor.set(p.hemi[1]);
     this.hemi.intensity = p.hemi[2];
@@ -1036,6 +1126,31 @@ export class View {
     this.key.intensity = p.key[1];
     this.rim.color.set(p.rim[0]);
     this.rim.intensity = p.rim[1];
+    const d = p.depot;
+    COMMUN.depot.value.set(...(d ? [...new THREE.Color(d[0]).toArray(), d[1]] : [1, 1, 1, 0]));
+    this.rendu.regle(p.image);
+    this.ambiance(p);
+  }
+
+  // Le ciel du niveau se reflète sur les matières
+  ambiance(p) {
+    const cle = p.top + p.mid + p.horizon + (p.ciel || '');
+    this.reflets ||= new Map();
+    let t = this.reflets.get(cle);
+    if (!t) {
+      this.pmrem ||= new THREE.PMREMGenerator(this.r);
+      const s = new THREE.Scene();
+      const pos = this.sky.position.clone();
+      const parent = this.sky.parent;
+      this.sky.position.set(0, 0, 0);
+      s.add(this.sky);
+      t = this.pmrem.fromScene(s, 0.02, 0.5, 1600).texture;
+      this.sky.position.copy(pos);
+      (parent || this.scene).add(this.sky);
+      this.reflets.set(cle, t);
+    }
+    this.scene.environment = t;
+    this.scene.environmentIntensity = p.reflet ?? 0.35;
   }
 
   resize() {
@@ -1048,6 +1163,7 @@ export class View {
     this.cam.updateProjectionMatrix();
     this.W = w;
     this.H = h;
+    this.rendu.taille(w, h);
     this.film?.taille();
   }
 
@@ -1238,9 +1354,7 @@ export class View {
     for (const [k, R] of this.models) {
       if (!k.startsWith(debut)) continue;
       this.scene.remove(R.root);
-      R.geoPerso?.dispose();
-      R.skeleton?.dispose();
-      for (const m of R.mats) m.dispose();
+      jette(R);
       this.models.delete(k);
     }
   }
@@ -1291,7 +1405,7 @@ export class View {
       if (!this.salle) {
         // Une pièce sombre, à part : le métal ressort mieux que devant le ciel
         this.salle = new THREE.Scene();
-        this.salle.background = new THREE.Color('#1a1720');
+        this.salle.background = new THREE.Color('#302a34');
         this.salle.add(new THREE.HemisphereLight('#ffffff', '#504030', 2.4));
         const d = new THREE.DirectionalLight('#fff0d0', 2);
         d.position.set(-3, 5, 4);
@@ -2094,7 +2208,7 @@ export class View {
         T.scale.setScalar(1 - 0.35 * Math.exp(-v * 9));
       }
       this.updCamera(dtReal);
-      this.r.render(this.salle, this.cam);
+      this.rendu.rend(this.salle, this.cam);
       return;
     }
     this.decor.update(dt, time);
@@ -2108,11 +2222,12 @@ export class View {
     if (this.mode === 'fight' && this.sim && this.sim.plage) this.plageSky(this.sim.plage, alpha);
     if (this.mode === 'fight' && this.sim && this.sim.plage && dt > 0) this.plageTrails(this.sim, dt);
     if (this.mode === 'fight' && this.sim && this.sim.tide) this.eruption(this.sim.tide, this.sim.frame, dt);
-    this.sea.material.uniforms.time.value = time;
+    this.sea.material.uniforms.time.value = this.sky.material.uniforms.time.value = COMMUN.tempsM.value = time;
     for (const a of this.actors) {
       if (a.src) this.updFighter(a, dt, time, alpha);
       else this.updPuppet(a, dt, time);
     }
+    if (this.mode === 'fight') this.contacts(dt);
     if (this.mode === 'fight' && this.sim) {
       this.items.update(this.sim, this.actors, dt, time, alpha);
       this.boss.update(this.sim, this.actors, dt, time, alpha);
@@ -2134,8 +2249,29 @@ export class View {
     this.sky.position.copy(this.cam.position);
     this.sea.position.x = this.cam.position.x;
     this.sea.position.z = this.cam.position.z;
-    this.r.render(this.scene, this.cam);
+    this.rendu.rend(this.scene, this.cam);
     this.updTags();
+  }
+
+  // Au moment du choc, celui qui frappe se colle à sa cible (à l'écran seulement), puis reprend sa place
+  contacts(dt) {
+    for (const a of this.actors) {
+      const f = a.src;
+      if (!f || a.hidden) continue;
+      const t = f.state === 'attack' && f.hitlag > 0 && this.actors.find((o) => o.src && o !== a && !o.hidden && o.src.lastHit === f.idx && o.src.hitlag > 0 && o.src.state === 'hitstun');
+      if (t) {
+        if (a.colleT !== t.src.lastHitF) {
+          a.colleT = t.src.lastHitF;
+          a.colle = versLaCible(a.R, f, t.R, t.src.w);
+          a.colleK = 1;
+        }
+        langueSur(a.R, t.R);
+      } else a.colleK = damp(a.colleK || 0, 0, 12, dt);
+      if (a.colleK > 0.01) {
+        a.R.root.position.x += a.colle[0] * a.colleK;
+        a.R.root.position.y += a.colle[1] * a.colleK;
+      }
+    }
   }
 
   updPuppet(a, dt, time) {
@@ -2528,20 +2664,18 @@ export class View {
 }
 
 // Portraits des 8 animaux (et de leur variante de couleur), dessinés une fois au démarrage
+let LAVUE = null;
+// Rend la mémoire d'un modèle, sans toucher aux formes partagées
+function jette(R) {
+  R.geoPerso?.dispose();
+  R.skeleton?.dispose();
+  R.poil?.geometry.dispose();
+  for (const p of R.poings || []) p.g.dispose();
+  for (const m of R.mats) m.dispose();
+}
 export function makePortraits(liste = ROSTER, tenues = [0, 1]) {
   const size = 192;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  let r;
-  try {
-    r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
-  } catch {
-    return {};
-  }
-  r.outputColorSpace = THREE.SRGBColorSpace;
-  r.toneMapping = THREE.ACESFilmicToneMapping;
-  r.toneMappingExposure = 1.1;
-  r.setClearColor(0x000000, 0);
+  const P = LAVUE.rendu.portrait(size);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight('#ffffff', '#caa47f', 1.4));
   const d = new THREE.DirectionalLight('#fff4e0', 2.3);
@@ -2550,6 +2684,10 @@ export function makePortraits(liste = ROSTER, tenues = [0, 1]) {
   const rim = new THREE.DirectionalLight('#cfe6ff', 1.3);
   rim.position.set(-3, 2, -3);
   scene.add(rim);
+  scene.environment = LAVUE.scene.environment;
+  scene.environmentIntensity = 0.4;
+  const F = COMMUN.volF.value.clone();
+  COMMUN.volF.value.set(0, 0, 0.2);
   const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
   const tan = Math.tan((cam.fov * Math.PI) / 360);
   const out = {};
@@ -2571,14 +2709,12 @@ export function makePortraits(liste = ROSTER, tenues = [0, 1]) {
       const dist = rad / tan;
       cam.position.set(c.x + dist * 0.12, c.y + rad * 0.06, c.z + dist);
       cam.lookAt(c.x, c.y - rad * 0.1, c.z);
-      r.render(scene, cam);
-      out[cleDe(def, alt)] = canvas.toDataURL('image/png');
+      out[cleDe(def, alt)] = P.prend(scene, cam);
       scene.remove(R.root);
-      R.geoPerso?.dispose();
-      for (const m of R.mats) m.dispose();
+      jette(R);
     }
   }
-  r.dispose();
-  if (r.forceContextLoss) r.forceContextLoss();
+  COMMUN.volF.value.copy(F);
+  P.range();
   return out;
 }

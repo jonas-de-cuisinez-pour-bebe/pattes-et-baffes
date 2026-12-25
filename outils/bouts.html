@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><pre id="p"></pre><script type="module">
+import * as THREE from '../vendor/three.module.min.js';
+import { buildModel, animate } from '../js/models.js'; import { buildMoves } from '../js/moves.js'; import { ROSTER } from '../js/roster.js';
+const v = new THREE.Vector3(), L = {};
+for (const d of ROSTER) { const R = buildModel(d, d.pal), M = buildMoves(d); R.blink = 1;
+  for (const k of ['jab1','jab2','jab3','side','up','down','nair','fair','bair','uair','dair','ledgeatk']) { const m = M[k];
+    m.hits.forEach((g, gi) => { const f = { state: 'attack', mf: g.f0, move: m, vy: 1, ky: 0, djT: 99, grounded: !m.air, facing: 1 };
+      R.face.rotation.y = Math.PI / 2 - 0.45; animate(R, f, 0.9); R.root.updateMatrixWorld(true);
+      let X = -9, x0 = 9, Y = -9, y0 = 9; const pts = [];
+      R.root.traverse((o) => { if (!o.isMesh) return; for (let p = o; p; p = p.parent) if (!p.visible) return; for (let i = 0; i < o.geometry.attributes.position.count; i += 3) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); pts.push([v.x, v.y]); } });
+      const dir = Math.abs(g.boxes[0][0]) < 0.45 * d.s ? (g.boxes[0][1] > 1 * d.s ? 'haut' : g.boxes[0][1] < 0.2 ? 'bas' : 'tour') : g.boxes[0][0] > 0 ? 'avant' : 'arriere';
+      const val = { avant: (p) => p[0], arriere: (p) => -p[0], haut: (p) => p[1], bas: (p) => -p[1], tour: (p) => Math.abs(p[0]) }[dir];
+      let b = pts[0]; for (const p of pts) if (val(p) > val(b)) b = p;
+      const [bx, by, br] = g.boxes[0], z = { avant: bx + br, arriere: -bx + br, haut: by + br, bas: -by + br, tour: bx + br }[dir];
+      (L[k + gi] ||= []).push(`${d.id.slice(0, 6).padEnd(6)} ${m.anim.padEnd(9)} ${dir.padEnd(7)} zone ${z.toFixed(2)} y${by.toFixed(2)}  membre ${val(b).toFixed(2)} (${b[0].toFixed(2)},${b[1].toFixed(2)})  manque ${(z - val(b)).toFixed(2)}`); }); } }
+document.getElementById('p').textContent = Object.entries(L).map(([k, l]) => k + '\n  ' + l.join('\n  ')).join('\n'); document.title = 'FINI';
+</script>

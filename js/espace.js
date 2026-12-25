@@ -2,7 +2,9 @@
 // rouges qui brûlent, un extraterrestre violet à tête quadrillée, des boules marron et une étoile filante.
 // Les règles (ce qui tombe, ce qui tourne) sont dans space.js ; ici on ne fait que dessiner.
 
+import { objet } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
+import { peinture } from './beau/matieres.js';
 import { merge, makeCrowd, makeMotes, paintMat } from './details.js';
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -69,7 +71,8 @@ function hotParts(x, y, hw, solid, glow, R) {
   }
 }
 
-function makeAlien() {
+function makeAlien(...a) { return objet(makeAlien0)(...a); }
+function makeAlien0() {
   const g = new THREE.Group();
   const p = [];
   const V = '#9b4dff';
@@ -176,7 +179,7 @@ export function makeSpace(S) {
     const s = i % 2 ? 1 : -1;
     far.push([ROCK, ['#6a5aa8', '#4c4590', '#8a78c4'][i % 3], [s * (18 + R() * 26), -14 + R() * 44, -16 - R() * 34], [0.5 + R() * 1.4, 0.4 + R(), 0.6 + R()], [i, i * 2, 0], true]);
   }
-  g.add(new THREE.Mesh(merge(far), new THREE.MeshLambertMaterial({ vertexColors: true, fog: false })));
+  g.add(new THREE.Mesh(merge(far), peinture({ vertexColors: true, fog: false })));
 
   const solid = new THREE.Mesh(merge(parts), paintMat);
   solid.receiveShadow = true;
@@ -226,7 +229,7 @@ export function makeSpace(S) {
   const sg = new THREE.ExtrudeGeometry(starShape(2.05, 0.55), { depth: 0.3, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 1 });
   const body = new THREE.Mesh(merge([
     [sg, (x, y) => (Math.hypot(x, y) < 1.05 ? '#ffe15a' : '#ffb21f'), [0, 0, -0.42], 1, [0, 0, 0], true],
-  ]), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#8a4a00', emissiveIntensity: 0.9, fog: false }));
+  ]), peinture({ vertexColors: true, emissive: '#8a4a00', emissiveIntensity: 0.9, fog: false }));
   body.rotation.x = -0.95;
   star.add(body);
   const tail = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 9, 1, true), new THREE.MeshBasicMaterial({ color: '#ff3a2e', transparent: true, opacity: 0.6, depthWrite: false, fog: false, side: THREE.DoubleSide }));

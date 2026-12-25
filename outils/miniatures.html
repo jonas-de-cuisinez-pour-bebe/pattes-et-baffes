@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <!-- Photographie les niveaux pour l'écran « Choisis le niveau ». À refaire quand un décor change :
-     node outils/miniatures.mjs, puis ouvrir http://localhost:8780/outils/miniatures.html?envoi=1 -->
+     node outils/sert.mjs dans un terminal, puis node outils/miniatures.mjs -->
 <head><meta charset="utf-8"><title>Miniatures des niveaux</title>
 <style>body{margin:0;background:#222;color:#fff;font:14px system-ui}#gl{position:fixed;left:-9999px}#out{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px}img{width:100%;display:block}</style></head>
 <body><canvas id="gl"></canvas><div id="tags" hidden></div><div id="out"></div><p id="fin"></p>
@@ -31,6 +31,8 @@ view.r.setSize(W, H, false);
 view.cam.aspect = W / H;
 view.cam.fov = 34;
 view.cam.updateProjectionMatrix();
+view.rendu.q = 1;
+view.rendu.taille(W, H);
 view.W = W;
 view.H = H;
 window.view = view;
@@ -58,9 +60,6 @@ for (const S of STAGES) {
   out[S.id] = c.toDataURL('image/webp', 0.84);
   document.getElementById('out').insertAdjacentHTML('beforeend', `<img src="${out[S.id]}">`);
 }
+window.out = out;
 window.poids = Object.entries(out).map(([k, v]) => `${k} ${(v.length / 1024).toFixed(0)}`).join(', ');
-if (new URLSearchParams(location.search).get('envoi') === '1') {
-  const r = await fetch('http://localhost:8797/', { method: 'POST', body: JSON.stringify(out) });
-  document.getElementById('fin').textContent = await r.text();
-}
 </script></body></html>

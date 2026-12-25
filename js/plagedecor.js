@@ -2,7 +2,9 @@
 // camp, la mer au gros poisson rouge. Les règles sont dans plage.js ; ici on ne fait que dessiner. Chaque scène fixe tient
 // en deux maillages, et une seule est affichée à la fois. Pendant le voyage, c'est le monde qui descend sous la plateforme.
 
+import { objet } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
+import { peinture, greffe } from './beau/matieres.js';
 import { merge, makeMotes, paintMat, cloudGeo } from './details.js';
 import { BLOB, limb, bark } from './foret.js';
 import { frond } from './jungledecor.js';
@@ -129,7 +131,8 @@ const cone = (parts, x, y, z, s, a, b) => {
 };
 
 // Le marchand de glaces : une caisse à roulettes, trois cornets, et un toit rose sur lequel on rebondit
-function makeCart(g, q) {
+function makeCart(...a) { return objet(makeCart0)(...a); }
+function makeCart0(g, q) {
   const p = [];
   const x = q.x;
   const z = -1.7;
@@ -148,7 +151,7 @@ function makeCart(g, q) {
   const body = new THREE.Mesh(merge(p), paintMat);
   body.castShadow = body.receiveShadow = true;
   g.add(body);
-  const s = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.58), new THREE.MeshLambertMaterial({ map: sign() }));
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.58), peinture({ map: sign() }));
   s.position.set(x, 0.92, z + 0.75);
   g.add(s);
   // Le toit : à part, il s'écrase et se regonfle quand on saute dessus
@@ -180,7 +183,7 @@ function islets(far, seed, spots) {
   }
 }
 function sail(out, x, z, s, c) {
-  out.push([BLOB[0], '#7a4c2c', [x, 0.5 * s, z], [2.4 * s, 0.7 * s, 0.8 * s]], [BOX, '#8a6a4a', [x, 3 * s, z], [0.1 * s, 5.4 * s, 0.1 * s]]);
+  out.push([BLOB[0], '#7a4c2c', [x, 0.5 * s, z], [2.4 * s, 0.7 * s, 0.8 * s], [0, 0, 0], false, 'lisse'], [BOX, '#8a6a4a', [x, 3 * s, z], [0.1 * s, 5.4 * s, 0.1 * s]]);
   out.push([new THREE.ConeGeometry(1, 1, 3), c, [x + 0.75 * s, 3.3 * s, z], [1.5 * s, 4.4 * s, 0.12 * s], [0, 0, 0]], [new THREE.ConeGeometry(1, 1, 3), '#fffaf0', [x - 0.6 * s, 2.9 * s, z], [1 * s, 3.4 * s, 0.12 * s], [0, 0, 0]]);
 }
 
@@ -193,11 +196,12 @@ const star = (parts, x, y, z, s, c) => {
 };
 
 function parasol(parts, x, z, s, a, b, tilt) {
-  parts.push([CYL, '#fff6ea', [x, 1.3 * s, z], [0.05, 2.6 * s, 0.05], [0, 0, tilt]]);
+  parts.push([CYL, '#fff6ea', [x, 1.3 * s, z], [0.05, 2.6 * s, 0.05], [0, 0, tilt], false, 'lisse']);
   parts.push([new THREE.SphereGeometry(1, 16, 5, 0, Math.PI * 2, 0, Math.PI / 2.6), (px, py, pz) => (Math.floor(((Math.atan2(pz, px) + Math.PI) / Math.PI) * 4 + 1e-4) % 2 ? a : b), [x - Math.sin(tilt) * 2.1 * s, 1.85 * s, z], [1.6 * s, 0.95 * s, 1.6 * s], [0, 0, tilt]]);
 }
 
-function makeFish() {
+function makeFish(...a) { return objet(makeFish0)(...a); }
+function makeFish0() {
   const g = new THREE.Group();
   const C = (x, y, z) => (Math.sin(x * 9 + 1) * Math.sin(y * 11) > 0.28 ? '#8f1f1c' : y < -0.45 ? '#ef7a5c' : '#d9362b');
   const p = [[BALL, C, [-0.55, 0, 0], [1.75, 1.0, 0.82]]];
@@ -251,8 +255,8 @@ function makeRaft(hw) {
 
 function makeSea() {
   const u = { seaT: { value: 0 }, isl: { value: [new THREE.Vector4(), new THREE.Vector4()] }, deep: { value: new THREE.Color() }, shal: { value: new THREE.Color() } };
-  const mat = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true });
-  mat.onBeforeCompile = (s) => {
+  const mat = peinture({ color: '#ffffff', transparent: true });
+  greffe(mat, { genre: 'lisse', cle: 'mer', peint: 'rug=1.;', suite: (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = 'varying vec2 vS;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vS = position.xz;');
     s.fragmentShader = `uniform float seaT; uniform vec4 isl[2]; uniform vec3 deep; uniform vec3 shal; varying vec2 vS;
@@ -268,7 +272,7 @@ function makeSea() {
       float foam = smoothstep(0.62, 0.8, f) * smoothstep(2.6, 0.2, d) + smoothstep(0.5, 0.15, abs(d - 0.12 + 0.14 * n));
       c = mix(c, vec3(1.0), clamp(foam, 0.0, 1.0) * 0.85);
       diffuseColor = vec4(c, mix(0.55, 1.0, smoothstep(0.2, 3.4, d)) + clamp(foam, 0.0, 1.0) * 0.3);`);
-  };
+  } });
   const geo = new THREE.PlaneGeometry(1400, 700, 1, 1);
   geo.rotateX(-Math.PI / 2);
   geo.translate(0, 0, -330);
@@ -285,7 +289,7 @@ export function makePlage(S) {
   const D = S.plage;
   const world = new THREE.Group(); // tout ce qui s'éloigne pendant le voyage
   g.add(world);
-  const green = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const green = peinture({ vertexColors: true, side: THREE.DoubleSide });
   const flames = [];
   let cart;
   let crab;
@@ -387,12 +391,12 @@ export function makePlage(S) {
 
   // Les nuages du fond : un seul maillage répété, qui file vers le bas, pâle et loin pour ne pas les prendre pour des marches
   const N = 8;
-  const clouds = new THREE.InstancedMesh(cloudGeo(1), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#c4cad8', emissiveIntensity: 0.6, transparent: true, opacity: 0.3, depthWrite: false }), N);
+  const clouds = new THREE.InstancedMesh(cloudGeo(1), peinture({ vertexColors: true, emissive: '#c4cad8', emissiveIntensity: 0.6, transparent: true, opacity: 0.3, depthWrite: false }), N);
   clouds.frustumCulled = false;
   clouds.visible = false;
   g.add(clouds);
   // Ceux où l'on tient debout, bien blancs
-  const steps = new THREE.InstancedMesh(cloudGeo(1), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#fff6ea', emissiveIntensity: 0.75 }), CLOUDS.length);
+  const steps = new THREE.InstancedMesh(cloudGeo(1), peinture({ vertexColors: true, emissive: '#fff6ea', emissiveIntensity: 0.75 }), CLOUDS.length);
   steps.frustumCulled = false;
   steps.visible = false;
   g.add(steps);

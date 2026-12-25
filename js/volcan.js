@@ -2,6 +2,7 @@
 // de la lave qui monte et descend, des dalles de roche autour, et deux îlots où deux champignons grossissent
 // et rapetissent chacun leur tour. Tout le décor fixe tient en un seul maillage.
 
+import { objet } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { merge, makeCrowd, makeMotes, paintMat } from './details.js';
 import { CONE, RIM, Tide, mushAt } from './stages.js';
@@ -158,7 +159,8 @@ function lavaMat(mode, uni) {
 }
 
 // ---- Champignons : pied, chapeau à pois, deux yeux et une bouche (sourire quand il est petit, moue quand il gonfle)
-export function makeMushroom(q, red, violet = false) {
+export function makeMushroom(...a) { return objet(makeMushroom0)(...a); }
+function makeMushroom0(q, red, violet = false) {
   const g = new THREE.Group();
   g.position.set(q.x, q.y, -1);
   const capCol = violet ? '#8a3fd1' : red ? '#e23b34' : '#fff3e2';
@@ -247,7 +249,7 @@ export function makeVolcano(S) {
   // Au loin : d'autres volcans dans la brume, dont un qui fume
   const far = [[-62, -150, 30, 44], [48, -170, 38, 58], [96, -190, 30, 36], [-118, -200, 42, 50], [8, -210, 34, 30]];
   for (const [x, z, r, h] of far) {
-    parts.push([new THREE.CylinderGeometry(0.2, 1, 1, 11, 4), (a, b) => (b > 0.3 ? '#8d4a45' : b > 0 ? '#74404a' : '#623847'), [x, h / 2 - 6, z], [r, h, r], [0, x, 0], true]);
+    parts.push([new THREE.CylinderGeometry(0.2, 1, 1, 11, 4), (a, b) => (b > 0.3 ? '#8d4a45' : b > 0 ? '#74404a' : '#623847'), [x, h / 2 - 6, z], [r, h, r], [0, x, 0], true, { m: 'lave', e: 0.25 }]);
     parts.push([CYL, '#ffb04a', [x, h - 6.2, z], [r * 0.17, 0.6, r * 0.17]]);
   }
   const rock = new THREE.Mesh(merge(parts), paintMat);

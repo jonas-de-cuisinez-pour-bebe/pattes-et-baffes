@@ -596,3 +596,27 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - L'ordi choisit son sens en attrapant l'échelle et s'y tient : un seul demi-tour, si l'adversaire a vraiment changé d'étage.
 - Après six secondes sans un coup, un seul des ordis cesse d'attendre que l'autre se pose, chacun son tour. Si les deux partent en même temps, ils se croisent sans fin.
 - Connu : en jungle, deux ordis faciles se battent plus au sol et mettent plus longtemps à finir ; `test-bouclier` peut dépasser sa limite de six minutes au niveau 1.
+
+## 25/12/2026 : des ordis qui apprennent, et qui bougent
+
+- Signalé par Jonas : ordis trop statiques, ou qui foncent sans fin dans la clôture de la jungle. Reproduit : 202 boucles en 90 parties, joueur immobile. Mesure : `test-immobile`.
+- Un passage qui blesse devient plus coûteux pendant vingt secondes : l'ordi cherche un autre chemin.
+- Au bord de la clôture et des ronces, il saute de plus loin. Sous le gros bloc de terre, il file au sol au lieu de viser le haut.
+- Face à un adversaire immobile, ou qui rebondit dans un piège, il n'attend plus.
+- `prick` ne s'efface pas à l'atterrissage : toujours le lire avec `burnT > 0`.
+- Reste normal : un ordi repoussé plusieurs fois dans la clôture par un autre combattant.
+
+## 25/12/2026 : des coups qui touchent vraiment, à l'écran
+
+- Signalé par Jonas : parfois, aucun contact visible lors d'un coup. Mesuré sur 2 068 coups de vraies parties : 23 % sans contact, jusqu'à 1,4 d'écart.
+- Cause 1 : l'image se fige à l'impact, mais le membre n'en était qu'à la moitié du geste. Il arrive maintenant tendu pile à cette image.
+- Cause 2 : les pattes sont courtes, les zones de frappe grandes. On garde les zones, donc l'équilibre : c'est le membre qui s'allonge et le corps qui se jette en avant (`long` et `z` dans ANIMS, models.js).
+- Le reste : pendant l'arrêt sur image, l'attaquant glisse à l'écran jusqu'à sa cible (`versLaCible`, 0,5 au plus). La simulation n'en sait rien.
+- Pour régler un coup : `outils/contact.html` (`?grille=1` pour toutes les armes et les persos) et `outils/bouts.html`.
+
+## 25/12/2026 : la version belle
+
+- Demandé par Jonas : un rendu de qualité, sans ralentissement, dans le navigateur. Seule l'image change : matières, lumière et ombres dans `js/beau/`.
+- Lisse par défaut (« tu te forces à mettre trop de textures », « le métal, c'est lisse »). Le grain est réservé à la nature, au bois et à la maçonnerie ; les poils à l'ours.
+- Tout objet fabriqué ou vivant se construit avec `objet()` (`js/beau/formes.js`). Contrôle en fausses couleurs : `Q=matieres node outils/banc.mjs photo …`.
+- La qualité baisse seule si la machine peine (`js/beau/allure.js`). Mesure : `node outils/banc.mjs tient niveaux`, jamais deux mesures à la fois.
