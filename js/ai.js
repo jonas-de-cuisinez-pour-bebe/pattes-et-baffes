@@ -217,6 +217,7 @@ function think(ai, me, sim, out) {
   }
 
   if (st === 'ladder') return ladderThink(ai, me, opp, sim, out);
+  ai.ech = null;
   if (st === 'vine') return vineThink(ai, me, opp, sim, out);
 
   // Objets en jeu : les rattraper, les ramasser, les lancer
@@ -786,6 +787,8 @@ function thinkMulti(ai, me, opp, sim, out) {
     // (au-dessus du cratère, il faut être vraiment à portée : sinon les deux se regardent par-dessus l'écart)
     // (planète : deux qui frappent dans le vide d'un bout à l'autre finissent par aller se chercher)
     const vain = S.space && here !== goal && sim.frame - Math.max(me.lastHitF, opp ? opp.lastHitF : 0) > 300;
+    // (un seul perd patience à la fois, chacun dix secondes : à deux, ils se croiseraient)
+    const las = sim.frame - Math.max(me.lastHitF, opp ? opp.lastHitF : 0) > 360 && Math.floor(sim.frame / 600) % sim.fighters.length === me.idx;
     const near = ig < 0 && !vain && opp && opp.alive && Math.abs(opp.x - me.x) < me.reach + (S.ladders || S.space ? 0.1 : 1) && Math.abs(opp.y - me.y) < 1.6;
     let hop = goal < 0 || goal === here || near ? -1 : nextHop(adj, here, goal);
     // Volcan : jamais vers une plaque que la lave va recouvrir ; si l'on y est, on sort par l'échelle
@@ -807,7 +810,8 @@ function thinkMulti(ai, me, opp, sim, out) {
     }
     if (ig < 0) {
       // L'adversaire saute d'une plaque à l'autre : on attend qu'il se pose, sinon les deux se croisent sans fin
-      if (hop >= 0 && !vain && oppMoving(opp)) hop = -1;
+      // (mais pas éternellement : après six secondes sans un coup, l'un des deux y va quand même)
+      if (hop >= 0 && !vain && !las && oppMoving(opp)) hop = -1;
       // Parfois on l'attend de pied ferme au lieu d'aller le chercher, surtout s'il est plus haut :
       // c'est plutôt à celui du haut de descendre
       if (hop >= 0 && ai.hop < 0 && ai.waitT === 0) {
@@ -817,7 +821,7 @@ function thinkMulti(ai, me, opp, sim, out) {
     }
     ai.hop = hop;
     ai.goal = goal;
-    ai.vain = vain;
+    ai.vain = vain || las;
     ai.near = near;
     ai.itemNav = ig >= 0;
   }
@@ -955,8 +959,29 @@ function ladderThink(ai, me, opp, sim, out) {
   }
   const S = sim.stage;
   if (!S.lava) {
-    // En forêt : vers l'adversaire, en haut ou en bas
-    out[opp && opp.alive && opp.y < me.y - 1.2 && opp.grounded ? 'd' : 'u'] = 1;
+    // Vers la plaque de l'adversaire (celle où il va retomber s'il saute). On choisit son sens en attrapant
+    // l'échelle et l'on s'y tient : un seul demi-tour, et seulement s'il a vraiment changé d'étage.
+    const L = me.ladder;
+    const same = opp && opp.alive && opp.state === 'ladder' && opp.ladder === L;
+    const si = same ? -1 : oppSurface(opp, sim, ai);
+    const s = si >= 0 ? S.surf[si] : null;
+    const ty = same ? opp.y : s ? s.y : null;
+    const want = ty === null ? 0 : ty < me.y - 0.6 ? -1 : 1;
+    let e = ai.ech;
+    if (!e || e.L !== L) e = ai.ech = { L, dir: want || (me.y > (L.y0 + L.y1) / 2 ? -1 : 1), avis: 0, tours: 0 };
+    e.avis = want && want !== e.dir ? e.avis + 1 : 0;
+    if (e.avis > 40 && !e.tours) {
+      e.dir = want;
+      e.avis = 0;
+      e.tours = 1;
+    }
+    // Sa plaque est à mi-hauteur, à côté de l'échelle : on saute dessus en arrivant à sa hauteur
+    if (s && s.y > L.y0 + 0.6 && s.i !== L.top && L.x > s.L - 1 && L.x < s.R + 1 && me.y > s.y && me.y < s.y + 0.5) {
+      const side = clamp(opp.x, s.L + 0.4, s.R - 0.4) - me.x;
+      out[side < 0 ? 'l' : 'r'] = 1;
+      return;
+    }
+    out[e.dir < 0 ? 'd' : 'u'] = 1;
     return;
   }
   const inside = opp && opp.alive && Math.abs(opp.x) < 3 && opp.y < me.y - 1.2;

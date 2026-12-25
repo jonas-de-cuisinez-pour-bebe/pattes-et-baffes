@@ -589,3 +589,10 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Chaîne d'image à part, seulement pendant les films : les combats ne paient rien. Si l'ordinateur peine, la finesse baisse toute seule.
 - Pas plus de trois éclairs par seconde. Avec « animations réduites », on arrive directement à la scène de fin.
 - Musiques et quatre bruits faits avec ElevenLabs ; les autres sons sont synthétisés.
+
+## 25/12/2026 : les ordis et les échelles
+
+- Signalé par Jonas : les ordis avaient du mal à descendre. Ils redécidaient du sens à chaque image, et remontaient dès que l'adversaire sautait.
+- L'ordi choisit son sens en attrapant l'échelle et s'y tient : un seul demi-tour, si l'adversaire a vraiment changé d'étage.
+- Après six secondes sans un coup, un seul des ordis cesse d'attendre que l'autre se pose, chacun son tour. Si les deux partent en même temps, ils se croisent sans fin.
+- Connu : en jungle, deux ordis faciles se battent plus au sol et mettent plus longtemps à finir ; `test-bouclier` peut dépasser sa limite de six minutes au niveau 1.
