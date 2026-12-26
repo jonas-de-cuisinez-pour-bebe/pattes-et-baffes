@@ -25,6 +25,8 @@ export async function ouvre(url, { l = 1470, h = 860, ratio = 2, options = [] } 
   await envoie('Runtime.enable');
   await envoie('Page.enable');
   await envoie('Emulation.setDeviceMetricsOverride', { width: l, height: h, deviceScaleFactor: ratio, mobile: false });
+  // Les vraies manettes branchées au Mac ne doivent pas jouer dans les essais
+  await envoie('Page.addScriptToEvaluateOnNewDocument', { source: 'navigator.getGamepads = () => [];' });
   await envoie('Page.navigate', { url });
   const mort = () => { try { p.kill('SIGKILL'); } catch {} };
   process.on('exit', mort);

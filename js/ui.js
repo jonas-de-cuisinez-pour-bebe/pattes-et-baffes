@@ -685,7 +685,8 @@ export function placeLibre() {
   const p = $('#results .panel');
   const W = window.innerWidth;
   const H = window.innerHeight;
-  if (p.offsetLeft > W * 0.3) return [p.offsetLeft / W, 1];
+  // À côté, ou au-dessus : là où il reste le plus de place (téléphone couché : une bande à gauche)
+  if (p.offsetLeft > W * 0.3 || p.offsetLeft / W > p.offsetTop / H) return [Math.max(0.2, p.offsetLeft / W), 1];
   return [1, Math.max(0.3, p.offsetTop / H)];
 }
 

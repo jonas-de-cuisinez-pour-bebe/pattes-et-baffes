@@ -211,6 +211,8 @@ Les persos créés ont le leur, `node outils/test-perso.mjs 6` : traits invalide
 
 `node outils/test-plage.mjs` contrôle les trois scènes, la noyade, la plateforme, la marée, le feu et le poisson, puis fait jouer l'ordi.
 
+`node outils/test-ciels.mjs` dessine les onze niveaux et les trois voyages de la plage dans un Chrome invisible.
+
 `node outils/test-jungle.mjs` contrôle la fleur, la clôture, les lianes, les sables, le singe et le hérisson, puis fait jouer l'ordi.
 
 `node outils/test-montagne.mjs` contrôle la ronde du dahu, le coup de corne, les nuages et la plante, puis fait jouer l'ordi.

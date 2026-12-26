@@ -1049,6 +1049,8 @@ export class View {
     if (this.stage) this.stageViews[this.stage.id].group.visible = false;
     this.stage = S;
     this.stageViews[S.id].group.visible = true;
+    // La plage change deux fois de ciel en route : ses reflets sont prêts dès l'entrée
+    if (S.plage) for (const n of ['plage1', 'plage2']) this.applyPalette(PALETTES[n]);
     this.applyPalette(PALETTES[S.id] || PALETTES.arene);
     for (const o of this.decor.far) o.visible = S.id === 'arene';
     const space = S.space || S.ronde || S.mars;
@@ -1199,7 +1201,7 @@ export class View {
     const d = p.depot;
     COMMUN.depot.value.set(...(d ? [...new THREE.Color(d[0]).toArray(), d[1]] : [1, 1, 1, 0]));
     this.rendu.regle(p.image);
-    this.ambiance(p);
+    this.ambiance(p.fond || p);
   }
 
   // Le ciel du niveau se reflète sur les matières
@@ -1284,7 +1286,8 @@ export class View {
     R.spin.rotation.z = 0;
     R.root.rotation.z = 0;
     R.root.position.set(a.x, a.y, a.z);
-    R.root.scale.x = 1;
+    a.taille = o.taille || 1;
+    R.root.scale.setScalar(a.taille);
     R.face.rotation.y = a.faceY;
     this.setEmissive(a, 0, 'w');
     if (o.label) {
@@ -1457,10 +1460,12 @@ export class View {
     const list = [];
     const dit = (o) => ({ char: o.char, alt: o.alt, state: o.gagne ? 'fete' : 'battu' });
     if (w) list.push({ ...dit({ ...w, gagne: true }), x: X, y: Y, z: 0.75, faceY: 0.1 });
-    const cotes = w ? [[1.6, -0.5, -0.4], [-1.6, -0.5, 0.45], [-2.85, -0.7, 0.6]] : [[-1.1, 0, 0.3], [1.1, 0, -0.3], [-2.9, -0.4, 0.5], [2.9, -0.4, -0.5]];
+    const cotes = w ? (autres.length > 2 ? [[1.2, -0.9, -0.4], [-1.15, -0.9, 0.4], [-1.95, -1, 0.55]] : [[1.4, -0.9, -0.4], [-1.4, -0.9, 0.45]]) : [[-1.1, 0, 0.3], [1.1, 0, -0.3], [-2.9, -0.4, 0.5], [2.9, -0.4, -0.5]];
     autres.forEach((o, i) => {
       const x = cotes[i][0] * (L[2] || 1);
-      list.push({ ...dit(o), x: X + x, y: Y, z: cotes[i][1], faceY: cotes[i][2] });
+      // Le gagnant domine : les autres sont un peu plus petits que lui, même un éléphant battu par un lapin
+      const taille = w ? clamp(((o.gagne ? 0.88 : 0.76) * rosterById(w.char).h) / rosterById(o.char).h, 0.6, 0.9) : 1;
+      list.push({ ...dit(o), x: X + x, y: Y, z: cotes[i][1], faceY: cotes[i][2], taille });
     });
     this.setActors(list);
     this.actors.forEach((a, i) => { a.pose.danse = danseDe(a.def); a.pose.pas = w ? i - 1 : i; });
@@ -1811,10 +1816,16 @@ export class View {
     if (ciel === this.ciel) return;
     this.ciel = ciel;
     const N = ['plage', 'plage1', 'plage2'];
+    // Un réglage qu'un des deux ciels n'a pas prend sa valeur par défaut : sinon le mélange plante et l'image se fige
+    const plein = (p) => ({ cirrus: [p.cloudHi, 0.55], ...p, image: { halo: 0.16, expo: 1, satur: 1.1, contraste: 1.06, ...p.image } });
     const A = PALETTES[N[old]];
     const B = PALETTES[N[(old + 1) % 3]];
-    const mix = (a, b) => (typeof a === 'number' ? a + (b - a) * k : Array.isArray(a) ? a.map((v, i) => mix(v, b[i])) : new THREE.Color(a).lerp(new THREE.Color(b), k));
-    this.applyPalette(k ? Object.fromEntries(Object.keys(A).map((c) => [c, mix(A[c], B[c])])) : A);
+    const mix = (a, b) => (typeof a === 'number' ? a + (b - a) * k
+      : Array.isArray(a) ? a.map((v, i) => mix(v, b[i]))
+      : typeof a === 'object' ? Object.fromEntries(Object.keys(a).map((c) => [c, mix(a[c], b[c])]))
+      : new THREE.Color(a).lerp(new THREE.Color(b), k));
+    // Les reflets ne se mélangent pas (les refaire à chaque image coûterait trop cher) : on change à mi-voyage
+    this.applyPalette(k ? { ...mix(plein(A), plein(B)), fond: k < 0.5 ? A : B } : A);
   }
 
   // Éclaboussures autour de ceux qui sont dans l'eau, bulles du poisson, embruns de la plateforme, étincelles du feu
@@ -2402,7 +2413,7 @@ export class View {
       R.root.position.set(X, Y, a.z);
       R.root.rotation.z = -w;
     }
-    R.root.scale.x = 1;
+    R.root.scale.x = a.taille;
     a.faceY = dampAngle(a.faceY, a.faceT, 10, dt);
     R.face.rotation.y = a.faceY;
     R.spin.rotation.z = 0;
@@ -2699,18 +2710,56 @@ export class View {
       const tan = Math.tan((this.cam.fov * Math.PI) / 360);
       const lx = 1 - q * (1 - F.place[0]);
       const ly = 1 - q * (1 - F.place[1]);
-      const large = (F.x1 - F.x0) * (0.55 + 0.45 * q) + 1.7 + 0.6 * q;
-      const haut = (F.gagnant ? 2.75 : 2.3) * F.h;
-      const d = Math.max(haut / (2 * tan * ly), large / (2 * tan * this.cam.aspect * lx)) * (F.gagnant ? 1 - 0.12 * Math.exp(-F.t * 1.6) : 1) + 0.4;
-      const vu = 2 * d * tan; // hauteur vue
+      const coup = F.n > 0 && !REDUCED ? 0.03 * Math.abs(Math.cos(F.n * Math.PI)) ** 6 : 0; // un petit coup de zoom sur le temps
       // Sur la petite planète, tout s'incline avec le sol : on calcule à plat, puis on tourne
       const [X, Y, w] = this.round ? polar(this.round, F.X, F.Y) : [F.X, F.Y, 0];
-      const x = ((F.x0 + F.x1) / 2) * q * 0.9 + ((1 - lx) / 2) * vu * this.cam.aspect;
-      const y = Math.max(haut * 0.44, vu * ly * 0.36) - ((1 - ly) / 2) * vu;
-      const coup = F.n > 0 && !REDUCED ? 0.03 * Math.abs(Math.cos(F.n * Math.PI)) ** 6 : 0; // un petit coup de zoom sur le temps
       const sol = (v, a, b, z) => v.set(X + a * Math.cos(w) + b * Math.sin(w), Y - a * Math.sin(w) + b * Math.cos(w), z);
-      sol(this.camPos, x + Math.sin(F.t * 0.45) * 0.5, y - 0.35, d * (1 - coup));
-      sol(this.camLook, x, y + 0.08, 0);
+      if (F.gagnant) {
+        // En contre-plongée : l'œil près du sol, face au gagnant, au plus près sans couper personne
+        const asp = this.cam.aspect;
+        const g = this.actors[0];
+        const H = g.def.h;
+        const oeil = 0.3;
+        const ex = Math.sin(F.t * 0.45) * 0.3;
+        let u0, u1, v0, v1;
+        const vise = (d) => {
+          const p = d - g.z;
+          u0 = (-0.6 * H - ex) / p;
+          u1 = (0.6 * H - ex) / p;
+          v0 = -oeil / p;
+          v1 = (1.42 * H - oeil) / p;
+          const [a0, a1] = [u0, u1];
+          for (const a of this.actors) {
+            const c = a.x - F.X;
+            const r = 0.44 * a.def.h * a.taille;
+            u0 = Math.min(u0, a0 + ((c - r - ex) / (d - a.z) - a0) * q);
+            u1 = Math.max(u1, a1 + ((c + r - ex) / (d - a.z) - a1) * q);
+          }
+          return v1 - v0 <= 2 * tan * ly * 0.95 && u1 - u0 <= 2 * tan * asp * lx * 0.95;
+        };
+        let lo = 2;
+        let hi = 24;
+        for (let i = 0; i < 16; i++) {
+          const m = (lo + hi) / 2;
+          if (vise(m)) hi = m;
+          else lo = m;
+        }
+        vise(hi);
+        const pu = (u0 + u1) / 2 + (1 - lx) * tan * asp;
+        const pv = (v0 + v1) / 2 - (1 - ly) * tan;
+        const d = hi * (1 - coup);
+        sol(this.camPos, ex, oeil, d);
+        sol(this.camLook, ex + pu * d, oeil + pv * d, 0);
+      } else {
+        const large = (F.x1 - F.x0) * (0.55 + 0.45 * q) + 1.7 + 0.6 * q;
+        const haut = 2.3 * F.h;
+        const d = Math.max(haut / (2 * tan * ly), large / (2 * tan * this.cam.aspect * lx)) + 0.4;
+        const vu = 2 * d * tan; // hauteur vue
+        const x = ((F.x0 + F.x1) / 2) * q * 0.9 + ((1 - lx) / 2) * vu * this.cam.aspect;
+        const y = Math.max(haut * 0.44, vu * ly * 0.36) - ((1 - ly) / 2) * vu;
+        sol(this.camPos, x + Math.sin(F.t * 0.45) * 0.5, y - 0.35, d * (1 - coup));
+        sol(this.camLook, x, y + 0.08, 0);
+      }
       this.cam.up.set(Math.sin(w), Math.cos(w), 0);
       k = 9;
     } else {

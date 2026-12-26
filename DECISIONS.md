@@ -664,3 +664,14 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Demandé par Jonas : peu de chances sur un petit coup, plus sur un gros, et davantage quand on est blessé. Avant, on la gardait toujours.
 - Chance = 1 % par point de dégâts du coup, doublée à 100 % de blessures, triplée à 200 %, une fois sur deux au plus (`dropChance`, items.js). Vaut pour tout ce qu'on tient, et pour tous les coups qui passent : pas ceux que le bouclier arrête, ni les brûlures.
 - L'objet retombe tout près, sans blesser (une bombe n'explose pas) : le premier qui le ramasse l'a.
+
+## 26/12/2026 : célébration en contre-plongée
+
+- Demandé par Jonas : le gagnant doit être imposant. L'œil est à 30 cm du sol et regarde vers le haut ; le cadre est calculé au plus près sans couper personne.
+- Les perdants sont derrière lui et réduits : au plus 76 % de sa taille (88 % pour un coéquipier), même un éléphant battu par un lapin. À égalité, rien ne change.
+
+## 26/12/2026 : la plage se figeait entre deux îles
+
+- Cause : pendant le voyage, le ciel se mélange d'une île à l'autre. Un réglage absent du coucher de soleil (les nuages fins) faisait planter le dessin à chaque image. Le combat continuait, l'écran non.
+- Un réglage absent prend maintenant sa valeur par défaut. Les reflets des trois ciels sont calculés à l'entrée dans le niveau, puis échangés à mi-voyage : les refaire à chaque image aurait causé un vrai ralentissement.
+- `outils/test-ciels.mjs` passe les onze niveaux et les trois voyages dans un Chrome invisible.
