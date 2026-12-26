@@ -567,6 +567,32 @@ export function releaseItem(sim, it, f, d) {
   it.state = 'thrown';
 }
 
+// Un coup reçu peut faire lâcher ce qu'on tient : 1 % par point de dégâts du coup, doublé à 100 % de blessures, triplé
+// à 200 %. Un petit coup : 3 % quand on est en forme ; un gros : 15 %, puis 30 % à 100 %. Jamais plus d'une fois sur deux.
+export const dropChance = (dmg, pct) => Math.min(0.5, dmg * 0.01 * (1 + Math.min(pct, 200) / 100));
+
+export function dropOnHit(sim, f, dmg) {
+  const it = f.item;
+  if (!it || sim.rng() >= dropChance(dmg, f.pct)) return;
+  f.item = null;
+  f.setReach();
+  it.holder = -1;
+  it.owner = -1;
+  it.gnd = -1;
+  it.hitList.length = 0;
+  it.t = 0;
+  it.pass = 0;
+  // Il saute de la main et retombe tout près, sans blesser personne : le premier qui le ramasse l'a
+  it.x = f.x;
+  it.y = f.y + f.h * 0.6;
+  it.px = it.x;
+  it.py = it.y;
+  it.vx = (sim.rng() < 0.5 ? -1 : 1) * (1.5 + sim.rng() * 1.5);
+  it.vy = 8;
+  it.state = 'loose';
+  sim.ev('lache', f, { x: it.x, y: it.y, kind: it.kind });
+}
+
 // Départ d'un lancer : depuis la main, vers le haut, le bas ou devant (le perso s'est déjà tourné)
 function throwFrom(it, f, d) {
   const D = ITEMS[it.kind];

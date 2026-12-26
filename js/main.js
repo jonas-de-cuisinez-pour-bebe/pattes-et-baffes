@@ -1473,6 +1473,10 @@ function onEvent(e) {
       view.itemVanish(e);
       audio.sfx('vanish');
       break;
+    case 'lache':
+      view.burst(e.x, e.y, '#fff3b0', 6);
+      audio.sfx('lache');
+      break;
     case 'pickup':
       view.glint(e.x, e.y + 0.2, '#fff3b0');
       audio.sfx('pickup');

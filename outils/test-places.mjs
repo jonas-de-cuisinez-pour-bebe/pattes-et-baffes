@@ -86,6 +86,15 @@ manettes[0].buttons[12].pressed = true; manettes[0].buttons[15].pressed = true; 
 ok(Math.abs(Math.hypot(d.x, d.y) - 1) < 1e-9 && d.x > 0 && d.y < 0, 'croix en diagonale : pas plus vite');
 manettes = []; I.pollPads(); I.setHumains([0, 1], false); tap('ArrowLeft'); ok(I.direction(1).x === -1 && !I.direction(0).x, 'les flèches bougent la main de J2 seulement'); lache('ArrowLeft');
 ok(I.joueurEntree() === 1, 'Entrée agit pour qui a les flèches');
+// Boutons par défaut : le bouton du haut saute, les autres frappent (manette standard, 8BitDo en Bluetooth)
+for (const [nom, id, mapping, haut, frappe] of [['standard', 'Test Vendor: 045e Product: 02fd', 'standard', 3, [0, 1, 2, 5]], ['8BitDo', 'Ultimate 2C Vendor: 2dc8 Product: 301b', '', 4, [0, 1, 3, 7]]]) {
+  const g = { ...pad(0), id, mapping };
+  manettes = [g]; I.setHumains([0], false); I.pollPads(); I.readPlayer(0);
+  const lit = (i) => { g.buttons[i].pressed = true; I.pollPads(); const r = I.readPlayer(0); g.buttons[i].pressed = false; I.pollPads(); I.readPlayer(0); return r; };
+  const y = lit(haut);
+  ok(y.j && !y.a && frappe.every((i) => { const r = lit(i); return r.a && !r.j; }), `manette ${nom} : Y saute, A et B frappent`);
+}
+vide();
 // Donner la manette au joueur de son choix
 manettes = []; I.pollPads(); I.remetChoix([]); manettes = [pad(0)]; I.pollPads(); I.setHumains([0, 1, 2], false);
 ok(quiPad(0) === '0', 'une manette, trois humains : d’office au joueur 1');

@@ -13,7 +13,7 @@ import { Montagne } from './montagne.js';
 import { Plage } from './plage.js';
 import { Boss } from './boss.js';
 import { satBox, circleBox, clamp } from './geom.js';
-import { ITEMS, isThrowable, updateItems, releaseItem, nearItem, catchable, reflect, crumble } from './items.js';
+import { ITEMS, isThrowable, updateItems, releaseItem, nearItem, catchable, reflect, crumble, dropOnHit } from './items.js';
 
 export const FPS = 60;
 const DT = 1 / FPS;
@@ -1454,6 +1454,7 @@ export class Sim {
     if (this.dernier(t) && this.predictKO(t, kb, ang)) {
       this.ev('final', t, { by: a.idx });
     }
+    dropOnHit(this, t, dmg);
     // La baguette s'émiette au bout de 10 coups
     if (m.weapon === 'baguette' && a.item && a.item.kind === 'baguette' && --a.item.uses <= 0) {
       crumble(this, a.item, a.x + a.facing * a.w * 0.9, a.y + a.h * 0.6);
@@ -1516,6 +1517,7 @@ export class Sim {
     if (this.dernier(t) && this.predictKO(t, kb, ang)) {
       this.ev('final', t, { by: p.by });
     }
+    dropOnHit(this, t, dmg);
     return true;
   }
 

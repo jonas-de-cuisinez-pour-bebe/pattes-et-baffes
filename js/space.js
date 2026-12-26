@@ -53,22 +53,37 @@ export class Space {
     s.y = -99;
   }
 
-  // Une surface se déplace : ce qui est posé dessus part avec elle
-  shift(s, dx, dy) {
+  // Une surface se déplace : ce qui est posé dessus part avec elle.
+  // Si elle tombe, la première surface croisée en dessous récupère ce qui est posé dessus.
+  shift(s, dx, dy, chute = false) {
+    const haut = s.y;
     s.dx = dx;
     s.dy = dy;
     s.L += dx;
     s.R += dx;
     s.y += dy;
+    const dessous = (x) => {
+      let best = null;
+      if (chute) for (const q of this.surf) if (q !== s && !q.off && q.y <= haut && q.y > s.y && x >= q.L && x <= q.R && (!best || q.y > best.y)) best = q;
+      return best;
+    };
     for (const f of this.sim.fighters) {
       if (!f.alive || !f.grounded || f.gnd !== s.i) continue;
       f.x += dx;
-      f.y = s.y;
+      const q = dessous(f.x);
+      f.y = (q || s).y;
+      if (!q) continue;
+      f.gnd = q.i;
+      f.ev('land');
     }
     for (const it of this.sim.items) {
       if ((it.state !== 'ground' && it.state !== 'trap') || it.gnd !== s.i) continue;
       it.x += dx;
       it.y += dy;
+      const q = dessous(it.x);
+      if (!q) continue;
+      it.y += q.y - s.y;
+      it.gnd = q.i;
     }
   }
 
@@ -80,7 +95,8 @@ export class Space {
     for (const f of this.sim.fighters) if (f.alive && f.state !== 'respawn') this.touch(f);
   }
 
-  // ---- Les bouts de planète : fissurés, ils tombent avec celui qui est dessus, puis repoussent
+  // ---- Les bouts de planète : fissurés, ils tombent avec celui qui est dessus
+  // (jusqu'à la première surface en dessous), puis repoussent
   stepChunk(s) {
     if (s.mode === 'ok') return;
     s.t++;
@@ -91,7 +107,7 @@ export class Space {
       this.sim.ev('chunk', null, { x: (s.L + s.R) / 2, y: s.y });
     } else if (s.mode === 'fall') {
       s.vy = Math.max(-10, s.vy - 11 * DT);
-      this.shift(s, 0, s.vy * DT);
+      this.shift(s, 0, s.vy * DT, true);
       if (s.y < this.stage.blast.B - 5) {
         this.hide(s);
         s.mode = 'gone';
@@ -200,7 +216,7 @@ export class Space {
     }
     if (s.off) {
       Object.assign(s, { off: false, L: x - hw, R: x + hw, y, dx: 0, dy: 0 });
-    } else this.shift(s, x - this.starX, y - s.y);
+    } else this.shift(s, x - this.starX, y - s.y, this.starMode === 'fall');
     this.starX = x;
     this.starY = y;
     if (this.starMode === 'fall' && y < this.stage.blast.B - 5) {

@@ -1113,7 +1113,9 @@ function leaveFast(ai, me, S, adj, out) {
 // Sauter par-dessus les points rouges et l'extraterrestre, et ne pas retomber dessus
 function spaceAfter(ai, me, sim, out) {
   const { hots, alien } = sim.space;
-  if (me.stuckT > 0 || sim.rng() > ai.p.avoid + 0.12) return;
+  // Une fois parti, même l'étourdi finit son saut ; en échange il voit la flamme un peu plus tard, sinon il ne se
+  // brûle presque plus et ses combats s'allongent (test-bouclier, ordi 1)
+  if (me.stuckT > 0 || (!ai.over && sim.rng() > ai.p.avoid + (ai.level === 1 ? 0 : 0.12))) return;
   const si = me.grounded ? me.gnd : sim.surfaceBelow(me.x, me.y);
   if (si < 0) return;
   const list = hots.filter((h) => h.s.i === si).map((h) => [h.x, h.hw + 0.15]);
@@ -1473,7 +1475,44 @@ function bounceAway(ai, me, out, x, d, vers = 0) {
   return true;
 }
 
+// Où l'on retombe si l'on tient cette direction jusqu'au sol
+function landX(me, dir, y) {
+  let { x, y: h, vx, vy } = me;
+  for (let i = 0; i < 120 && h > y; i++) {
+    vx = approach(vx, dir * me.c.air, AIR_ACCEL * DT);
+    vy = Math.max(vy - me.g * DT, -me.fall);
+    x += (vx + me.kx) * DT;
+    h += (vy + me.ky) * DT;
+  }
+  return x;
+}
+
+// Planète de Noé, parti pour franchir : on va au bout. Avant, la prudence le ramenait en arrière à la descente, et il
+// recommençait le même saut sans fin à côté de la flamme. Trop court : second saut juste avant de toucher.
+// Pas chez le Petit Prince : ses sauts flottent, l'ordi y passerait son temps en l'air (test-prince).
+function finishLeap(ai, me, sim, out, si, list) {
+  const L = ai.over;
+  if (!L) return false;
+  if ((me.grounded && me.state !== 'jumpsquat' && sim.frame - L.f > 3) || sim.frame - L.f > 90 || me.hitstun > 0 || (ai.nav >= 0 && ai.nav !== si)) {
+    ai.over = null;
+    return false;
+  }
+  if (me.grounded) {
+    if (me.state !== 'jumpsquat') return false;
+  } else if (me.state !== 'air' || out.a) return false;
+  out.l = L.dir < 0 ? 1 : 0;
+  out.r = L.dir > 0 ? 1 : 0;
+  out.u = out.d = 0;
+  if (me.grounded) return true;
+  const y = sim.stage.surf[si].y;
+  const lx = landX(me, L.dir, y);
+  const court = list.some(([x, hw]) => (lx - x) * L.dir < hw + 0.12 && (me.x - x) * L.dir < hw + 0.12 && (lx - x) * L.dir > -hw - 0.12);
+  if (court && me.vy < 0 && me.y - y < 0.8 && me.jumpsLeft > 0 && !ai.prev.j) out.j = 1;
+  return true;
+}
+
 function hopOver(ai, me, sim, out, si, list) {
+  if (finishLeap(ai, me, sim, out, si, list)) return;
   for (const [x, hw] of list) {
     const dx = x - me.x;
     if (me.grounded) {
@@ -1487,6 +1526,7 @@ function hopOver(ai, me, sim, out, si, list) {
         out.j = 1;
         ai.leap = mv || (dx > 0 ? -1 : 1);
         ai.leapF = sim.frame;
+        ai.over = ahead && sim.space ? { dir: mv, f: sim.frame } : null;
       } else if (ahead) out.l = out.r = 0;
     } else if (me.vy < 3 && me.y - sim.stage.surf[si].y < 3 && Math.abs(dx) < hw + 0.35 && (ai.nav < 0 || ai.nav === si) && !out.a) {
       const dir = Math.abs(dx) > 0.3 ? -Math.sign(dx) : Math.sign(me.vx) || 1;

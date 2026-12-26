@@ -493,6 +493,10 @@ export function sfx(name, p = {}) {
       tone('sine', 700, 300, 0.15, 0.05);
       noise(0.12, 0.05, 'highpass', 2500, 5000, 0.7);
       break;
+    case 'lache': // l'arme saute de la main : le son du ramassage à l'envers
+      tone('triangle', 780, 390, 0.12, 0.09);
+      noise(0.05, 0.06, 'lowpass', 900, 300, 0.8);
+      break;
     case 'pickup':
       tone('triangle', 520, 780, 0.07, 0.08);
       break;

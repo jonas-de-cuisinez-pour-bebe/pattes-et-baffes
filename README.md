@@ -47,7 +47,7 @@ Dans les menus :
 - À la fin du combat : Revanche, Autre niveau ou Autres combattants.
 - M coupe tous les sons. Le bouton en forme de note, à côté du haut-parleur, coupe la musique seule.
 
-**Manettes** : jusqu'à quatre, dans l'ordre des joueurs humains tant qu'on n'a pas choisi. Le navigateur ne montre une manette qu'après un premier appui sur l'un de ses boutons, jeu ouvert. Par défaut : croix ou stick pour bouger, A ou Y pour sauter, B, X ou RB pour frapper, LB pour lancer, LT ou RT pour le bouclier, Start pour la pause. Sur une manette PlayStation ou Switch, ce sont les boutons aux mêmes places. Les 8BitDo reliées en Bluetooth, qui rangent leurs boutons autrement, sont reconnues et réglées d'office.
+**Manettes** : jusqu'à quatre, dans l'ordre des joueurs humains tant qu'on n'a pas choisi. Le navigateur ne montre une manette qu'après un premier appui sur l'un de ses boutons, jeu ouvert. Par défaut : croix ou stick pour bouger, Y (le bouton du haut) pour sauter, A, B, X ou RB pour frapper, LB pour lancer, LT ou RT pour le bouclier, Start pour la pause. Sur une manette PlayStation ou Switch, ce sont les boutons aux mêmes places. Les 8BitDo reliées en Bluetooth, qui rangent leurs boutons autrement, sont reconnues et réglées d'office.
 
 **Régler la manette** : l'icône de manette sur l'écran de sélection ouvre un écran où chaque action s'allume quand on appuie sur son bouton. « Vibrations » y coupe ou remet les secousses sur les gros coups (si la manette et le navigateur savent le faire).
 - « Changer » donne un autre bouton à une action, « + » lui en ajoute un. Un bouton ne sert qu'à une action : il quitte celle qu'il avait.
@@ -72,7 +72,7 @@ Un objet tombe du ciel toutes les 8 à 12 s, sur une surface tirée au hasard (l
 - **Ramasser** : Lancer, ou Frappe seule ou de côté, au sol à côté de l'objet. Haut ou Bas + Frappe frappent quand même. On ne tient qu'un objet à la fois.
 - **Lancer** : Lancer seul jette devant toi. Avec une direction, tu jettes vers le haut, vers l'arrière (tu te retournes) ou vers le bas. Vers le bas au sol, tu poses l'objet à tes pieds : une bombe ou une peau de banane devient un piège, et une ruche se casse.
 - **Attraper au vol** : appuie sur Lancer au moment où un objet lancé arrive sur toi, les mains vides.
-- **Tu gardes ton objet quand tu es touché**, mais tu le perds si tu es éjecté.
+- **Un coup peut te faire lâcher ton objet** : c'est rare sur un petit coup, plus fréquent sur un gros, et de plus en plus quand tu es blessé. Il tombe à côté de toi, et n'importe qui peut le ramasser. Si tu es éjecté, tu le perds.
 - **En l'air, Haut + Frappe reste le coup pour remonter**, même avec un objet en main.
 
 Cinq objets **se lancent** : Frappe ou Lancer les jette.

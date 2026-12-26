@@ -64,6 +64,35 @@ const calm = (a) => {
   ok(s.mode === 'ok' && s.y === s.home.y && s.L === s.home.L && !s.off, 'puis le bout repousse à sa place');
 }
 {
+  // Celui qui est dessus est récupéré par la première surface en dessous, où qu'il se tienne et quoi qu'il fasse
+  const rates = [];
+  let n = 0;
+  let vide = 0;
+  for (let k = 0; k < 9; k++) for (let u = 0.03; u < 1; u += 0.047) for (const pad of [{}, { d: 1 }, { b: 1 }, { a: 1 }]) {
+    const sim = calm(ROSTER[n % ROSTER.length].id);
+    const s = sim.space.chunks[k];
+    const f = sim.fighters[0];
+    const x = s.L + (s.R - s.L) * u;
+    const sous = sim.stage.surf.filter((q) => q !== s && !q.off && q.y < s.y && x > q.L + 0.05 && x < q.R - 0.05).sort((p, q) => q.y - p.y)[0];
+    f.reset(x, s.y, 1, true);
+    f.gnd = s.i;
+    sim.space.hots = []; // (une flamme le ferait rebondir ailleurs)
+    s.mode = 'fall';
+    let pris = -1;
+    // (Bas tenu ferait descendre de lui-même : on ne le tient qu'un instant)
+    for (let i = 0; i < 200 && f.stocks === 3 && pris < 0; i++) {
+      press(sim, i < 6 ? pad : {});
+      if (f.grounded && f.gnd !== s.i) pris = f.gnd;
+    }
+    if (!sous) vide++;
+    else {
+      n++;
+      if (pris !== sous.i) rates.push(`plaque ${s.i} x=${x.toFixed(1)} : ${pris} au lieu de ${sous.i}`);
+    }
+  }
+  ok(!rates.length, `bout qui tombe : la surface d’en dessous récupère le joueur (${n} chutes, ${vide} au-dessus du vide) ${rates.slice(0, 4).join(', ')}`);
+}
+{
   // On peut sauter d'un bout qui tombe
   const non = [];
   for (const c of ROSTER) {

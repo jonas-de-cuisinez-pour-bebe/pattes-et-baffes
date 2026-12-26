@@ -27,13 +27,13 @@ const B = (i) => ({ k: 'b', i });
 const HAT = (d) => ({ k: 'h', i: -1, d }); // i = -1 : la croix repérée toute seule
 
 const DEFAULTS = {
-  // Manette standard (Xbox, PlayStation, Switch, 8BitDo en mode X-input…) : comme avant les réglages
-  standard: { j: [B(0), B(3)], a: [B(1), B(2), B(5)], t: [B(4)], b: [B(6), B(7)], p: [B(9)], u: [B(12)], d: [B(13)], l: [B(14)], r: [B(15)] },
+  // Manette standard (Xbox, PlayStation, Switch, 8BitDo en mode X-input…) : le bouton du haut (Y) saute, les autres frappent
+  standard: { j: [B(3)], a: [B(0), B(1), B(2), B(5)], t: [B(4)], b: [B(6), B(7)], p: [B(9)], u: [B(12)], d: [B(13)], l: [B(14)], r: [B(15)] },
   // 8BitDo en Bluetooth (mode D-input, dit « Android ») : A, B, C, X, Y, Z, LB, RB, LT, RT, Select, Start, Home, L3, R3,
   // et la croix en axe. C'est le mode de la 8BitDo Ultimate 2C reliée au Mac en Bluetooth.
-  bitdo: { j: [B(0), B(4)], a: [B(1), B(3), B(7)], t: [B(6)], b: [B(8), B(9)], p: [B(11)], u: [HAT('u')], d: [HAT('d')], l: [HAT('l')], r: [HAT('r')] },
+  bitdo: { j: [B(4)], a: [B(0), B(1), B(3), B(7)], t: [B(6)], b: [B(8), B(9)], p: [B(11)], u: [HAT('u')], d: [HAT('d')], l: [HAT('l')], r: [HAT('r')] },
   // Manette inconnue : l'ordre le plus courant, et la croix si on la trouve
-  generic: { j: [B(0), B(3)], a: [B(1), B(2), B(5)], t: [B(4)], b: [B(6), B(7)], p: [B(9)], u: [HAT('u')], d: [HAT('d')], l: [HAT('l')], r: [HAT('r')] },
+  generic: { j: [B(3)], a: [B(0), B(1), B(2), B(5)], t: [B(4)], b: [B(6), B(7)], p: [B(9)], u: [HAT('u')], d: [HAT('d')], l: [HAT('l')], r: [HAT('r')] },
 };
 
 const CROSS = ['Croix ↑', 'Croix ↓', 'Croix ←', 'Croix →'];
@@ -265,7 +265,7 @@ export function namesOf(info, act) {
   return [...new Set(bindingsOf(info)[act].map((b) => bindName(info, b)))];
 }
 
-// « Sauter : A ou Y. Frapper : B, X, RB ou RT… » pour l'écran titre
+// « Sauter : Y. Frapper : A, B, X ou RB… » pour l'écran titre
 export function padSummary(g) {
   const info = padInfo(g);
   const parts = ACTIONS.map((a) => `${a.label} : ${joinOr(namesOf(info, a.id))}`);

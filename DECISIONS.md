@@ -198,7 +198,7 @@ Tu as demandé une dizaine d'objets qu'on attrape et qu'on jette : certains part
 
 **Les règles**
 
-- **Un objet à la fois.** On le garde quand on est touché, on le perd quand on est éjecté.
+- **Un objet à la fois.** On le perd quand on est éjecté, et parfois quand on est touché (voir le 26/12/2026).
 - **Un objet toutes les 8 à 12 s, 3 au plus en même temps**, sur une surface tirée au hasard. Il descend du ciel sans rien toucher en route, puis disparaît au bout de 15 s s'il reste au sol, en clignotant les 2 dernières secondes. Les dix sortes tombent chacune une fois avant de revenir : sinon, le hasard en cachait certaines pendant tout un combat.
 - **La bombe et la peau de banane touchent aussi celui qui les a lancées**, et l'explosion souffle tout le monde autour. La tarte, la ruche et les armes, non, et le boomerang revient dans la main. Prendre une bombe, c'est prendre un risque.
 - **La batte a un coup de circuit** : son coup de côté chargé à fond éjecte 15 % plus loin, avec un éclair doré et un son à part. C'est la récompense d'une charge risquée.
@@ -642,3 +642,25 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Les accrocs venaient tous d'une « première fois ». Tout est préparé pendant l'écran-titre, par tranches de 4 ms (`chauffe`, `prepareTout`) : grilles de lumière, programmes, premier dessin dans une image de 4 pixels, son en veille. Environ 2,3 s ; le niveau choisi passe devant.
 - Les réglages de l'image n'ont pas été baissés : le combat tenait déjà la cadence.
 - `?debug` remet le contrôle des programmes de la carte graphique, coupé sinon.
+
+## 26/12/2026 : les ordis franchissent les flammes de la Planète de Noé
+
+- Signalé par Jonas : ils sautaient à côté sans jamais passer. Reproduit : jusqu'à 25 sauts d'affilée quand la cible est de l'autre côté ou en haut.
+- Cause : à la descente, la règle « ne pas retomber dans la flamme » les ramenait en arrière. Maintenant, un saut commencé va au bout (`finishLeap`, ai.js), avec un second saut s'il est trop court.
+- Seulement sur ce niveau : chez le Petit Prince, où l'on flotte, les combats devenaient trop longs. Mesure : `outils/test-flammes.mjs`.
+
+## 26/12/2026 : un morceau de planète qui tombe ne traverse plus tout avec son passager
+
+- Signalé par Jonas : sur un morceau qui tombe, on traversait les plateformes d'en dessous jusqu'au vide. Le joueur posé suivait sa surface sans rien regarder.
+- Maintenant, la première surface croisée en dessous le récupère (`shift`, space.js), et les objets posés aussi. Pareil quand l'étoile filante tombe. S'il n'y a rien en dessous, il faut sauter, comme avant.
+
+## 26/12/2026 : à la manette, Y saute, A ou B frappe
+
+- Demandé par Jonas. Avant : A ou Y sautait, B, X ou RB frappait. X et RB frappent toujours ; dans les menus, A valide et B revient, comme avant.
+- Un réglage fait à la main sur une manette reste prioritaire : « Par défaut », sur l'écran Manette, prend les nouveaux boutons.
+
+## 26/12/2026 : un coup peut faire lâcher son arme
+
+- Demandé par Jonas : peu de chances sur un petit coup, plus sur un gros, et davantage quand on est blessé. Avant, on la gardait toujours.
+- Chance = 1 % par point de dégâts du coup, doublée à 100 % de blessures, triplée à 200 %, une fois sur deux au plus (`dropChance`, items.js). Vaut pour tout ce qu'on tient, et pour tous les coups qui passent : pas ceux que le bouclier arrête, ni les brûlures.
+- L'objet retombe tout près, sans blesser (une bombe n'explose pas) : le premier qui le ramasse l'a.

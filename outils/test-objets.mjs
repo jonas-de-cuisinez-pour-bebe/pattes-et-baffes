@@ -300,6 +300,58 @@ function checks() {
     ok('Haut + Frappe en l’air = uppercut, objet gardé', good);
   }
 
+  // Un coup reçu fait parfois lâcher l'arme : plus souvent si le coup est gros, et si l'on est blessé
+  {
+    const essai = (dmg, pct, bouclier = false) => {
+      let n = 0;
+      for (let i = 0; i < 4000; i++) {
+        const sim = mk({ seed: i + 1 });
+        const b = sim.fighters[1];
+        place(b, 0);
+        give(sim, b, 'bat');
+        b.pct = pct;
+        if (bouclier) b.state = 'shield';
+        sim.itemHit(b, { dmg, ang: 45, bkb: 20, kbg: 50, by: 0, kind: 'bomb', x: 0, y: 1 });
+        if (!b.item) n++;
+      }
+      return n / 40;
+    };
+    const [petit, gros, petitB, grosB] = [essai(3, 0), essai(15, 0), essai(3, 100), essai(15, 100)];
+    ok(`arme lâchée : petit coup ${petit.toFixed(0)} %, gros ${gros.toFixed(0)} % ; blessé à 100 % : ${petitB.toFixed(0)} % et ${grosB.toFixed(0)} %`, petit > 1 && petit < 5 && petitB > petit && gros > petitB && grosB > gros && grosB < 40);
+    ok('jamais sous le bouclier', essai(15, 150, true) === 0);
+    let vrai = 0;
+    let seul = 0;
+    let repris = 0;
+    let blesse = 0;
+    for (const kind of ITEM_KINDS) for (let i = 0; i < 40; i++) {
+      const sim = mk({ seed: i + 1, items: false });
+      const [a, b] = sim.fighters;
+      place(a, 0);
+      place(b, 1);
+      a.facing = 1;
+      give(sim, b, kind);
+      b.pct = 60;
+      sim.step([key('ra', 'ra'), NONE]);
+      let l = null;
+      for (let f = 0; f < 240; f++) {
+        sim.step([NONE, NONE]);
+        for (const e of sim.events) {
+          if (e.type === 'lache') l = sim.items.find((q) => q.kind === kind);
+          else if (l && (e.type === 'hit' || e.type === 'slip' || e.type === 'boom')) blesse++;
+        }
+        if (l && l.state === 'ground') break;
+      }
+      if (!l) continue;
+      vrai++;
+      if (l.state !== 'ground' || b.item) continue;
+      seul++;
+      place(a, l.x, sim.stage.surf[l.gnd]);
+      run(sim, 40, (k) => (k === 0 ? key('t') : NONE));
+      if (a.item === l) repris++;
+    }
+    ok(`un vrai coup la fait tomber au sol sans blesser, et l’autre peut la prendre (${vrai} fois)`, vrai > 10 && seul === vrai && repris === seul && !blesse);
+  }
+
   // L'objet tenu est perdu avec la vie
   {
     const sim = mk();
