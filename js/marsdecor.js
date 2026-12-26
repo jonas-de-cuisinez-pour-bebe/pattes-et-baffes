@@ -7,6 +7,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { peinture } from './beau/matieres.js';
 import { lisse } from './beau/formes.js';
 import { merge, makeCrowd, makeMotes, paintMat } from './details.js';
+import { makeMartian } from './beau/pnj.js';
 import { AIM, REST, COUNT } from './mars.js';
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,54 +55,6 @@ function craterGeo(hw, rz, high, out, front) {
 }
 
 const craterMat = peinture({ vertexColors: true, side: THREE.DoubleSide, genre: 'roche' });
-
-function makeMartian(...a) { return objet(makeMartian0)(...a); }
-function makeMartian0() {
-  const g = new THREE.Group();
-  const LIGHT = '#a4dc4e';
-  const DARK = '#6cb23a';
-  const p = [];
-  for (const k of [-1, 1]) {
-    p.push([CYL, DARK, [k * 0.3, 0.72, 0], [0.15, 1.45, 0.15]], [BALL, DARK, [k * 0.36, 0.12, 0.14], [0.26, 0.15, 0.36]], [BALL, DARK, [k * 0.3, 0.75, 0.02], [0.19, 0.17, 0.19]]);
-  }
-  p.push([BALL, LIGHT, [0, 2.02, 0], [0.62, 0.82, 0.5]], [BALL, '#c4ec7c', [0, 1.92, 0.2], [0.42, 0.58, 0.36]]);
-  for (let i = 0; i < 3; i++) p.push([BALL, DARK, [(i - 1) * 0.2, 2.42 - Math.abs(i - 1) * 0.06, 0.42], 0.06]);
-  p.push([CYL, DARK, [0, 2.82, 0], [0.15, 0.2, 0.15]]);
-  g.add(new THREE.Mesh(merge(p), paintMat));
-  const head = new THREE.Group();
-  head.position.set(0, 3.1, 0);
-  const h = [[BALL, LIGHT, [0, 0, 0], [0.42, 0.37, 0.37]]];
-  for (const k of [-1, 1]) {
-    h.push([BALL, '#ffffff', [k * 0.16, 0.05, 0.28], [0.12, 0.12, 0.08]], [BALL, '#c4202a', [k * 0.14, 0.03, 0.345], [0.055, 0.065, 0.035]]);
-    h.push([BOX, VIOLET, [k * 0.17, 0.18, 0.34], [0.26, 0.065, 0.07], [0, 0, k * 0.5]]); // sourcils fâchés
-    // Les deux grandes cornes pointues
-    h.push([new THREE.ConeGeometry(0.2, 1.05, 6), VIOLET, [k * 0.42, 0.62, -0.04], [1, 1, 0.7], [0, 0, -k * 0.5]], [new THREE.ConeGeometry(0.1, 0.7, 6), '#6b48a0', [k * 0.4, 0.56, 0.06], [1, 1, 0.6], [0, 0, -k * 0.5]]);
-  }
-  h.push([BOX, '#3a1c33', [0, -0.17, 0.32], [0.28, 0.07, 0.06]]);
-  for (const x of [-0.08, 0.02, 0.1]) h.push([BLADE, '#ffffff', [x, -0.16, 0.36], [0.03, 0.08, 0.02], [Math.PI, 0, 0]]);
-  head.add(new THREE.Mesh(merge(h), paintMat));
-  g.add(head);
-  // Quatre bras, une épée au bout de chacun
-  const arms = [];
-  for (const k of [-1, 1]) for (const j of [0, 1]) {
-    const G = new THREE.Group();
-    G.position.set(k * 0.45, j ? 2.4 : 1.88, 0.12);
-    const m = new THREE.Mesh(merge([
-      [BALL, DARK, [0, 0, 0], 0.15],
-      [CYL, LIGHT, [k * 0.42, 0, 0], [0.095, 0.84, 0.095], [0, 0, Math.PI / 2]],
-      [BALL, DARK, [k * 0.86, 0, 0], 0.15],
-      [BOX, '#ffcf4a', [k * 0.99, 0, 0], [0.09, 0.42, 0.18]],
-      [BLADE, VIOLET, [k * 1.55, 0, 0], [0.2, 1.08, 0.07], [0, 0, -k * Math.PI / 2]],
-      [BLADE, '#8d68c9', [k * 1.5, 0, 0.03], [0.1, 0.86, 0.075], [0, 0, -k * Math.PI / 2]],
-    ]), paintMat);
-    G.add(m);
-    G.rotation.y = -k * 0.38; // les lames viennent vers les combattants
-    g.add(G);
-    arms.push({ G, k, j });
-  }
-  g.traverse((m) => m.isMesh && (m.castShadow = true));
-  return { g, head, arms };
-}
 
 function makeRocket(...a) { return objet(makeRocket0)(...a); }
 function makeRocket0(h) {
@@ -368,6 +321,7 @@ export function makeMars(S) {
       martian.g.position.y = Math.abs(flat(t * 2.4, 0.05)) + hit * 0.12;
       martian.g.rotation.set(0, A.dir * (aim + hit) * 0.25, flat(t * 1.3, 0.03) - A.dir * hit * 0.16);
       martian.head.rotation.set(aim * 0.2, flat(t * 0.7, 0.35) * (1 - aim - hit) + A.dir * (aim + hit) * 0.5, flat(t * 1.9, 0.06));
+      martian.vit(t);
       for (const { G, k, j } of martian.arms) {
         const mine = k === A.dir ? 1 : 0.35;
         G.scale.x = 1 - aim * 0.28 * mine + hit * 0.34 * mine;

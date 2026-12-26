@@ -6,6 +6,7 @@ import { objet } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { peinture, greffe } from './beau/matieres.js';
 import { merge, makeMotes, paintMat, cloudGeo } from './details.js';
+import { makeCrab } from './beau/pnj.js';
 import { BLOB, limb, bark } from './foret.js';
 import { frond } from './jungledecor.js';
 import { FLY, UP, SCENE, BUBBLES, LOW, CLOUDS, CLOUD_IN, CLOUD_OUT } from './plage.js';
@@ -320,13 +321,7 @@ export function makePlage(S) {
       for (const z of [2.2, 0.9, -0.6, -2.2, -3.8]) parts.push([CYL, '#8a5a34', [14.7, 0.55, z], [0.11, 1.2, 0.11]], [BALL, '#b57a45', [14.7, 1.17, z], 0.14]);
       for (const y of [0.55, 0.95]) parts.push([limb(Array.from({ length: 13 }, (_, i) => [14.7, y - 0.1 * Math.abs(Math.sin((i / 3) * Math.PI)), 2.2 - i * 0.5, 0.045]), 5), '#f3e3b8']);
       rocks(parts, R, [[-8.3, -8, 1.1], [17, -9, 1.6]]);
-      const c = [[BALL, '#e8533f', [0, 0.24, 0], [0.34, 0.2, 0.24]]];
-      for (const s of [-1, 1]) {
-        c.push([BALL, '#e8533f', [s * 0.46, 0.34, 0.12], [0.15, 0.12, 0.1]], [BALL, '#1d100e', [s * 0.11, 0.5, 0.1], 0.055], [BOX, '#c93d2c', [s * 0.11, 0.42, 0.1], [0.03, 0.12, 0.03]]);
-        for (let i = 0; i < 3; i++) c.push([BOX, '#c93d2c', [s * 0.38, 0.12, -0.14 + i * 0.13], [0.26, 0.05, 0.05], [0, 0, -s * 0.6]]);
-      }
-      crab = new THREE.Mesh(merge(c), paintMat);
-      crab.castShadow = true;
+      crab = makeCrab();
       G.add(crab);
       islets(far, 5, [[-46, -120, 1.5], [58, -170, 2.2]]);
       sail(far, -12, -95, 1.5, '#ff6f61');
@@ -472,6 +467,7 @@ export function makePlage(S) {
       const cx = 4.6 + flat(t * 0.35, 1.7);
       crab.position.set(cx, Math.abs(flat(t * 9, 0.04)), 2.3);
       crab.rotation.y = flat(t * 9, 0.08);
+      crab.userData.vit(t);
       flames.forEach((m, i) => {
         const q = 1 + flat(t * (11 + i * 3) + i, 0.14) + flat(t * 27 + i * 2, 0.07);
         m.scale.set(1.06 - (q - 1) * 0.6, q, 1);

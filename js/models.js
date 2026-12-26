@@ -3,6 +3,7 @@
 //
 // Repère du modèle : +y vers le haut, +z vers l'avant (le visage), pieds en y = 0.
 
+import { celebre, battu } from './celebre.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { isWeapon } from './items.js';
 import { hasSculpt, addSculpt, poseSculpt, devant } from './sculpt.js';
@@ -410,6 +411,7 @@ const ZERO = () => ({
   lean: 0, twist: 0, bend: 0, head: [0, 0, 0], tail: [0, 0, 0],
   y: 0, sq: 1, flip: 0, spinY: 0, tongue: 0, trunk: [0, 0, 0], eyes: 1, grip: -1.0, brow: 0.1,
   z: 0, long: null, // élan du corps vers l'avant ; membres étirés pendant la frappe (voir ANIMS)
+  x: 0, h: 0, sol: 0, brut: 0, mine: null, // célébrations : pas de côté, pieds au sol, visage (celebre.js)
   elbR: 0.5, elbL: 0.5, kneeR: 0.3, kneeL: 0.3, // coudes et genoux : modèles sculptés seulement
 });
 
@@ -830,6 +832,12 @@ export function animate(R, f, time) {
       P.lean = 0.4 * Math.sin(k * Math.PI);
       break;
     }
+    case 'fete': // il a gagné : sa danse à lui, sur la musique
+      celebre(P, f.danse, f.n);
+      break;
+    case 'battu':
+      battu(P, f, time);
+      break;
     case 'win': {
       const b = Math.abs(Math.sin(time * 4));
       P.armR = [-3.0, 0, -0.25];
@@ -1094,6 +1102,7 @@ export function animate(R, f, time) {
   }
   // Regard : décidé en attaque, inquiet quand il encaisse, ravi quand il gagne
   P.brow = { attack: 0.75, throw: 0.6, cast: 0.9, roar: 1, run: 0.6, hitstun: -0.5, knock: -0.4, dizzy: -0.5, ledge: -0.35, win: 0.35, brandit: 0.2, tombe: -0.6, gisant: -0.5, genoux: -0.9, arme: 1, souffle: 0.1, saisit: 0.5, danse: 0.05 }[f.state] ?? (R.def.parure ? 0.12 : 0.72);
+  if (P.mine) P.brow = P.mine[0] * 0.8 - P.mine[1] * 0.8;
   if (R.def.mechant) P.brow = Math.max(P.brow, R.def.mechant);
   // clignement des yeux
   const bt = (time + R.blink) % 3.7;
@@ -1172,11 +1181,12 @@ function applyPose(R, P) {
   R.grip.rotation.x = P.grip;
   R.upper.rotation.set(P.lean, P.twist, P.bend);
   R.head.rotation.set(P.head[0], P.head[1], P.head[2]);
-  R.body.position.set(0, -R.cy + P.y, P.z);
+  R.body.position.set(P.x, -R.cy + P.y, P.z);
   etire(R, P.long);
   const sx = 1 / Math.sqrt(P.sq);
   R.body.scale.set(sx, P.sq, sx);
   R.center.rotation.set(P.flip, P.spinY, 0);
+  R.center.position.y = R.cy + P.h;
   if (R.tail) {
     const b = R.tail.userData.base;
     R.tail.rotation.set(b[0] + P.tail[0], b[1] + P.tail[1], b[2] + P.tail[2]);

@@ -7,6 +7,7 @@ import { objet } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { peinture } from './beau/matieres.js';
 import { merge, makeMotes, paintMat } from './details.js';
+import { makePrince } from './beau/pnj.js';
 import { Ronde, polar, BLOW, ROCK_LIFE } from './ronde.js';
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,46 +40,6 @@ function trace(pts, z, w, out) {
     const [bx, by] = pts[i];
     out.push([BOX, DARK, [(ax + bx) / 2, (ay + by) / 2, z((ax + bx) / 2, (ay + by) / 2)], [Math.hypot(bx - ax, by - ay) + w, w, 0.22], [0, 0, Math.atan2(by - ay, bx - ax)]]);
   }
-}
-
-function makePrince(...a) { return objet(makePrince0)(...a); }
-function makePrince0() {
-  const p = [];
-  const V = '#6fa83a';
-  const skin = '#ffd3a6';
-  for (const s of [-1, 1]) {
-    p.push([CYL, V, [s * 0.13, 0.3, 0], [0.1, 0.6, 0.1]]);
-    p.push([BALL, '#5a3a22', [s * 0.13, 0.05, 0.05], [0.12, 0.08, 0.17]]);
-    p.push([CYL, V, [s * 0.34, 0.86, 0.02], [0.07, 0.5, 0.07], [0, 0, s * 0.55]]);
-    p.push([BALL, skin, [s * 0.47, 0.66, 0.02], 0.075]);
-    p.push([BALL, '#26324a', [s * 0.12, 1.43, 0.3], [0.04, 0.06, 0.03]]);
-    p.push([BALL, '#ffab91', [s * 0.21, 1.33, 0.26], [0.06, 0.035, 0.03]]);
-  }
-  p.push([new THREE.CylinderGeometry(0.19, 0.36, 0.72, 12), (x, y) => (y < -0.28 ? '#588a2c' : V), [0, 0.82, 0], 1]);
-  p.push([BALL, skin, [0, 1.42, 0], [0.32, 0.32, 0.31]]);
-  p.push([BALL, skin, [0, 1.38, 0.31], 0.035]);
-  p.push([BOX, '#b5553f', [0, 1.28, 0.29], [0.1, 0.025, 0.03]]);
-  // Les cheveux en bataille, blonds comme les blés
-  const R = rng(77);
-  for (let i = 0; i < 20; i++) {
-    const a = i * 2.4;
-    const h = 0.25 + 0.75 * (i / 19);
-    const k = Math.sqrt(1 - h * h);
-    const z = Math.sin(a) * k;
-    if (z > 0.45 && h < 0.7) continue;
-    p.push([CONE, i % 3 ? '#ffd83d' : '#ffe87a', [Math.cos(a) * k * 0.32, 1.42 + h * 0.31, z * 0.31], [0.12, 0.3 + R() * 0.12, 0.12], [z * 1.1, 0, -Math.cos(a) * k * 1.3], true]);
-  }
-  p.push([new THREE.TorusGeometry(0.2, 0.075, 8, 16), '#ffc22e', [0, 1.13, 0], 1, [Math.PI / 2, 0, 0]]);
-  const g = new THREE.Group();
-  const m = new THREE.Mesh(merge(p), paintMat);
-  m.castShadow = true;
-  g.add(m);
-  // L'écharpe, qui flotte
-  const scarf = new THREE.Mesh(merge([[BOX, '#ffc22e', [0.3, 0, 0], [0.56, 0.17, 0.05]], [BOX, '#ffab1c', [0.6, -0.02, 0], [0.16, 0.2, 0.055]]]), paintMat);
-  scarf.position.set(0.16, 1.12, -0.12);
-  g.add(scarf);
-  g.userData.scarf = scarf;
-  return g;
 }
 
 function makeRose(...a) { return objet(makeRose0)(...a); }
@@ -400,6 +361,7 @@ export function makePlanet(S) {
       motes.material.uniforms.time.value = t;
       glowMat.color.setScalar(REDUCED ? 1 : 0.92 + 0.16 * Math.sin(t * 4));
       prince.userData.scarf.rotation.set(0, Math.sin(t * 2.3) * 0.35, 0.18 + Math.sin(t * 3.1) * 0.14);
+      prince.userData.vit(t);
       prince.position.z = -0.95;
       prince.rotation.y = 0.25 + Math.sin(t * 0.5) * 0.35;
       for (const c of cloud) {

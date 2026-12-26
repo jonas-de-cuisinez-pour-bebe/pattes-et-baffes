@@ -20,11 +20,34 @@ export function setMuted(m) {
   if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.85, ctx.currentTime, 0.03);
 }
 
+// Ouvrir le son prend un vingtième de seconde : on le fait pendant l'écran-titre, en veille.
+// Il ne compte (ctx) qu'à partir du premier geste, sinon les bruits d'avant sortiraient tous d'un coup
+let veille = null;
+export function prepareAudio() {
+  if (ctx || veille) return;
+  fabrique();
+  veille = ctx;
+  ctx = null;
+}
+
 export function initAudio() {
+  if (!ctx && veille) {
+    ctx = veille;
+    veille = null;
+    master.gain.value = muted ? 0 : 0.85;
+    if (wantMusic) startMusic();
+  }
   if (ctx) {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return;
   }
+  fabrique();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  if (wantMusic) startMusic();
+}
+
+function fabrique() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   try {
@@ -51,8 +74,6 @@ export function initAudio() {
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-  if (wantMusic) startMusic();
 }
 
 // ---- Briques de son
@@ -631,6 +652,7 @@ async function bruit(nom, vol, { sans = false, dans = 0, ton = 1, fondu = 0 } = 
   s.start(t);
   F.push({ s, g });
 }
+export const acclame = () => bruit('foule', 0.7);
 export function finBruits() {
   for (const { s, g } of fonds) {
     g.gain.cancelScheduledValues(ctx.currentTime);

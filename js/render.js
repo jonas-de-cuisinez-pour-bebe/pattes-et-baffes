@@ -1,5 +1,6 @@
 // Rendu 3D : ciel, mer de nuages, îles, arène, combattants, caméra, effets et étiquettes J1/J2.
 
+import { danseDe, chocs } from './celebre.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { arenaDetails, castleDetails, cloudGeo, farCastleGeo, islandGeo, makeSkyLife, paintMat } from './details.js';
 import { makeVolcano } from './volcan.js';
@@ -25,7 +26,7 @@ import { ROSTER, rosterById, palOf, cleDe } from './roster.js';
 
 import { prepareMatieres, COMMUN, greffe, peinture } from './beau/matieres.js';
 import { theme } from './beau/formes.js';
-import { faitVolume, metVolume } from './beau/volume.js';
+import { volumeParTranches, metVolume } from './beau/volume.js';
 import { Image } from './beau/image.js';
 
 export const PCOLORS = ['#ff4545', '#2f7bff', '#1fa552', '#ef8a00'];
@@ -941,6 +942,14 @@ class FX {
 
 // ---------------------------------------------------------------- La vue
 
+const AVANT = 30; // calque des objets dessinés d'avance, voir dessineAvant()
+
+// Où l'on fête la victoire, niveau par niveau : au large, loin des trous et des pièges. Troisième nombre : on se serre, le sol est étroit
+const LIEUX = {
+  arene: [0, 0], tour: [13.9, 14, 0.85], volcan: [-7.1, 12.4], foret: [6, 0], planete: [-8.8, 1.5, 0.85], prince: [8.7, 0],
+  noel: [1.2, 0], mars: [-6.9, 0], jungle: [6, 0], plage: [1.4, 0], montagne: [-0.2, 0],
+};
+
 const V = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -959,6 +968,7 @@ export class View {
     this.r = r;
     LAVUE = this;
     prepareMatieres(r);
+    r.debug.checkShaderErrors = /[?&]debug/.test(location.search); // ce contrôle fait attendre la carte graphique
     this.rendu = new Image(r);
     makeTextures();
     const scene = (this.scene = new THREE.Scene());
@@ -1029,6 +1039,7 @@ export class View {
     rim.position.set(-6, 7, -12);
     s.add(rim);
     this.rim = rim;
+    for (const l of [this.hemi, k, rim]) l.layers.enable(AVANT);
   }
 
   // ---- Niveau affiché : décor, ambiance du ciel, zone des ombres portées
@@ -1064,7 +1075,20 @@ export class View {
 
   volume(id) {
     const v = this.stageViews[id];
-    return (v.volume ||= faitVolume(v.group, SHADOW_BOX[id] || SHADOW_BOX.arene));
+    while (!v.volume) this.trancheVolume(v, id, 1000);
+    return v.volume;
+  }
+
+  // Avance la grille de lumière pendant ms millisecondes ; vrai quand elle est prête
+  trancheVolume(v, id, ms) {
+    if (v.volume) return true;
+    v.calcul ||= volumeParTranches(v.group, SHADOW_BOX[id] || SHADOW_BOX.arene);
+    const fin = performance.now() + ms;
+    do {
+      const r = v.calcul.next();
+      if (r.done) { v.volume = r.value; v.calcul = null; }
+    } while (!v.volume && performance.now() < fin);
+    return !!v.volume;
   }
 
   // Pendant les menus, un niveau à la fois : tout est prêt avant d'y entrer, il n'y a plus d'à-coup
@@ -1079,24 +1103,70 @@ export class View {
   }
 
   // Objets à ramasser, étincelles, boucliers, ondes : tout ce qui surgit en plein combat
-  chauffeEffets() {
+  *chauffeEffets() {
     const g = new THREE.Group();
-    const V = [...Object.keys(ITEMS).map((k) => this.items.make(k)), this.items.swarm()];
-    for (const v of V) g.add(v.root);
-    this.compile(g);
-    for (const v of V) this.items.release(v);
+    for (const k of [...Object.keys(ITEMS), null]) {
+      const v = k ? this.items.make(k) : this.items.swarm();
+      g.add(v.root);
+      this.compile(g);
+      this.items.release(v);
+      yield;
+    }
     for (let i = 0; i < 4; i++) { this.bulle(i, '#ffffff'); this.plat(i, '#ffffff'); }
     const decors = new Set(Object.values(this.stageViews).map((v) => v.group));
-    for (const o of this.scene.children) if (!decors.has(o) && !o.isLight) this.compile(o);
+    for (const o of this.scene.children) if (!decors.has(o) && !o.isLight) { this.compile(o); yield; }
   }
 
-  chauffe() {
-    if (!this.froids) this.chauffeEffets();
-    this.froids ||= STAGES.map((S) => S.id).filter((id) => id !== 'arene');
-    const id = this.froids.shift();
-    if (!id) return false;
-    this.volume(id);
-    this.compile(this.stageViews[id].group);
+  // Le premier dessin d'un niveau envoie ses formes et ses images à la carte graphique : on le fait d'avance,
+  // quelques objets à la fois, dans une image minuscule que personne ne voit (ombres comprises)
+  *dessineAvant(racine) {
+    const L = [];
+    racine.traverse((o) => { if (o.isMesh || o.isPoints || o.isSprite) L.push(o); });
+    const c = (this.camAvant ||= new THREE.PerspectiveCamera(60, 1, 0.1, 5000));
+    c.layers.set(AVANT);
+    c.position.set(0, 4, 24);
+    this.mini ||= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    for (let i = 0; i < L.length; ) {
+      const lot = [];
+      let pts = 0;
+      while (i < L.length && lot.length < 12 && pts < 60000) { lot.push(L[i]); pts += L[i].geometry?.attributes.position?.count || 0; i++; }
+      const caches = new Set();
+      const etat = lot.map((o) => [o, o.frustumCulled]);
+      for (const o of lot) {
+        o.layers.enable(AVANT);
+        o.frustumCulled = false;
+        for (let p = o; p && p !== this.scene; p = p.parent) if (!p.visible) { caches.add(p); p.visible = true; }
+      }
+      this.r.setRenderTarget(this.mini);
+      this.r.render(this.scene, c);
+      this.r.setRenderTarget(null);
+      for (const [o, f] of etat) { o.layers.disable(AVANT); o.frustumCulled = f; }
+      for (const p of caches) p.visible = false;
+      yield;
+    }
+  }
+
+  *prepareTout() {
+    yield* this.chauffeEffets();
+    const L = STAGES.map((S) => S.id);
+    while (L.length) {
+      const id = L.splice(Math.max(0, L.indexOf(this.bientot)), 1)[0];
+      const v = this.stageViews[id];
+      while (!this.trancheVolume(v, id, 3)) yield;
+      this.r.initTexture(v.volume.t);
+      yield;
+      this.compile(v.group);
+      yield;
+      yield* this.dessineAvant(v.group);
+    }
+  }
+
+  // ms millisecondes de préparation ; faux quand tout est prêt. bientot : le niveau qui va servir passe devant
+  chauffe(ms, bientot) {
+    this.froids ||= this.prepareTout();
+    this.bientot = bientot;
+    const fin = performance.now() + ms;
+    do { if (this.froids.next().done) return false; } while (performance.now() < fin);
     return true;
   }
 
@@ -1373,18 +1443,56 @@ export class View {
     this.snap = true;
   }
 
-  // Le vainqueur devant, les autres applaudissent derrière (du deuxième au dernier)
-  setResults(w, autres) {
-    this.showStage('arene');
+  // La célébration, dans le monde du combat. monde : un niveau tout neuf, sans combattants, pour que le décor vive.
+  // w : le gagnant (rien si égalité) ; autres : du deuxième au dernier, gagne : du même camp
+  setResults(w, autres, monde) {
+    this.showStage(monde.stage.id);
     this.mode = 'results';
+    this.sim = null;
+    this.monde = monde;
     this.focus = null;
+    this.fx.clear();
+    const L = LIEUX[monde.stage.id] || LIEUX.arene;
+    const [X, Y] = L;
     const list = [];
-    if (w) list.push({ char: w.char, alt: w.alt, x: -0.5, faceY: 0.2, state: 'win' });
-    const places = autres.length > 1 ? [[-2.0, -1.1, 0.7], [0.75, -1.5, -0.5], [-3.3, -2.0, 0.8]] : [[2.3, -0.7, -0.85]];
-    autres.forEach((l, i) => list.push({ char: l.char, alt: l.alt, x: places[i][0], z: places[i][1], faceY: places[i][2], state: l.state || 'clap' }));
-    this.resFoule = autres.length > 1;
+    const dit = (o) => ({ char: o.char, alt: o.alt, state: o.gagne ? 'fete' : 'battu' });
+    if (w) list.push({ ...dit({ ...w, gagne: true }), x: X, y: Y, z: 0.75, faceY: 0.1 });
+    const cotes = w ? [[1.6, -0.5, -0.4], [-1.6, -0.5, 0.45], [-2.85, -0.7, 0.6]] : [[-1.1, 0, 0.3], [1.1, 0, -0.3], [-2.9, -0.4, 0.5], [2.9, -0.4, -0.5]];
+    autres.forEach((o, i) => {
+      const x = cotes[i][0] * (L[2] || 1);
+      list.push({ ...dit(o), x: X + x, y: Y, z: cotes[i][1], faceY: cotes[i][2] });
+    });
     this.setActors(list);
+    this.actors.forEach((a, i) => { a.pose.danse = danseDe(a.def); a.pose.pas = w ? i - 1 : i; });
+    this.fete = { X, Y, n: -1, t: 0, h: Math.max(...this.actors.map((a) => a.def.s)), gagnant: !!w, place: [1, 1],
+      x0: Math.min(...this.actors.map((a) => a.x - X)), x1: Math.max(...this.actors.map((a) => a.x - X)) };
     this.snap = true;
+  }
+
+  // n : le temps de la musique (voir celebre.js)
+  avanceFete(n, dt) {
+    const F = this.fete;
+    F.t += dt;
+    for (const a of this.actors) {
+      a.pose.n = n;
+      if (a.state !== 'fete' || !chocs(a.pose.danse, F.n, n)) continue;
+      const premier = a === this.actors[0];
+      this.shake(premier ? 0.22 : 0.1);
+      this.dust(a.x, a.y, a.z, premier ? 10 : 5, true);
+      if (premier) for (const c of [-1, 1]) this.gerbe(a.x + c * 2.5, a.y);
+    }
+    F.n = n;
+  }
+
+  // Une gerbe d'étincelles, comme au bord d'une scène
+  gerbe(x, y) {
+    for (let i = 0; i < 18; i++) {
+      const v = 5 + Math.random() * 6;
+      this.fx.spawn({
+        tex: i % 3 ? 'spark' : 'glow', x, y: y + 0.1, z: -0.9, vx: (Math.random() - 0.5) * 1.8, vy: v, g: 11,
+        life: 0.45 + Math.random() * 0.45, s0: 0.42, s1: 0.08, add: true, color: i % 2 ? '#ffb347' : '#fff1a8', rot: Math.PI / 2,
+      });
+    }
   }
 
   poseTrophee(o) {
@@ -2212,7 +2320,8 @@ export class View {
       return;
     }
     this.decor.update(dt, time);
-    this.stageViews[this.stage.id].update?.(dt, time, this.mode === 'fight' && this.sim ? this.sim.frame + alpha : time * 60, this.mode === 'fight' && this.sim ? this.sim.tide || undefined : undefined, this.mode === 'fight' ? this.sim : undefined, alpha);
+    const monde = this.mode === 'fight' ? this.sim : this.mode === 'results' ? this.monde : undefined;
+    this.stageViews[this.stage.id].update?.(dt, time, monde ? monde.frame + alpha : time * 60, (monde && monde.tide) || undefined, monde, alpha);
     if (this.mode === 'fight' && this.sim && this.sim.space && dt > 0) this.spaceTrails(this.sim.space, dt);
     if (this.mode === 'fight' && this.sim && this.sim.ronde && dt > 0) this.roundTrails(this.sim.ronde, dt);
     if (this.mode === 'fight' && this.sim && this.sim.noel && dt > 0) this.noelTrails(this.sim.noel, dt);
@@ -2288,6 +2397,11 @@ export class View {
     }
     R.root.position.set(a.x, a.y, a.z);
     R.root.rotation.z = 0;
+    if (this.round && this.mode === 'results') {
+      const [X, Y, w] = polar(this.round, a.x, a.y);
+      R.root.position.set(X, Y, a.z);
+      R.root.rotation.z = -w;
+    }
     R.root.scale.x = 1;
     a.faceY = dampAngle(a.faceY, a.faceT, 10, dt);
     R.face.rotation.y = a.faceY;
@@ -2578,14 +2692,27 @@ export class View {
       this.camLook.set(x, y, 0);
       k = 8;
     } else if (this.mode === 'results') {
-      // À trois ou quatre, le tableau est plus large : tout le monde se tient dans la moitié gauche
-      const foule = this.resFoule;
-      const haut = narrow && foule; // téléphone en hauteur : le tableau prend le bas de l'écran
-      const d = haut ? 13 : narrow ? 11 : foule ? 8.6 : 7.2;
-      const x = narrow ? (foule ? -1.2 : 0.8) : foule ? 1.35 : -0.9;
-      this.camPos.set((foule ? x : 0.8) + Math.sin(t * 0.25) * (haut ? 0.2 : 0.5), haut ? -0.6 : 1.7, d);
-      this.camLook.set(x, haut ? -2 : 1.15, 0);
-      k = 2;
+      // Tout le groupe tient dans la place que laisse le tableau (F.place : à gauche, ou au-dessus sur un téléphone).
+      // Pendant la première seconde et demie, le tableau n'est pas là : le gagnant a tout l'écran
+      const F = this.fete;
+      const q = 1 - Math.exp(-Math.max(0, F.t - 1.45) * 4);
+      const tan = Math.tan((this.cam.fov * Math.PI) / 360);
+      const lx = 1 - q * (1 - F.place[0]);
+      const ly = 1 - q * (1 - F.place[1]);
+      const large = (F.x1 - F.x0) * (0.55 + 0.45 * q) + 1.7 + 0.6 * q;
+      const haut = (F.gagnant ? 2.75 : 2.3) * F.h;
+      const d = Math.max(haut / (2 * tan * ly), large / (2 * tan * this.cam.aspect * lx)) * (F.gagnant ? 1 - 0.12 * Math.exp(-F.t * 1.6) : 1) + 0.4;
+      const vu = 2 * d * tan; // hauteur vue
+      // Sur la petite planète, tout s'incline avec le sol : on calcule à plat, puis on tourne
+      const [X, Y, w] = this.round ? polar(this.round, F.X, F.Y) : [F.X, F.Y, 0];
+      const x = ((F.x0 + F.x1) / 2) * q * 0.9 + ((1 - lx) / 2) * vu * this.cam.aspect;
+      const y = Math.max(haut * 0.44, vu * ly * 0.36) - ((1 - ly) / 2) * vu;
+      const coup = F.n > 0 && !REDUCED ? 0.03 * Math.abs(Math.cos(F.n * Math.PI)) ** 6 : 0; // un petit coup de zoom sur le temps
+      const sol = (v, a, b, z) => v.set(X + a * Math.cos(w) + b * Math.sin(w), Y - a * Math.sin(w) + b * Math.cos(w), z);
+      sol(this.camPos, x + Math.sin(F.t * 0.45) * 0.5, y - 0.35, d * (1 - coup));
+      sol(this.camLook, x, y + 0.08, 0);
+      this.cam.up.set(Math.sin(w), Math.cos(w), 0);
+      k = 9;
     } else {
       const fo = this.focus;
       if (fo && t < fo.until && fo.f.alive) {
@@ -2623,6 +2750,7 @@ export class View {
       this.look.lerp(this.camLook, f);
     }
     this.cam.lookAt(this.look);
+    this.cam.up.copy(UP);
     if (this.shakeAmt > 0.002) {
       const s = this.shakeAmt;
       this.cam.position.x += (Math.random() - 0.5) * s;

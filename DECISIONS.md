@@ -620,3 +620,25 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Lisse par défaut (« tu te forces à mettre trop de textures », « le métal, c'est lisse »). Le grain est réservé à la nature, au bois et à la maçonnerie ; les poils à l'ours.
 - Tout objet fabriqué ou vivant se construit avec `objet()` (`js/beau/formes.js`). Contrôle en fausses couleurs : `Q=matieres node outils/banc.mjs photo …`.
 - La qualité baisse seule si la machine peine (`js/beau/allure.js`). Mesure : `node outils/banc.mjs tient niveaux`, jamais deux mesures à la fois.
+
+## 25/12/2026 : quitter l'aventure demande confirmation
+
+- Signalé par Jonas, sorti deux fois sans le vouloir. Avant : deux appuis sur Retour depuis la carte, un seul sur « Arrêter » aux résultats.
+- Une question s'affiche sur les trois sorties (carte, résultats, pause). « Continuer » est choisi d'avance, Retour referme, et rien ne répond pendant une demi-seconde : marteler un bouton ne fait jamais quitter.
+- En baston, « Abandonner » sort toujours tout de suite : il n'y a rien à perdre.
+
+## 26/12/2026 : les personnages du décor
+
+- Demandé par Jonas : singe, hérisson, Martien, extraterrestre, lutins, Petit Prince, marmottes, dahu, crabe resculptés, au niveau des combattants. Source : `outils/sculpture/pnj.mjs`, à regarder dans `outils/pnj.html`.
+
+## 26/12/2026 : la célébration
+
+- Demandé par Jonas : rester dans le monde du combat, musique et danses « badass », une personnalité par personnage (`js/celebre.js`). Persos créés : petit, moyen ou grand, selon la carrure et le style de combat.
+- Le cadrage se calcule dans la place que laisse le tableau (`placeLibre`) : gagnant devant, personne de caché. Le lieu de la fête, niveau par niveau : `LIEUX` dans render.js.
+- Musique : ElevenLabs, 100 à la minute pile, boucle faite par `outils/boucle-gagne.py`. Les danses comptent les temps de la musique, elles ne se décalent pas.
+
+## 26/12/2026 : zéro accroc
+
+- Les accrocs venaient tous d'une « première fois ». Tout est préparé pendant l'écran-titre, par tranches de 4 ms (`chauffe`, `prepareTout`) : grilles de lumière, programmes, premier dessin dans une image de 4 pixels, son en veille. Environ 2,3 s ; le niveau choisi passe devant.
+- Les réglages de l'image n'ont pas été baissés : le combat tenait déjà la cadence.
+- `?debug` remet le contrôle des programmes de la carte graphique, coupé sinon.

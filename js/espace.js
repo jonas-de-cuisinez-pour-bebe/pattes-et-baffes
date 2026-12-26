@@ -6,6 +6,7 @@ import { objet } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { peinture } from './beau/matieres.js';
 import { merge, makeCrowd, makeMotes, paintMat } from './details.js';
+import { makeAlien } from './beau/pnj.js';
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -69,29 +70,6 @@ function hotParts(x, y, hw, solid, glow, R) {
     const a = (i / 5) * Math.PI * 2;
     glow.push([CONE5, i % 2 ? '#ff3a22' : '#ff8a3a', [x + Math.cos(a) * hw * 0.5, y + 0.3, 0.1 + Math.sin(a) * 0.4], [0.075, 0.26 + R() * 0.2, 0.075]]);
   }
-}
-
-function makeAlien(...a) { return objet(makeAlien0)(...a); }
-function makeAlien0() {
-  const g = new THREE.Group();
-  const p = [];
-  const V = '#9b4dff';
-  const D = '#5f1fc0';
-  // Tête ronde quadrillée
-  p.push([new THREE.SphereGeometry(1, 16, 12), (x, y, z) => ((Math.floor((Math.atan2(z, x) / Math.PI + 1) * 8) + Math.floor((Math.asin(clamp(y, -1, 1)) / Math.PI + 0.5) * 12)) % 2 ? V : '#7a30e0'), [0, 0.86, 0], [0.4, 0.36, 0.36]]);
-  p.push([CYL, V, [0, 0.38, 0], [0.2, 0.36, 0.18]]);
-  for (const s of [-1, 1]) {
-    p.push([BOX, D, [0, 0.4, 0.17], [0.05, 0.36, 0.05], [0, 0, s * 0.7]]); // le X sur le ventre
-    p.push([BALL, D, [s * 0.17, 0.09, 0.05], [0.18, 0.1, 0.22]]);
-    p.push([CYL, D, [s * 0.18, 1.28, 0], [0.025, 0.3, 0.025], [0, 0, -s * 0.35]]);
-    p.push([BALL, '#c8ff5a', [s * 0.24, 1.45, 0], 0.075]);
-    p.push([BALL, '#ffffff', [s * 0.15, 0.9, 0.29], [0.12, 0.15, 0.09]]);
-    p.push([BALL, '#1b0b3a', [s * 0.15, 0.89, 0.365], [0.055, 0.08, 0.03]]);
-    p.push([CYL, V, [s * 0.28, 0.42, 0], [0.05, 0.28, 0.05], [0, 0, s * 0.8]]);
-  }
-  p.push([BOX, '#1b0b3a', [0, 0.68, 0.32], [0.16, 0.035, 0.05]]);
-  g.add(new THREE.Mesh(merge(p), paintMat));
-  return g;
 }
 
 function starShape(r, k) {
@@ -364,6 +342,7 @@ export function makeSpace(S) {
       count.visible = !!v;
       const hop = REDUCED ? 0 : Math.abs(Math.sin(t * 9));
       alien.scale.setScalar(1);
+      alien.userData.vit(t, !!v);
       if (v) {
         const x = v.px + (v.x - v.px) * alpha;
         const y = v.py + (v.y - v.py) * alpha;

@@ -83,6 +83,8 @@ export function initUI(portraits, h) {
   initTrophees(h);
   on('#resume', h.resume);
   on('#quit', h.quit);
+  on('#arretnon', () => h.arret(0));
+  on('#arretoui', () => h.arret(1));
   on('#again', h.again);
   on('#change', h.change);
   on('#autreniveau', h.niveaux);
@@ -127,6 +129,27 @@ export function setPauseVisible(on) {
 export function setPauseChoice(i) {
   $('#resume').classList.toggle('sel', i === 0);
   $('#quit').classList.toggle('sel', i === 1);
+}
+
+// La question avant de sortir d'une aventure, par-dessus la carte, la pause ou les résultats
+export function showArret({ combat, etape, total, duo }) {
+  $('#arrettitre').textContent = combat ? 'Abandonner ce combat ?' : 'Quitter l’aventure ?';
+  $('#arrettexte').textContent = combat
+    ? `${duo ? 'Vous revenez' : 'Tu reviens'} à la carte, et l’étape ${etape} sera à refaire. Les vies perdues restent perdues.`
+    : `${duo ? 'Vous en êtes' : 'Tu en es'} à l’étape ${etape} sur ${total}. Si ${duo ? 'vous quittez, il faudra' : 'tu quittes, il faudra'} tout reprendre à l’étape 1.`;
+  $('#arretnon').textContent = combat ? 'Continuer le combat' : 'Continuer l’aventure';
+  $('#arretoui').textContent = combat ? 'Abandonner' : 'Quitter l’aventure';
+  setArretChoice(0);
+  $('#arret').hidden = false;
+}
+
+export function cacheArret() {
+  $('#arret').hidden = true;
+}
+
+export function setArretChoice(i) {
+  $('#arretnon').classList.toggle('sel', i === 0);
+  $('#arretoui').classList.toggle('sel', i === 1);
 }
 
 export function setMusicIcon(on) {
@@ -466,7 +489,7 @@ function initCarte(h) {
   });
 }
 
-export function renderCarte({ etoiles: L, duo, partie: p, enCours, vies, sur }) {
+export function renderCarte({ etoiles: L, duo, partie: p, enCours, vies }) {
   const terre = aTerre(p);
   for (const k in etapes) {
     const el = etapes[k];
@@ -483,8 +506,7 @@ export function renderCarte({ etoiles: L, duo, partie: p, enCours, vies, sur }) 
     + `<span class="cont">Continues : ${reste(p)}</span>`;
   $('#cartgo').textContent = terre ? 'Continuer' : enCours ? 'Étape suivante' : 'C’est parti !';
   const vous = duo ? 'vous en rend cinq chacun' : 't’en rend cinq';
-  $('#cartetexte').textContent = sur ? 'Quitter arrête l’aventure : il faudra repartir du premier monde. Encore Retour pour quitter.'
-    : terre ? `Plus de vies ! Repartir d’ici coûte un continue et ${vous}.` : texteDe(p.etape, duo);
+  $('#cartetexte').textContent = terre ? `Plus de vies ! Repartir d’ici coûte un continue et ${vous}.` : texteDe(p.etape, duo);
   etapes[p.etape]?.scrollIntoView({ block: 'nearest' });
 }
 
@@ -656,6 +678,15 @@ export function showResults(r) {
   $('#restable').style.setProperty('--n', r.players.length);
   $('#restable').innerHTML = `<span></span>${head}${rows}`;
   show('results');
+}
+
+// La part de l'écran que laisse le tableau : [largeur, hauteur], de 0 à 1
+export function placeLibre() {
+  const p = $('#results .panel');
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  if (p.offsetLeft > W * 0.3) return [p.offsetLeft / W, 1];
+  return [1, Math.max(0.3, p.offsetTop / H)];
 }
 
 // ---- Fin de l'aventure

@@ -159,6 +159,9 @@ text-shadow:0 5px 0 var(--out),5px 0 0 var(--out),-5px 0 0 var(--out),0 -5px 0 v
 .panel h2{font:clamp(30px,5vw,46px)/1.05 var(--disp);margin:0 0 16px}
 .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
 #pause .panel .btn{min-width:220px}
+#arret{z-index:8;background:rgba(11,11,15,.72)}#arret .panel .btn{min-width:260px}#arrettexte{margin:0 auto;max-width:30em;font-size:18px;line-height:1.4;text-wrap:balance}
+#banner.fete{top:auto;bottom:9%;font-size:clamp(52px,11vw,130px);color:var(--acc)}
+@media (prefers-reduced-motion:no-preference){#results .panel{animation:tableau .5s 1.45s cubic-bezier(.2,1.2,.4,1) backwards}@keyframes tableau{from{opacity:0;transform:translateX(70%)}}}
 #results{flex-direction:row;align-items:center;justify-content:flex-end}
 #results .panel{margin:auto 2vw auto auto;max-width:500px}
 #results .row{gap:10px}#results .btn{font-size:18px;padding:12px 15px}
@@ -491,6 +494,16 @@ body.touchui .stk i{width:9px;height:9px;border-width:1.5px}
   </div>
 </section>
 
+<section id="arret" class="screen dim" role="alertdialog" aria-labelledby="arrettitre" aria-describedby="arrettexte" hidden>
+  <div class="panel">
+    <h2 id="arrettitre"></h2>
+    <p id="arrettexte"></p>
+    <div class="row" style="flex-direction:column;align-items:center">
+      <button class="btn" id="arretnon"></button>
+      <button class="btn ghost" id="arretoui"></button>
+    </div>
+  </div>
+</section>
 <section id="chute" class="screen" hidden>
   <h2 class="vh">Game over</h2>
   <div class="chute-bas"><p id="chutetexte"></p>

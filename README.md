@@ -277,7 +277,7 @@ Pour regarder deux ordis s'affronter sans fin, ouvre http://localhost:8780/outil
 | `js/accueil.js` | L'écran d'accueil : entrée, braises, choix du mode, griffures du départ (mouvements en CSS dans `index.html`) |
 | `js/images.js`, `accueil/` | Les dessins de l'accueil, collés dans la page par `outils/build.mjs` |
 | `js/musique.js` | Joue le morceau du monde en boucle (`outils/musiques.html` pour écouter et mesurer) |
-| `js/pistes.js`, `js/boucles.js`, `musiques/` | Les dix morceaux, et où leur boucle commence. `outils/boucle.py` fait d'un mp3 une boucle sans coupure, au bon volume |
+| `js/pistes.js`, `js/boucles.js`, `musiques/` | Les morceaux, et où leur boucle commence. `outils/boucle.py` (et `boucle-gagne.py` pour la célébration) fait d'un mp3 une boucle sans coupure, au bon volume |
 | `js/places.js` | Les quatre places : humain, ordi ou personne |
 | `js/input.js` | Clavier, manettes, tactile |
 | `js/pads.js` | Manettes : profils (boutons par défaut, noms selon la marque), croix vue comme un axe, réglages perso, capture d'un bouton |

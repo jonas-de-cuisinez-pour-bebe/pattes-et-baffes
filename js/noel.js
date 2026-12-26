@@ -6,6 +6,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { peinture } from './beau/matieres.js';
 import { sapin } from './beau/formes.js';
 import { merge, makeCrowd, makeMotes, paintMat } from './details.js';
+import { makeElf } from './beau/pnj.js';
 import { WARN, FLY, SHUT, BACK } from './cadeaux.js';
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -95,48 +96,6 @@ const vet = (q, m) => {
   const g = m || (c === '#ffc79c' || c === '#f58f7c' ? 'lisse' : c === '#ffffff' || c === EYE ? 'lisse' : c === '#ffd23c' ? 'metal' : c === '#5a3a22' ? 'peau' : 'tissu');
   return [q[0], c, q[2], q[3] ?? 1, q[4] ?? [0, 0, 0], q[5] ?? false, { m: g, e: g === 'tissu' ? 2.2 : 1 }];
 };
-function makeElf(OR = '#f59a4e', V1 = '#6cb52d', V2 = '#7cc436') {
-  const g = new THREE.Group();
-  const p = [];
-  for (const k of [-1, 1]) {
-    p.push([CYL, OR, [k * 0.24, 0.42, 0], [0.12, 0.8, 0.12]]);
-    p.push([BALL, '#3f8f3c', [k * 0.26, 0.12, 0.12], [0.18, 0.13, 0.32]]);
-    p.push([BALL, '#ffd23c', [k * 0.26, 0.2, 0.44], 0.08]);
-    p.push([CONE, '#ffc79c', [k * 0.5, 1.72, 0], [0.11, 0.42, 0.08], [0, 0, -k * 1.35]]); // oreilles pointues
-  }
-  p.push([BALL, OR, [0, 1.06, 0], [0.5, 0.46, 0.42]]);
-  p.push([CYL, V1, [0, 1.38, 0], [0.33, 0.12, 0.3]]);
-  p.push([CYL, '#5a3a22', [0, 0.96, 0], [0.505, 0.1, 0.43]]);
-  p.push([BOX, '#ffd23c', [0, 0.96, 0.43], [0.18, 0.15, 0.05]]);
-  face(p, 1.7, 0.02, '#ffc79c', 0.38);
-  p.push([new THREE.TorusGeometry(0.13, 0.025, 6, 12, Math.PI), EYE, [0, 1.6, 0.36], 1, [0, 0, Math.PI]]);
-  g.add(new THREE.Mesh(merge(p.map((q) => vet(q))), paintMat));
-  const arms = [-1, 1].map((k) => {
-    const G = new THREE.Group();
-    G.position.set(k * 0.42, 1.24, 0.05);
-    G.add(new THREE.Mesh(merge([[CYL, OR, [0, -0.28, 0], [0.1, 0.56, 0.1]], [BALL, OR, [0, 0, 0], 0.13], [BALL, '#ffc79c', [0, -0.62, 0], 0.13]].map((q) => vet(q))), paintMat));
-    g.add(G);
-    return G;
-  });
-  // Le grand bonnet vert penché : bandes sombres, point rouge, pompon orange
-  const hat = new THREE.Group();
-  hat.position.set(0, 1.95, 0);
-  const h = [];
-  for (let i = 0; i < 10; i++) {
-    const t = i / 9;
-    const r = 0.42 * (1 - t * 0.55);
-    h.push([CYL, i === 5 || i === 7 ? '#3a2340' : i % 2 ? V2 : V1, [t * t * 0.42, t * 1.22, 0], [r, 0.15, r], [0, 0, -t * 0.5]]);
-  }
-  h.push([CYL, '#4a3556', [0, 0.02, 0], [0.47, 0.13, 0.45]]);
-  h.push([BALL, '#e33030', [0.13, 0.52, 0.33], 0.075]);
-  h.push([BALL, '#ff9b52', [0.52, 1.42, 0], 0.24]);
-  for (let i = 0; i < 6; i++) h.push([BALL, '#ffb074', [0.52 + Math.cos(i) * 0.15, 1.42 + Math.sin(i) * 0.15, 0.1], 0.12]);
-  hat.add(new THREE.Mesh(merge(h.map((q) => vet(q, 'tissu'))), paintMat));
-  g.add(hat);
-  g.traverse((m) => m.isMesh && (m.castShadow = true));
-  return { g, arms, hat };
-}
-
 export function makeNoel(S) {
   const g = new THREE.Group();
   const R = rng(2512);
@@ -386,6 +345,7 @@ export function makeNoel(S) {
         e.arms[0].rotation.x = court ? w : 0;
         e.arms[1].rotation.x = court ? -w : 0;
         e.hat.rotation.z = Math.sin(t * 9) * 0.1;
+        e.vit(t, 1 + i);
       });
       neiges.forEach((m, i) => {
         const n = N && N.neiges[i];
@@ -400,6 +360,7 @@ export function makeNoel(S) {
       elf.arms[0].rotation.z = side < 0 ? -1.75 : warn ? -0.5 : -0.4 + flat(t * 3, 0.15);
       elf.arms[1].rotation.z = side > 0 ? 1.75 : warn ? 0.5 : 0.4 - flat(t * 3, 0.15);
       elf.hat.rotation.z = flat(t * 3, 0.06);
+      elf.vit(t);
       count.visible = !!T;
       if (T) {
         draw(Math.max(1, Math.ceil(N.clock / 60)));

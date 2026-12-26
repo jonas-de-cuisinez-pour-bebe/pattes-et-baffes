@@ -4,6 +4,7 @@ import { objet } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { peinture } from './beau/matieres.js';
 import { merge, paintMat, makeMotes, makeCrowd } from './details.js';
+import { makeDahu, makeMarmotte } from './beau/pnj.js';
 import { cap, chemin, coulee, GRONDE, SORT, TOUR, VISE, MORD, MACHE } from './montagne.js';
 
 // Les nuages restent bien blancs, même à l'ombre
@@ -93,96 +94,6 @@ function nuage(hw, seed, visage) {
     out.push([new THREE.TorusGeometry(0.22, 0.05, 6, 12, Math.PI), '#23202b', [0, -0.72, 0.95], 1, [0, 0, Math.PI]]);
   }
   return merge(out);
-}
-
-function makeDahu(...a) { return objet(makeDahu0)(...a); }
-function makeDahu0() {
-  const g = new THREE.Group();
-  const corps = new THREE.Group();
-  g.add(corps);
-  const POIL = '#8a5a34';
-  const CLAIR = '#c99763';
-  const NOIR = '#2b2028';
-  corps.add(new THREE.Mesh(merge([
-    [BALL, (x, y) => (y < -0.45 ? CLAIR : POIL), [0, 0, 0], [0.98, 0.6, 0.55]],
-    [BALL, POIL, [0.62, 0.3, 0], [0.42, 0.5, 0.36], [0, 0, -0.5]],
-    [BALL, CLAIR, [0.72, 0.05, 0], [0.3, 0.42, 0.3]],
-    [PETIT, CLAIR, [-0.98, 0.2, 0], [0.16, 0.24, 0.13], [0, 0, 0.6]],
-    // Le collier et sa cloche
-    [new THREE.TorusGeometry(0.4, 0.06, 6, 18), '#d8322a', [0.74, 0.42, 0], [1, 1, 1], [0, Math.PI / 2, 0.5]],
-    [new THREE.CylinderGeometry(0.1, 0.19, 0.27, 9), '#ffd23a', [1.04, 0.02, 0]],
-    [PETIT, '#7a5a12', [1.04, -0.14, 0], 0.06],
-  ]), paintMat));
-  // La tête, souriante, et les deux grandes cornes annelées
-  const tete = new THREE.Group();
-  tete.position.set(0.92, 0.72, 0);
-  corps.add(tete);
-  const t = [
-    [BALL, POIL, [0.12, 0.12, 0], [0.42, 0.4, 0.36]],
-    [BALL, CLAIR, [0.46, -0.02, 0], [0.32, 0.25, 0.26]],
-    [PETIT, NOIR, [0.76, 0.06, 0], [0.08, 0.09, 0.13]],
-    [PETIT, CLAIR, [0.38, -0.3, 0], [0.09, 0.2, 0.08]],
-  ];
-  for (const k of [-1, 1]) {
-    t.push([PETIT, '#ffffff', [0.36, 0.24, k * 0.24], [0.13, 0.15, 0.12]]);
-    t.push([PETIT, NOIR, [0.44, 0.24, k * 0.3], [0.07, 0.09, 0.07]]);
-    t.push([BOX, NOIR, [0.36, 0.42, k * 0.26], [0.26, 0.05, 0.1], [0, 0, -0.4]]);
-    t.push([PETIT, POIL, [-0.1, 0.3, k * 0.4], [0.1, 0.07, 0.22], [k * 0.4, 0, 0]]);
-    t.push([new THREE.TorusGeometry(0.13, 0.025, 5, 9, 1.6), NOIR, [0.58, -0.05, k * 0.2], 1, [0, k * 0.5, -2.3]]);
-    // Chaque corne : un grand arc vers l'avant, un anneau noir sur deux
-    let x = 0.1;
-    let y = 0.42;
-    let a = 2.05;
-    for (let i = 0; i < 15; i++) {
-      const r = 0.15 - i * 0.0075;
-      const l = 0.112;
-      t.push([new THREE.CylinderGeometry(r * (i % 2 ? 1.12 : 0.92), r * (i % 2 ? 1.15 : 1), l, 8), i % 2 ? NOIR : '#e8d2a4', [x + (Math.cos(a) * l) / 2, y + (Math.sin(a) * l) / 2, k * (0.17 + i * 0.014)], 1, [0, 0, a - Math.PI / 2]]);
-      x += Math.cos(a) * l;
-      y += Math.sin(a) * l;
-      a -= 0.1;
-    }
-    t.push([CONE, '#f6ead0', [x + Math.cos(a) * 0.09, y + Math.sin(a) * 0.09, k * 0.38], [0.035, 0.24, 0.035], [0, 0, a - Math.PI / 2]]);
-  }
-  tete.add(new THREE.Mesh(merge(t), paintMat));
-  // Quatre pattes : celles du côté de la montagne sont deux fois plus courtes
-  const pattes = [];
-  for (const [x, z, ph] of [[0.55, 0.36, 0], [-0.55, 0.36, 2.6], [0.55, -0.36, 0.7], [-0.55, -0.36, 3.3]]) {
-    const L = z > 0 ? 1.15 : 0.48;
-    const p = new THREE.Group();
-    p.add(new THREE.Mesh(merge([
-      [CYL, POIL, [0, -L * 0.42, 0], [0.15, L * 0.85, 0.15]],
-      [BALL, POIL, [0, -0.02, 0], [0.22, 0.26, 0.2]],
-      [CYL, NOIR, [0.03, -L * 0.93, 0], [0.17, L * 0.16 + 0.03, 0.16]],
-    ]), paintMat));
-    g.add(p);
-    pattes.push({ p, x, z, L, ph });
-  }
-  g.traverse((o) => (o.castShadow = true));
-  return { g, corps, tete, pattes };
-}
-
-function makeMarmotte(...a) { return objet(makeMarmotte0)(...a); }
-function makeMarmotte0() {
-  const POIL = '#a9743f';
-  const CLAIR = '#e8c48f';
-  const NOIR = '#2b2028';
-  const p = [
-    [BALL, (x, y, z) => (z > 0.55 ? CLAIR : POIL), [0, 0.42, 0], [0.32, 0.45, 0.28]],
-    [BALL, POIL, [0, 0.92, 0.03], [0.25, 0.23, 0.23]],
-    [PETIT, CLAIR, [0, 0.85, 0.22], [0.14, 0.11, 0.1]],
-    [PETIT, NOIR, [0, 0.91, 0.32], [0.05, 0.04, 0.04]],
-    [BOX, '#ffffff', [0, 0.76, 0.3], [0.09, 0.09, 0.03]],
-  ];
-  for (const k of [-1, 1]) {
-    p.push([PETIT, '#ffffff', [k * 0.11, 1, 0.2], [0.065, 0.08, 0.05]], [PETIT, NOIR, [k * 0.105, 1, 0.25], [0.035, 0.05, 0.03]]);
-    p.push([PETIT, POIL, [k * 0.2, 1.1, 0], [0.07, 0.07, 0.04]]);
-    p.push([PETIT, POIL, [k * 0.2, 0.52, 0.2], [0.07, 0.17, 0.07]]);
-    p.push([PETIT, NOIR, [k * 0.14, 0.04, 0.2], [0.1, 0.06, 0.16]]);
-  }
-  const m = new THREE.Mesh(merge(p), paintMat);
-  m.castShadow = true;
-  m.scale.setScalar(0.92);
-  return m;
 }
 
 function makePlante(...a) { return objet(makePlante0)(...a); }
@@ -394,6 +305,7 @@ export function makeMontagne(S) {
       const vise = clamp((Math.cos(a) - 0.2) * 2.4, 0, 1);
       dahu.tete.position.set(0.92 + 0.12 * vise, 0.72 - 0.38 * vise, 0);
       dahu.tete.rotation.set(0.2 * vise, -0.4 * vise, -1.12 * vise + Math.sin(ph + 1) * 0.05);
+      dahu.vit(t);
       for (const q of dahu.pattes) {
         q.p.position.set(q.x, q.L + 0.02 + saute, q.z);
         // En plein bond : pattes tendues, devant et derrière
@@ -406,6 +318,7 @@ export function makeMontagne(S) {
         m.visible = h > 0.02 && (Q.mode !== 'trou' || Q.t < 9);
         if (!m.visible) return;
         const vole = Q.mode === 'vole';
+        m.userData.vit(t, i * 1.4);
         m.position.set(Q.x + (vole ? (Q.vx * alpha) / 60 : 0), Q.y - (1 - h) * 1.25, 0.1);
         // En sifflant, elle se dresse et tremble
         const s = Q.siffle > 0 ? 1 : 0;

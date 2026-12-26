@@ -6,6 +6,7 @@ import { objet } from './beau/formes.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { peinture, greffe } from './beau/matieres.js';
 import { merge, makeCrowd, makeMotes, paintMat } from './details.js';
+import { makeMonkey, makeHog } from './beau/pnj.js';
 import { BLOB, limb, bark, makeLeaves } from './foret.js';
 import { ARM } from './jungle.js';
 
@@ -47,37 +48,6 @@ export function frond(len, droop, width) {
   return g;
 }
 
-function makeMonkey(...a) { return objet(makeMonkey0)(...a); }
-function makeMonkey0() {
-  const g = new THREE.Group();
-  const D = '#6b3f24';
-  const L = '#e2b07c';
-  const body = [[BALL, D, [0, 0.95, 0], [0.46, 0.55, 0.4]], [BALL, L, [0, 0.9, 0.2], [0.3, 0.4, 0.26]]];
-  for (const k of [-1, 1]) body.push([CYL, D, [k * 0.24, 0.3, 0], [0.12, 0.6, 0.12], [0, 0, k * 0.12]], [BALL, L, [k * 0.3, 0.06, 0.12], [0.17, 0.09, 0.25]]);
-  body.push([limb([[0, 0.7, -0.3, 0.09], [0.5, 0.55, -0.6, 0.085], [0.95, 0.95, -0.6, 0.08], [0.9, 1.5, -0.55, 0.07], [0.6, 1.55, -0.5, 0.06]], 6), D]);
-  g.add(new THREE.Mesh(merge(body), paintMat));
-  const head = new THREE.Group();
-  head.position.y = 1.68;
-  const h = [[BALL, D, [0, 0, 0], [0.4, 0.38, 0.36]], [BALL, L, [0, -0.1, 0.2], [0.28, 0.21, 0.24]], [BALL, L, [-0.12, 0.09, 0.22], [0.15, 0.15, 0.16]], [BALL, L, [0.12, 0.09, 0.22], [0.15, 0.15, 0.16]], [BOX, '#5a2620', [0, -0.18, 0.42], [0.2, 0.045, 0.05]], [BALL, '#4a2818', [0, -0.04, 0.43], [0.06, 0.035, 0.03]]];
-  for (const k of [-1, 1]) h.push([BALL, D, [k * 0.42, 0.04, 0], [0.16, 0.17, 0.08]], [BALL, L, [k * 0.43, 0.04, 0.05], [0.1, 0.11, 0.05]], [BALL, '#ffffff', [k * 0.12, 0.1, 0.35], [0.075, 0.085, 0.05]], [BALL, '#20140f', [k * 0.11, 0.09, 0.392], [0.035, 0.045, 0.025]], [BOX, '#4a2818', [k * 0.13, 0.215, 0.35], [0.14, 0.03, 0.04], [0, 0, k * 0.3]]);
-  h.push([CONE5, D, [0, 0.42, 0], [0.1, 0.22, 0.1]], [CONE5, D, [0.08, 0.38, 0], [0.08, 0.2, 0.08], [0, 0, -0.5]]);
-  head.add(new THREE.Mesh(merge(h), paintMat));
-  g.add(head);
-  const arms = [-1, 1].map((k) => {
-    const G = new THREE.Group();
-    G.position.set(k * 0.4, 1.28, 0.02);
-    G.add(new THREE.Mesh(merge([[CYL, D, [0, 0.42, 0], [0.1, 0.86, 0.1]], [BALL, D, [0, 0, 0], 0.14], [BALL, L, [0, 0.88, 0], 0.14]]), paintMat));
-    const nut = new THREE.Mesh(cocoGeo(), paintMat);
-    nut.position.y = 1.16;
-    G.add(nut);
-    g.add(G);
-    return { G, k, nut };
-  });
-  g.traverse((m) => m.isMesh && (m.castShadow = true));
-  g.scale.setScalar(1.15);
-  return { g, head, arms };
-}
-
 let COCO;
 function cocoGeo() {
   if (COCO) return COCO;
@@ -85,28 +55,6 @@ function cocoGeo() {
   for (const [x, y] of [[-0.08, 0.05], [0.08, 0.05], [0, -0.08]]) p.push([BALL, '#2c180d', [x, y, 0.31], [0.045, 0.045, 0.03]]);
   for (let i = 0; i < 7; i++) p.push([CONE5, '#a87442', [Math.sin(i * 2.1) * 0.16, 0.36, Math.cos(i * 2.1) * 0.16], [0.03, 0.16, 0.03], [i, 0, i * 1.3]]);
   return (COCO = merge(p));
-}
-
-function makeHog(...a) { return objet(makeHog0)(...a); }
-function makeHog0() {
-  const g = new THREE.Group();
-  const p = [[BALL, '#c99a6c', [0, 0.3, 0], [0.42, 0.26, 0.3]], [CONE5, '#d8ad80', [0.5, 0.26, 0], [0.17, 0.36, 0.17], [0, 0, -Math.PI / 2]], [BALL, '#ff9bb0', [0.7, 0.27, 0], 0.075], [BALL, '#1d120c', [0.46, 0.37, 0.15], 0.045], [BALL, '#ffffff', [0.475, 0.385, 0.185], 0.014], [BALL, '#c99a6c', [0.3, 0.5, 0.14], [0.08, 0.09, 0.04]]];
-  for (const x of [-0.22, 0.2]) for (const z of [-0.14, 0.16]) p.push([CYL, '#8a5f3c', [x, 0.07, z], [0.055, 0.16, 0.055]]);
-  g.add(new THREE.Mesh(merge(p), paintMat));
-  // Les piquants : en éventail autour du dos
-  const q = [];
-  for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) {
-    const a = -0.35 + (i / 8) * (Math.PI + 0.1);
-    const b = (j / 6 - 0.5) * 2.5;
-    const n = new THREE.Vector3(-Math.cos(a) * Math.cos(b), Math.max(0.05, Math.sin(a) * Math.cos(b)), Math.sin(b)).normalize();
-    if (n.x > 0.62) continue;
-    const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n));
-    q.push([CONE5, (i + j) % 3 ? '#4a2e1e' : '#7a5236', [n.x * 0.42 - 0.06, 0.34 + n.y * 0.32, n.z * 0.32], [0.055, 0.4, 0.055], [e.x, e.y, e.z]]);
-  }
-  const spikes = new THREE.Mesh(merge(q), paintMat);
-  g.add(spikes);
-  g.traverse((m) => m.isMesh && (m.castShadow = true));
-  return { g, spikes };
 }
 
 function makeFlower(...a) { return objet(makeFlower0)(...a); }
@@ -412,7 +360,7 @@ export function makeJungle(S) {
 
   const flower = makeFlower(S.mushrooms[0]);
   g.add(flower.g);
-  const monkey = makeMonkey();
+  const monkey = makeMonkey(cocoGeo());
   monkey.g.position.set(D.monkey.x, D.monkey.y, -0.95);
   g.add(monkey.g);
   const hog = makeHog();
@@ -467,6 +415,8 @@ export function makeJungle(S) {
       monkey.head.rotation.set(0, -0.35 + flat(t * 0.8, 0.45), flat(t * 2.1, 0.1));
       const H = J ? J.hog : { x: D.hog.x, px: D.hog.x, dir: -1, ball: 0 };
       const roll = clamp(H.ball / 12, 0, 1);
+      monkey.vit(t);
+      hog.vit(t, !H.ball);
       hog.g.position.set(H.px + (H.x - H.px) * alpha, D.hog.y + (H.ball ? 0 : Math.abs(flat(t * 9, 0.03))), 0.25);
       hog.g.rotation.y = H.dir > 0 ? -0.35 : Math.PI + 0.35;
       hog.spikes.scale.setScalar(1 + roll * 0.28);

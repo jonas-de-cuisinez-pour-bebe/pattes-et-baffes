@@ -15,6 +15,7 @@ import * as valise from './valise.js';
 import { STAGES } from './stages.js';
 import { createAI, aiInput } from './ai.js';
 import { steer } from './ronde.js';
+import { TEMPS } from './celebre.js';
 import { View, makePortraits, PCOLORS, CPU_COLOR } from './render.js';
 import { COULEUR } from './bossvues.js';
 import * as input from './input.js';
@@ -51,7 +52,7 @@ const G = {
   etape: -1,
   partie: null, // l'aventure en cours (partie.js), jamais gardée : on la fait d'une traite
   avant: [], // les vies de chaque joueur au début du combat
-  sur: false, // « Retour » a été appuyé une fois pendant une aventure
+  arret: null, // la question « quitter l'aventure ? » : { choix, at, oui }
   trophees: {},
   vitrine: [], // la collection affichée, et la case visée
   vitCur: 0,
@@ -359,7 +360,6 @@ function goCarte() {
   G.etape = -1;
   G.nivAt = G.realT;
   if (finie(G.partie)) G.partie = pt.nouvelle(joueurs().length);
-  G.sur = false;
   G.sel.locked = [true, true, true, true];
   ui.hideHUD();
   ui.setPauseButton(false);
@@ -375,7 +375,7 @@ function goCarte() {
 function montreCarte() {
   const L = joueurs();
   ui.renderCarte({
-    etoiles: G.etoiles, duo: L.length > 1, partie: G.partie, enCours: enCours(), sur: G.sur,
+    etoiles: G.etoiles, duo: L.length > 1, partie: G.partie, enCours: enCours(),
     vies: L.map((c, i) => ({ nom: c.name, key: portrait(c, 0), n: G.partie.vies[i] })),
   });
 }
@@ -391,14 +391,40 @@ function carteEvent(ev) {
   if ((ev.type === 'ok' || ev.type === 'start') && G.realT - G.nivAt > 0.35) carteGo();
 }
 
-// Quitter la carte arrête l'aventure : deux appuis si elle est commencée
+// Quitter la carte arrête l'aventure
 function sortCarte() {
+  if (enCours()) return demandeArret(goSelect);
   audio.sfx('back');
-  if (enCours() && !G.sur) {
-    G.sur = true;
-    return montreCarte();
-  }
   goSelect();
+}
+
+// ---- Rien ne fait sortir d'une aventure commencée sans cette question. « Continuer » est choisi d'avance et
+// Retour referme : pour quitter, il faut aller sur « Quitter » exprès. combat : on ne perd que le combat en cours
+function demandeArret(oui, combat = false) {
+  if (G.arret) return;
+  G.arret = { choix: 0, at: G.realT, oui };
+  audio.sfx('back');
+  ui.showArret({ combat, etape: G.partie.etape + 1, total: av.ETAPES.length, duo: joueurs().length > 1 });
+}
+
+function repondArret(quitte) {
+  const a = G.arret;
+  // Un court délai : marteler un bouton ne répond pas à la question
+  if (!a || G.realT - a.at < 0.5) return;
+  G.arret = null;
+  ui.cacheArret();
+  if (quitte) return a.oui();
+  audio.sfx('ok');
+  if (G.paused) setPaused(false); // « Continuer le combat » le relance
+}
+
+function arretEvent(ev) {
+  if (['left', 'right', 'up', 'down', 'tab'].includes(ev.type)) {
+    G.arret.choix = 1 - G.arret.choix;
+    ui.setArretChoice(G.arret.choix);
+    audio.sfx('move');
+  } else if (ev.type === 'ok') repondArret(G.arret.choix === 1);
+  else if (ev.type === 'back' || ev.type === 'start') repondArret(false);
 }
 
 // L'étape où en est l'aventure ; à terre, cela coûte un continue
@@ -453,6 +479,7 @@ function finEtape(W) {
 
 // Ce que font les trois boutons des résultats
 function suite(i) {
+  if (i === 2 && G.etape >= 0 && enCours()) return demandeArret(goSelect);
   audio.sfx(i ? 'ok' : 'go');
   if (i === 2) return goSelect();
   if (G.etape < 0) return i ? goNiveaux() : startFight();
@@ -471,6 +498,7 @@ const FILMS = {
 function prepareFilm() {
   const nom = finAventure() ? 'victoire' : finPartie() ? 'chute' : null;
   if (nom) audio.precharge(nom, FILMS[nom].bruits);
+  else audio.precharge('gagne', ['foule']);
 }
 
 function goFilm(nom) {
@@ -701,7 +729,10 @@ function goResults() {
   const gagne = (f) => !!W && f.team === W.team;
   const rang = (f) => 1 + F.filter((o) => o !== f && (o === W || (f !== W && o.outF > f.outF))).length;
   const autres = F.filter((f) => f !== W).sort((a, b) => b.outF - a.outF);
-  view.setResults(W && { char: W.c.id, alt: W.alt }, W ? autres.map((f) => ({ char: f.c.id, alt: f.alt, state: gagne(f) ? 'win' : 'clap' })) : []);
+  // La fête a lieu dans le monde du combat : un niveau tout neuf, sans combattants, où le décor continue de vivre
+  G.monde = mondeVide(sim.stage.id);
+  view.setResults(W && { char: W.c.id, alt: W.alt }, autres.map((f) => ({ char: f.c.id, alt: f.alt, gagne: gagne(f) })), G.monde);
+  G.fete = -1;
   const name = (f) => nomDe(f.c, f.alt);
   const stat = (key, fmt, lowWins = false) => {
     const vals = F.map((f) => f.stats[key]);
@@ -729,8 +760,36 @@ function goResults() {
     players: F.map((f, i) => ({ label: G.labels[i].label, color: G.labels[i].color, key: portrait(f.c, f.alt), main: palOf(f.c, f.alt).main })),
     rows,
   });
-  audio.music('menu');
-  audio.sfx('win');
+  view.fete.place = ui.placeLibre();
+  audio.music(W ? 'gagne' : 'menu');
+  if (W) {
+    audio.acclame();
+    ui.banner(eq && W.team !== undefined && G.etape < 0 ? `Les ${places.EQUIPES[W.team]}s !` : `${name(W)} !`, 'fete', 1900);
+  }
+}
+
+// Les niveaux dont les habitants peuvent continuer leur vie pendant la fête : aucun ne vient gêner les danseurs
+const VIVANTS = new Set(['jungle', 'montagne', 'mars']);
+function mondeVide(stage) {
+  const M = new Sim([{ char: 'renard' }, { char: 'renard' }], { stage, seed: 7 });
+  for (const f of M.fighters) { f.stocks = 0; f.state = 'out'; }
+  M.vit = VIVANTS.has(stage);
+  return M;
+}
+
+// La danse suit la musique : on compte les temps, et on se recale doucement sur ce qu'on entend
+function updateFete(dt) {
+  G.fete += dt / TEMPS;
+  const p = audio.heureFilm('gagne');
+  if (p !== null) {
+    const e = p / TEMPS - 1 - G.fete;
+    G.fete += (e - Math.round(e)) * Math.min(1, dt * 8);
+  }
+  view.avanceFete(G.fete, dt);
+  if (!G.monde.vit) return 1;
+  G.acc = Math.min(G.acc + dt, 3 * STEP);
+  while (G.acc >= STEP) { G.monde.step([]); G.acc -= STEP; }
+  return G.acc / STEP;
 }
 
 function fmtTime(s) {
@@ -741,7 +800,7 @@ function fmtTime(s) {
 
 // ---- Pause
 function setPaused(on) {
-  if (G.screen !== 'fight' || G.phase === 'end') return;
+  if (G.screen !== 'fight' || G.phase === 'end' || G.arret) return;
   G.paused = on;
   G.pauseChoice = 0;
   ui.setPauseVisible(on);
@@ -1235,6 +1294,7 @@ function updatePadCard() {
 // ---- Clavier et manettes dans les menus
 function handleMenu(ev) {
   if (ev.type === 'mute') return toggleMute();
+  if (G.arret) return arretEvent(ev);
   if (G.screen === 'pads') return padsMenu(ev);
   if (G.screen === 'creer') {
     if (ev.type === 'back') {
@@ -1279,14 +1339,14 @@ function handleMenu(ev) {
         audio.sfx('move');
       } else if (ev.type === 'ok') {
         if (G.pauseChoice === 0) setPaused(false);
-        else quitFight();
+        else abandonne();
       }
     } else if ((ev.type === 'back' && ev.player === -1) || ev.type === 'start') {
       setPaused(true);
     }
   } else if (G.screen === 'results') {
     // Un court délai : on ne relance pas la partie en martelant Frappe à la fin du combat
-    if (G.realT - G.resultsAt < 0.9) return;
+    if (G.realT - G.resultsAt < 1.8) return;
     if (ev.type === 'left' || ev.type === 'right' || ev.type === 'up' || ev.type === 'down') {
       G.resChoice = (G.resChoice + (ev.type === 'left' || ev.type === 'up' ? 2 : 1)) % 3;
       ui.setResultChoice(G.resChoice);
@@ -1299,6 +1359,12 @@ function handleMenu(ev) {
       else goSelect();
     }
   }
+}
+
+// En aventure, on demande d'abord ; en baston, on sort tout de suite
+function abandonne() {
+  if (G.etape >= 0) demandeArret(quitFight, true);
+  else quitFight();
 }
 
 function quitFight() {
@@ -1809,6 +1875,7 @@ function frame(now) {
       if (touchDevice) ui.setThrowButton(throwUseful(G.sim));
     }
   }
+  if (G.screen === 'results') alpha = updateFete(dtReal);
   if (G.screen === 'pads') updatePads(dtReal);
   else if (G.screen === 'niveaux') updateTirage();
   else if (G.screen === 'film') updateFilm();
@@ -1846,7 +1913,8 @@ function start(data) {
     portraits = makePortraits(allChars());
     // Le reste des niveaux se prépare tranquillement, tant qu'on est dans les menus
     allure = window.allure = new Allure(view);
-    const suiteChauffe = () => { if (G.screen === 'fight' && !G.paused) setTimeout(suiteChauffe, 1500); else if (view.chauffe()) setTimeout(suiteChauffe, 120); };
+    audio.prepareAudio();
+    const suiteChauffe = () => { if (G.screen === 'fight' && !G.paused) setTimeout(suiteChauffe, 1500); else if (view.chauffe(4, G.niveau)) setTimeout(suiteChauffe, 8); };
     setTimeout(suiteChauffe, 700);
   } catch (err) {
     // Sans WebGL, pas de 3D : on le dit au lieu de laisser « Chargement… »
@@ -1908,7 +1976,8 @@ function start(data) {
     nivSurvol: nivVise,
     mode: goMode,
     resume: () => setPaused(false),
-    quit: quitFight,
+    quit: abandonne,
+    arret: (i) => repondArret(i === 1),
     again: () => suite(0),
     change: () => suite(2),
     mute: toggleMute,
@@ -1929,6 +1998,7 @@ function start(data) {
   input.keyLabels().then(ui.setKeyLabels);
   window.addEventListener('resize', () => {
     view.resize();
+    if (G.screen === 'results') view.fete.place = ui.placeLibre();
     if (G.screen === 'trophees') montreVitrine();
     if (G.screen === 'select') {
       refreshSelect();

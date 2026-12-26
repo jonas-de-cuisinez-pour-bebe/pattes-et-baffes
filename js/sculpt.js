@@ -163,16 +163,16 @@ export function poseSculpt(R, P, f, time) {
   const { pose, kl } = R.info;
   const st = f.state;
   const inAir = st === 'air' || (st === 'attack' && f.move?.air) || (st === 'throw' && !f.grounded) || (f.item && f.gliding);
-  const planted = PLANTED.has(st) && !inAir;
+  const planted = (PLANTED.has(st) || !!P.sol) && !inAir;
   for (const k of ['R', 'L']) {
     // Bras : le coude plie, l'épaule compense, la main garde la direction voulue
     // Bras levé : on l'écarte et on le tend, sinon la main traverse la tête
     const arm = R[`arm${k}`];
     const s = k === 'L' ? 1 : -1;
-    const up = clamp((Math.abs(arm.rotation.x) - 1.5) / 0.7, 0, 1);
+    const up = clamp((Math.abs(arm.rotation.x) - 1.5) / 0.7, 0, 1) * (1 - P.brut); // brut : les angles de la pose, tels quels
     arm.rotation.z = s * Math.max(s * arm.rotation.z, 0.62 * up);
     const b = P[`elb${k}`] * (1 - 0.75 * up);
-    arm.rotation.x += b * 0.5;
+    arm.rotation.x += b * 0.5 * (1 - P.brut);
     J[`fore${k}`].rotation.x = -b;
     // Poing dans l'axe de l'avant-bras, sauf s'il tient quelque chose
     J[`hand${k}`].rotation.x = b * (f.item || (R.epee && k === (R.epeeD ? 'R' : 'L')) ? 0.5 : 0.08);
@@ -182,6 +182,7 @@ export function poseSculpt(R, P, f, time) {
     let kn = P[`knee${k}`];
     const kick = Math.abs(r) > 0.85 && st === 'attack';
     if (planted && !kick) kn = 2 * Math.acos(clamp((1 - (0.03 - P.y) / (0.37 * kl)) / (Math.cos(r) * Math.cos(leg.rotation.z)), 0.25, 1));
+    if (P.sol) kn = Math.max(kn, P[`knee${k}`]); // une danse peut lever le genou
     leg.rotation.x = r - kn * 0.5;
     J[`shin${k}`].rotation.x = kn;
     J[`foot${k}`].rotation.z = planted && !kick ? -leg.rotation.z : 0; // semelle à plat malgré les jambes écartées
@@ -204,6 +205,7 @@ export function poseSculpt(R, P, f, time) {
     win: [0.55, 0, 0.8, 0.4], wave: [0, 0, 1, 0.24], clap: [0, 0, 0.8, 0.1], throw: [0.8, 0, 0, 0.2], cast: [1, 0, 0, 0.12], roar: [1, 0, 0, 0.46], climb: [0.6, 0, 0, 0.05],
     tombe: [0, 1, 0, 0.22], gisant: [0, 0.8, 0, 0.08], genoux: [0, 1, 0, 0.12], arme: [1, 0, 0, 0.4], souffle: [0.1, 0.2, 0.2, 0.14], saisit: [0.4, 0, 0.7, 0.4], danse: [0, 0, 1, 0.34],
   }[st] || [0.8, 0, 0.3, 0];
+  if (P.mine) [fache, souci, joie, jaw] = P.mine;
   if (st === 'attack' && f.move) {
     fache = 1;
     joie = 0;
