@@ -18,7 +18,7 @@ window.photo = (x, y, d, n = 1, avant, touches = [{}, {}]) => {
   view.fightTarget = () => ({ cx: x, cy: y, d });
   for (let i = 0; i < n; i++) {
     sim.step(touches.map((k) => ({ ...NOINPUT, ...k })));
-    for (const e of sim.events) if (['spring', 'prick', 'burn', 'mstab', 'rgo', 'ride', 'zap', 'vine', 'swallow', 'crack', 'splash', 'croc', 'raftgo', 'nuage'].includes(e.type)) view[e.type](e);
+    for (const e of sim.events) if (['spring', 'prick', 'burn', 'mstab', 'rgo', 'ride', 'zap', 'vine', 'swallow', 'crack', 'splash', 'croc', 'raftgo', 'nuage', 'f1choc', 'f1passe'].includes(e.type)) view[e.type](e);
     view.snap = true;
     view.update(1 / 60, 1 / 60, (T += 1 / 60), 1);
   }

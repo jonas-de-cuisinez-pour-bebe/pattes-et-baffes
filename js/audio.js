@@ -299,6 +299,27 @@ export function sfx(name, p = {}) {
       sfx('boom');
       tone('sine', 85, 24, 1, 0.6);
       break;
+    // ---- Circuit
+    case 'f1vient': // le moteur monte au loin, rapport après rapport
+      [0, 0.55, 1.1, 1.6].forEach((w, i) => tone('sawtooth', 110 + i * 25, 210 + i * 45, 0.5, 0.045 + i * 0.012, w, sfxBus, 0.05));
+      break;
+    case 'f1passe': // elle passe : le son tombe d'un coup
+      tone('sawtooth', 330, 520, 0.5, 0.11, 0, sfxBus, 0.15);
+      tone('sawtooth', 500, 190, 0.75, 0.13, 0.48);
+      noise(1.2, 0.2, 'bandpass', 900, 380, 0.7);
+      break;
+    case 'f1choc':
+      noise(0.2, 0.5, 'lowpass', 1600, 220, 0.8);
+      tone('sine', 190, 50, 0.3, 0.55);
+      tone('square', 520, 180, 0.12, 0.08);
+      break;
+    case 'glou':
+      for (let i = 0; i < 6; i++) tone('sine', 170 + (i % 3) * 50, 330 + (i % 3) * 60, 0.09, 0.2, i * 0.16);
+      break;
+    case 'crache':
+      noise(2.7, 0.13, 'bandpass', 1500, 2300, 0.7);
+      noise(0.25, 0.3, 'lowpass', 1200, 300, 0.7);
+      break;
     // ---- Montagne
     case 'cloche': // le dahu arrive : sa cloche, puis ses sabots
       [0, 0.17, 0.34].forEach((w, i) => {

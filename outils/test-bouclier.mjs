@@ -92,7 +92,7 @@ for (const lv of [1, 2, 3]) {
   for (let g = 0; g < G * 2; g++) {
     const s = new Sim([{ char: ROSTER[g % 8].id }, { char: ROSTER[(g + 3) % 8].id }], { stage: STAGES[g % STAGES.length].id, seed: g + 1 });
     const ai = [createAI(lv), createAI(lv)];
-    while (!s.over && s.frame < 21600) {
+    while (!s.over && s.frame < 28800) {
       s.step(s.fighters.map((f, i) => aiInput(ai[i], f, s)));
       for (const e of s.events) { if (e.type === 'block') bl++; if (e.type === 'hit') hi++; if (e.type === 'dodge') dg++; if (e.type === 'sbreak') br++; }
     }
