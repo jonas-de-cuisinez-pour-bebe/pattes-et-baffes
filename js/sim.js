@@ -11,6 +11,7 @@ import { Mars } from './mars.js';
 import { Jungle } from './jungle.js';
 import { Montagne } from './montagne.js';
 import { Circuit } from './circuit.js';
+import { Piscine } from './piscine.js';
 import { Plage } from './plage.js';
 import { Boss } from './boss.js';
 import { satBox, circleBox, clamp } from './geom.js';
@@ -56,7 +57,8 @@ const DODGE_SPEED = 9.4;
 const DODGE_CD = 58; // images entre deux roulades, la roulade comprise
 
 // t : la touche Lancer (objets), b : le bouclier
-export const NOINPUT = Object.freeze({ l: 0, r: 0, u: 0, d: 0, a: 0, j: 0, t: 0, b: 0, pl: 0, pr: 0, pu: 0, pd: 0, pa: 0, pj: 0, pt: 0, pb: 0 });
+const NARGUE = [84, 132]; // durée du 67 et de la danse de l'aura
+export const NOINPUT = Object.freeze({ l: 0, r: 0, u: 0, d: 0, a: 0, j: 0, t: 0, b: 0, n: 0, pl: 0, pr: 0, pu: 0, pd: 0, pa: 0, pj: 0, pt: 0, pb: 0, pn: 0 });
 
 const approach = (v, target, step) => (v < target ? Math.min(target, v + step) : Math.max(target, v - step));
 
@@ -151,6 +153,8 @@ class Fighter {
       fuel: 1, flying: false, rideCd: 0, sunCd: 0, rideSide: 1, rideY: 0,
       // Jungle : liane tenue et place dessus, délais avant de la reprendre, enfoncement dans le sable (1 : avalé)
       vine: -1, vineR: 0, vinePush: 0, vineCd: 0, vineOld: 0, sink: 0, sandy: false, zapT: 0,
+      // Piscine : souffle qui reste (0 : noyé), bulle qui l'emporte, délai avant d'être repris
+      souffle: 1, dansEau: false, bulle: null, bulleCd: 0, nargue: 0,
       // Bouclier et esquive
       shield: SHIELD, shieldT: 0, dodgeCd: 0, dodgeDir: 0, dodgeAir: false, airDodged: false,
       reach: this.baseReach, reachJab: this.baseReachJab,
@@ -334,6 +338,7 @@ class Fighter {
     if (this.state === 'climb') return this.stClimb();
     if (this.state === 'ride') return this.sim.mars.ride(this, I);
     if (this.state === 'croc') return; // dans la bouche du poisson
+    if (this.state === 'bulle') return this.sim.piscine.voyage(this);
     if (this.state === 'ladder' && this.stLadder(I)) return;
     if (this.state === 'vine' && this.sim.jungle.hang(this, I)) return;
     this.act(I);
@@ -353,6 +358,7 @@ class Fighter {
     if (this.state === 'cast' || this.state === 'roar') return; // un boss prépare son coup, ou rugit (boss.js)
     if (this.state === 'dodge' && this.stDodge()) return;
     if (this.state === 'shield' && this.stShield(I, dir)) return;
+    if (this.state === 'nargue' && this.stNargue(I)) return;
     if (this.state === 'land') {
       if (this.t < this.landLag) return;
       this.setState('idle');
@@ -399,6 +405,12 @@ class Fighter {
         return;
       }
       if (this.bufT > 0 && this.useThrowKey(I, dir)) return;
+      if (I.pn && !(this.bufA > 0 || this.bufJ > 0)) {
+        this.nargue = I.d ? 1 : 0;
+        this.setState('nargue');
+        this.ev('nargue', { k: this.nargue });
+        return;
+      }
       if (this.bufA > 0) {
         this.bufA = 0;
         this.bufJ = 0;
@@ -442,6 +454,15 @@ class Fighter {
       else this.doubleJump(dir);
     }
     if (this.state !== 'air') this.setState('air');
+  }
+
+  // ---- Narguer : le 67, ou la danse de l'aura avec Bas. Aucun effet sur le combat ; toute autre touche l'arrête aussitôt.
+  // Renvoie faux quand c'est fini
+  stNargue(I) {
+    const autre = I.pl || I.pr || I.pu || I.pd || I.b || this.bufA > 0 || this.bufJ > 0 || this.bufT > 0 || this.dizzy > 0 || this.stuckT > 0;
+    if (this.grounded && !autre && this.t < NARGUE[this.nargue]) return true;
+    this.setState(this.grounded ? 'idle' : 'air');
+    return false;
   }
 
   // ---- Bouclier et esquive ----
@@ -657,7 +678,9 @@ class Fighter {
         this.vx = Math.max(this.vx, 0);
         this.kx = Math.max(this.kx, 0);
       }
-      if (nx < g.L || nx > g.R) {
+      const suite = this.sim.piscine && (nx < g.L || nx > g.R) && this.sim.piscine.suite(g, nx);
+      if (suite) this.gnd = suite.i;
+      else if (nx < g.L || nx > g.R) {
         // Pas de chute pendant une attaque, un atterrissage ou au sol
         if (st === 'attack' || st === 'land' || st === 'jumpsquat' || st === 'knock' || st === 'pickup' || st === 'throw' || st === 'dizzy' || st === 'shield' || st === 'dodge' || st === 'cast' || st === 'roar') {
           nx = clamp(nx, g.L, g.R);
@@ -674,7 +697,7 @@ class Fighter {
         }
       }
       this.x = nx;
-      this.y = this.sim.floor(g, nx);
+      this.y = this.sim.floor(suite || g, nx);
       return;
     }
     // En l'air
@@ -698,6 +721,7 @@ class Fighter {
       }
     } else this.gliding = false;
     if (this.sim.mars) this.sim.mars.fly(this, I);
+    if (this.sim.piscine) this.sim.piscine.nage(this, I);
     // Saut court : relâcher la touche pendant la montée coupe le saut
     if (this.firstJump && !this.jumpCut && this.vy > 0 && !I.j && st === 'air') {
       this.vy *= 0.65;
@@ -790,9 +814,10 @@ class Fighter {
     if (this.vy + this.ky > 0) return false;
     if (this.sim.stage.mushrooms && this.hitMush(y0)) return true;
     for (const s of this.sim.stage.soft) {
-      if (y0 < s.y - 1e-6 - (s.dy > 0 ? s.dy : 0) || this.y >= s.y || this.x < s.L || this.x > s.R) continue;
+      const sy = s.arc ? this.sim.floor(s, this.x) : s.y;
+      if (y0 < sy - 1e-6 - (s.dy > 0 ? s.dy : 0) - (s.arc ? 0.06 : 0) || this.y >= sy || this.x < s.L || this.x > s.R) continue;
       if (this.dropT > 0 && this.dropOf === s.i) continue;
-      this.y = s.y;
+      this.y = sy;
       return this.land(s.i);
     }
     return false;
@@ -1297,6 +1322,9 @@ export class Sim {
     if (this.montagne) this.stage = this.montagne.stage;
     // Circuit : les Formule 1 et la pompe à essence
     this.circuit = this.stage.circuit ? new Circuit(this, this.stage, this.opts.seed) : null;
+    // Piscine : la nage, le bateau, les files de bulles
+    this.piscine = this.stage.piscine ? new Piscine(this, this.stage) : null;
+    if (this.piscine) this.stage = this.piscine.stage;
     if (players.some((p) => p.team !== undefined)) {
       // En équipes, chacun part de son côté : les rouges à gauche, les bleus à droite
       const places = players.map((_, i) => i).sort((a, b) => this.stage.spawn[a][0] - this.stage.spawn[b][0]);
@@ -1317,7 +1345,7 @@ export class Sim {
 
   // Hauteur de la surface s à l'endroit x
   floor(s, x) {
-    return this.ronde ? this.ronde.ground(x) : s.y;
+    return this.ronde ? this.ronde.ground(x) : s.arc ? Piscine.bosse(s, x) : s.y;
   }
 
   // Position x ramenée au plus près de ref (sur la planète ronde, on compare toujours par le plus court chemin)
@@ -1360,6 +1388,7 @@ export class Sim {
     if (this.plage) this.plage.step();
     if (this.montagne) this.montagne.step();
     if (this.circuit) this.circuit.step();
+    if (this.piscine) this.piscine.step();
     if (this.boss) this.boss.step();
     if (this.stage.lava) for (const f of F) if (f.alive && f.state !== 'respawn') f.touchLava();
     if (this.stage.thorns) for (const f of F) if (f.alive && f.state !== 'respawn') f.touchThorns();

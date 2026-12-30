@@ -76,7 +76,13 @@ export function aiInput(ai, me, sim) {
 function input(ai, me, sim) {
   const out = { ...EMPTY };
   if (sim.plage && ai.monde !== sim.stage.cle) newWorld(ai, me, sim);
-  if (me.state === 'croc') return { ...EMPTY, pl: 0, pr: 0, pu: 0, pd: 0, pa: 0, pj: 0, pt: 0, pb: 0 };
+  // Dans une bulle qui l'éloigne de l'adversaire, il la fait éclater
+  if (me.state === 'bulle' && me.bulle.t > 14 && sim.piscine.eloigne(me, foe(ai, me, sim, true)) && !ai.prev.j) {
+    ai.prev = { ...EMPTY, j: 1 };
+    return { ...EMPTY, j: 1, pl: 0, pr: 0, pu: 0, pd: 0, pa: 0, pj: 1, pt: 0, pb: 0 };
+  }
+  if (me.state === 'bulle') ai.prev = { ...EMPTY };
+  if (me.state === 'croc' || me.state === 'bulle') return { ...EMPTY, pl: 0, pr: 0, pu: 0, pd: 0, pa: 0, pj: 0, pt: 0, pb: 0 };
   if (sim.noel || sim.mars || sim.plage) {
     // Le cadeau visé vient d'exploser, ou la fusée est partie : on change de plan
     const S = sim.stage.surf;
@@ -95,6 +101,7 @@ function input(ai, me, sim) {
   if (sim.circuit) circuitAfter(ai, me, sim, out);
   if (sim.montagne) montagneAfter(ai, me, sim, out);
   else if (sim.stage.mushrooms) mushAfter(ai, me, sim, out);
+  if (sim.piscine) piscineAfter(ai, me, sim, out);
   guardAfter(ai, me, sim, out);
   const p = ai.prev;
   const res = {
@@ -840,6 +847,7 @@ function thinkMulti(ai, me, opp, sim, out) {
     // Planète : jamais vers un bout qui tombe ; si c'est le nôtre, on file
     if (hop >= 0 && S.space && S.surf[hop].mode !== 'ok') hop = -1;
     if (hop >= 0 && S.surf[hop].off) hop = -1; // Noël : le cadeau noir a explosé
+    if (hop >= 0 && S.surf[hop].eau && (me.souffle < 0.9 || !roll(ai, sim, 'plonge', Math.floor(sim.frame / 400), 0.5))) hop = -1; // Piscine : on ne plonge pas à chaque fois
     if (hop >= 0 && sim.mars && hop === sim.mars.rocket.s.i && sim.mars.rocket.mode !== 'ok') hop = -1; // Mars : elle va décoller
     if (S.space && (A.star || A.mode !== 'ok')) return leaveFast(ai, me, S, adj, out);
     if (lavaNear(sim, A)) {
@@ -1255,6 +1263,65 @@ function circuitPense(ai, me, sim, out) {
   // Une flaque en feu juste devant : on saute
   const v = out.r ? 1 : out.l ? -1 : 0;
   if (v && flaques.some((p) => (p.x - me.x) * v > 0 && (p.x - me.x) * v < 1.7) && roll(ai, sim, 'flaque', P.n * 40 + (Math.floor(sim.frame / 60) % 40), ai.p.avoid)) out.j = ai.prev.j ? 0 : 1;
+}
+
+// Piscine : dans l'eau, on nage vers la sortie la plus proche avant de manquer d'air. Du côté du passage, les bulles
+// bleues ramènent en haut ; l'acide, on s'en écarte.
+const SORTIES = [-11.6, 10.9];
+function piscineAfter(ai, me, sim, out) {
+  if (!me.alive || me.state === 'respawn' || me.hitlag > 0 || me.state === 'hitstun' || me.state === 'ledge' || me.state === 'ladder' || me.state === 'climb') return;
+  const G = sim.piscine;
+  const press = (d) => {
+    out.l = d < 0 ? 1 : 0;
+    out.r = d > 0 ? 1 : 0;
+  };
+  const o = foe(ai, me, sim, true);
+  if (me.dansEau) {
+    ai.nav = -1;
+    ai.hop = -1;
+    if (me.state === 'attack') return;
+    // L'adversaire est là aussi : on se bat, tant qu'on a du souffle
+    const la = o && o.dansEau && Math.abs(o.x - me.x) < 6;
+    out.a = out.u = out.d = out.j = out.t = out.b = 0;
+    if (la && me.souffle > { 1: 0.35, 2: 0.5, 3: 0.55 }[ai.level]) {
+      const dx = o.x - me.x;
+      const dy = o.y - me.y;
+      press(Math.abs(dx) > me.reach * 0.8 ? dx : 0);
+      if (dy < -0.7) out.d = 1;
+      else if (dy > 0.7) out.j = 1;
+      if (Math.abs(dx) < me.reach + 0.2 && Math.abs(dy) < 1.1 && !ai.prev.a && sim.rng() < ai.p.aggr * 0.3) {
+        out.a = 1;
+        out.d = out.j = 0;
+        press(dx);
+      }
+      return;
+    }
+    const but = [G.bateau.x, ...SORTIES].sort((a, b) => Math.abs(a - me.x) - Math.abs(b - me.x))[0];
+    const dx = but - me.x;
+    press(Math.abs(dx) > 0.5 ? dx : 0);
+    const haut = me.y > -me.h * 0.62 - 0.3;
+    if (!haut) {
+      // Sous la coque du plongeur ou du bateau, rien ne gêne : on monte tout droit
+      if (me.grounded) out.j = ai.prev.j ? 0 : 1;
+      else out.u = 1;
+    } else if (Math.abs(dx) < (but === G.bateau.x ? 2 : 1.2) && !ai.prev.j) out.j = 1;
+    return;
+  }
+  const pleine = !me.grounded && me.state === 'air';
+  // Pas de saut dans la file verte
+  if (me.x > 12.6 && me.y > 0.3 && !out.a) {
+    if (pleine && me.x + me.vx * 0.2 > 13.3) press(-1);
+    else if (me.grounded && me.x > 13.4 && !out.d) press(-1);
+  }
+  // Au bord droit, sans chemin vers l'adversaire : les bulles bleues
+  if (me.grounded && me.y > 0 && me.y < 1 && me.x > 11 && ai.hop < 0 && !ai.near && o && ai.goal !== me.gnd) {
+    if (me.x > 11.9) press(-1);
+    else if (!ai.prev.j) {
+      press(-1);
+      out.j = 1;
+      out.a = out.d = 0;
+    }
+  }
 }
 
 // Mars : quitter la fusée qui part, passer au-dessus du Martien, sortir des cratères, voler pour revenir

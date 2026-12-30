@@ -268,7 +268,7 @@ function makeTribune0(l = 60, n = 44, rangs = 2, seed = 91, bas = null) {
   return {
     g,
     fete(k) { joie[k] = 2.4; },
-    cheer() { joie[0] = joie[1] = 2.6; },
+    cheer(d = 2.6) { for (const k of [0, 1]) joie[k] = Math.max(joie[k], d); },
     update(dt, t) {
       for (const k of [0, 1]) joie[k] = Math.max(0, joie[k] - dt);
       for (const { m, liste } of troupes) {

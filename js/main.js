@@ -8,6 +8,8 @@ import * as places from './places.js';
 import * as av from './aventure.js';
 import * as pt from './partie.js';
 import * as nuage from './nuage.js';
+import * as registre from './registre.js';
+import { Foule } from './foule.js';
 import { photosTrophees } from './trophee3d.js';
 import { remplace, nettoie, fiche, MAX_PERSO, ESSAI } from './perso.js';
 import * as creer from './creer.js';
@@ -75,6 +77,10 @@ const G = {
   pads: 0,
   // Création de perso : d'où on vient, case retouchée (-1 = nouveau), joueur qui l'a demandé
   creerI: -1,
+  // Persos : leurs dates, la dernière liste vue, et ce qui est arrivé du compte sans pouvoir encore entrer (registre.js)
+  dates: {},
+  connus: [],
+  attente: null,
   creerJ: 0,
   // Écran titre : 0 = Jouer, 1 = Crée ton perso, 2 = Manette
   // Écran Manette : d'où on vient, manette affichée, capture en cours, gestes « garder appuyé »
@@ -97,7 +103,7 @@ function loadPrefs() {
   }
 }
 
-const prefs = () => ({ cur: G.sel.cur, mode: places.modesBaston(G.sel), duo: G.sel.duo, stage: G.sel.stage, items: G.sel.items, equipes: G.sel.equipes, eq: G.sel.eq, aventure: G.etoiles, trophees: G.trophees, muted: audio.isMuted(), musique: audio.isMusic(), vibre: input.isVibrations(), manettes: input.choixManettes(), persos: CUSTOM.map((c) => c.traits) });
+const prefs = () => ({ cur: G.sel.cur, mode: places.modesBaston(G.sel), duo: G.sel.duo, stage: G.sel.stage, items: G.sel.items, equipes: G.sel.equipes, eq: G.sel.eq, aventure: G.etoiles, trophees: G.trophees, muted: audio.isMuted(), musique: audio.isMusic(), vibre: input.isVibrations(), manettes: input.choixManettes(), persos: CUSTOM.map((c) => c.traits), dates: G.dates });
 
 function savePrefs() {
   try {
@@ -106,6 +112,33 @@ function savePrefs() {
     // stockage indisponible : tant pis
   }
   nuage.range();
+}
+
+// Les persos du compte. En plein combat ou en pleine création, on attend le retour au menu : les numéros des cases changent
+const mesPersos = () => ({ persos: CUSTOM.map((c) => c.traits), dates: G.dates });
+const registreEntier = () => (G.attente ? registre.reunit(mesPersos(), G.attente) : mesPersos());
+function persosDuCompte(d) {
+  G.attente = registre.reunit(G.attente || { persos: [], dates: {} }, registre.nettoieRegistre(d));
+  if (G.screen === 'title' || G.screen === 'select') faitEntrer();
+}
+function faitEntrer() {
+  if (!G.attente) return;
+  const avant = CUSTOM.map((c) => registre.empreinte(c.traits));
+  const r = registreEntier();
+  G.attente = null;
+  G.dates = r.dates;
+  const apres = r.persos.map(registre.empreinte);
+  if (avant.join() === apres.join()) return;
+  const cur = G.sel.cur.map((v) => {
+    if (v < ROSTER.length) return v;
+    const i = apres.indexOf(avant[v - ROSTER.length]);
+    return i < 0 ? 0 : ROSTER.length + i;
+  });
+  remplace(r.persos);
+  G.connus = r.persos; // déjà datés
+  G.sel.cur = cur;
+  persosChanges();
+  if (G.screen === 'select') refreshSelect();
 }
 
 // La copie gardée dans le compte arrive après le démarrage : on réunit les deux
@@ -122,7 +155,9 @@ function duCompte(d) {
 }
 
 function restore(d) {
+  G.dates = registre.nettoieDates(d.dates);
   if (Array.isArray(d.persos)) remplace(d.persos.filter((t) => t && typeof t === 'object').map(nettoie));
+  G.connus = CUSTOM.map((c) => c.traits);
   // Les anciennes préférences n'avaient que deux joueurs
   if (Array.isArray(d.cur)) d.cur.slice(0, 4).forEach((v, i) => {
     if (Number.isInteger(v) && v >= 0 && v < allChars().length) G.sel.cur[i] = v;
@@ -145,6 +180,7 @@ function restore(d) {
 // ---- Écrans
 function goTitle() {
   G.screen = 'title';
+  faitEntrer();
   ui.setPadsIcon(false);
   view.setTitle();
   ui.show('title');
@@ -181,6 +217,7 @@ function viseMode(i) {
 function goSelect() {
   G.etape = -1;
   G.partie = null;
+  faitEntrer();
   G.screen = 'select';
   places.debut(G.sel, allChars().length);
   G.attend = -1;
@@ -691,6 +728,8 @@ function tropheesEvent(ev) {
 // Le combat est prêt (G.sim, G.ai, G.labels) : on passe à l'écran
 function lanceCombat(niveau) {
   input.geler();
+  G.foule = new Foule();
+  audio.prechargeFoule(G.sim.fighters.map((f) => f.c.id));
   view.setFight(G.sim, G.labels);
   ui.setupHUD(G.sim, G.labels);
   ui.show(null);
@@ -706,7 +745,7 @@ function lanceCombat(niveau) {
   G.paused = false;
   G.slowUntil = 0;
   G.acc = 0;
-  audio.music(['volcan', 'foret', 'planete', 'prince', 'noel', 'mars', 'jungle', 'plage', 'montagne'].includes(niveau) ? niveau : 'fight');
+  audio.music(['volcan', 'foret', 'planete', 'prince', 'noel', 'mars', 'jungle', 'plage', 'montagne'].includes(niveau) ? niveau : niveau === 'piscine' ? 'plage' : 'fight');
   savePrefs();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
@@ -1074,6 +1113,9 @@ function sortAide() {
 
 // La liste a changé : nouveaux modèles, portraits et grille
 function persosChanges() {
+  const L = CUSTOM.map((c) => c.traits);
+  G.dates = registre.note(G.dates, G.connus, L);
+  G.connus = L;
   view.setActors([]);
   view.oublie('perso');
   view.selKey = '';
@@ -1369,6 +1411,7 @@ function abandonne() {
 
 function quitFight() {
   G.paused = false;
+  audio.finBruits();
   ui.setPauseVisible(false);
   audio.sfx('back');
   if (G.etape >= 0) goCarte();
@@ -1712,6 +1755,25 @@ function onEvent(e) {
       view.sandPuff(e, 4);
       audio.sfx('glou', e);
       break;
+    case 'nargue':
+      view.nargue(e);
+      audio.sfx('nargue', e);
+      break;
+    // ---- Piscine
+    case 'bulle':
+      view.embulle(e);
+      audio.sfx('bulle', e);
+      break;
+    case 'acide':
+    case 'ploc':
+    case 'noyade':
+      view[e.type](e);
+      audio.sfx(e.type, e);
+      if (e.type === 'acide') ui.bump(e.f);
+      break;
+    case 'souffle':
+      audio.sfx('souffle', e);
+      break;
     // ---- Plage
     case 'splash':
     case 'croc':
@@ -1795,6 +1857,23 @@ function stepSim() {
   const turn = (k, I) => (W ? steer(G.turn[k], sim.fighters[k], I, W.R) : I);
   sim.step(G.qui.map((p, k) => (G.ai[k] ? aiInput(G.ai[k], sim.fighters[k], sim) : turn(k, input.readPlayer(p)))));
   for (const e of sim.events) onEvent(e);
+  foule(sim);
+}
+
+// La foule réagit (foule.js) : un son, et les gradins qui bondissent
+function foule(sim) {
+  for (const e of sim.events) {
+    const r = G.foule.evenement(e, sim.frame);
+    if (!r) continue;
+    audio.foule(r.type, r);
+    view.foule(r.type === 'ko' ? 3.4 : 1.3);
+  }
+  const k = G.phase === 'play' ? G.foule.scande(sim) : -1;
+  if (k < 0) return;
+  const c = sim.fighters[k].c;
+  audio.foule('nom', { id: c.id, nom: c.name });
+  view.foule(4.4);
+  ui.scande(c.name, G.labels[k].color);
 }
 
 // Un boss se présente avant le compte à rebours : gros plan, il rugit, son nom s'affiche
@@ -2032,7 +2111,7 @@ function start(data) {
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(prefs);
   goTitle();
-  nuage.branche(() => ({ etoiles: G.etoiles, trophees: G.trophees }), duCompte);
+  nuage.branche({ aventure: { lire: () => ({ etoiles: G.etoiles, trophees: G.trophees }), fond: duCompte }, persos: { lire: registreEntier, fond: persosDuCompte } });
   requestAnimationFrame(frame);
 }
 

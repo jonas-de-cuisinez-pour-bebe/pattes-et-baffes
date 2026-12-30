@@ -82,11 +82,11 @@ function spawnTick(sim) {
   if (sim.items.filter((i) => i.state !== 'swarm').length >= MAX_ITEMS) return;
   const S = sim.stage;
   let total = 0;
-  for (const s of S.surf) if (!s.hot && !s.off && !s.star && (!s.mode || s.mode === 'ok')) total += s.R - s.L;
+  for (const s of S.surf) if (!s.hot && !s.off && !s.star && !s.eau && (!s.mode || s.mode === 'ok')) total += s.R - s.L;
   let pick = sim.rng() * total;
   let s = S.surf[S.surf.length - 1];
   for (const q of S.surf) {
-    if (q.off || q.star || (q.mode && q.mode !== 'ok')) continue;
+    if (q.off || q.star || q.eau || (q.mode && q.mode !== 'ok')) continue;
     if (q.hot) continue; // pas d'objet sur une plaque que la lave recouvre
     pick -= q.R - q.L;
     if (pick <= 0) {
@@ -230,8 +230,9 @@ function collide(sim, it, y0) {
   }
   if (it.vy <= 0) {
     for (const s of S.soft) {
-      if (y0 - r < s.y - 1e-6 || it.y - r >= s.y || it.x < s.L || it.x > s.R) continue;
-      it.y = s.y + r;
+      const sy = s.arc ? sim.floor(s, it.x) : s.y;
+      if (y0 - r < sy - 1e-6 - (s.arc ? 0.06 : 0) || it.y - r >= sy || it.x < s.L || it.x > s.R) continue;
+      it.y = sy + r;
       return { top: true, surf: s.i, nx: 0, ny: 1 };
     }
   }

@@ -686,3 +686,26 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Tribunes (demande de Jonas) : les bonshommes sont remplacés par les animaux du public des autres niveaux (`fanGeo`, `FURS` de js/details.js), en maillot et écharpe rouges ou verts, un drapeau pour un sur trois.
 - Pelouse (demande de Jonas) : le circuit est posé sur une prairie tondue, avec collines, fleurs et arbres, à la place des nuages et des îles basses. Sur les côtés la prairie recule derrière un ravin de terre : c'est là qu'on tombe, comme avant. Aucune règle du jeu ne change.
 - Pont traversable et aucun trou sur les côtés (demande de Jonas, le soir même) : les deux morceaux du pont sont des plaques, la route continue hors de l'image, on perd en passant la ligne à damier (22,5 m du centre). Les ordis font demi-tour à 19,5 m et aucun objet ne tombe plus loin. Le ravin de terre a disparu. Sauvegarde d'avant : `sauvegardes/avant-pont-traversable-30-12/`.
+
+## 30/12/2026 : piscine aux bulles
+
+- Demande de Jonas, avec un dessin : plongeoirs qui font rebondir, bateau, plongeur, bulles bleues et bulles d'acide, chemin gris sous le bassin, nage, noyade au bout de 10 s.
+- Interprété ici : la forme bombée grise est un pont où l'on marche ; les deux petits bonshommes bleus de la plaque de gauche sont un décor ; les 10 s comptent dès qu'on est dans l'eau, même la tête dehors.
+- Le chemin du dessous s'ouvre à gauche. Fermé des deux côtés, personne ne pouvait y être éjecté et des combats d'ordis n'y finissaient jamais.
+- L'eau est surtout teintée derrière les combattants : devant, ils devenaient pâles et se voyaient mal.
+- L'ordi plonge rarement, remonte avant de manquer d'air et fait éclater une bulle qui l'éloigne de l'adversaire. Ses combats sont plus longs qu'ailleurs, car les étages sont nombreux.
+- Musique : celle de la plage. Sauvegarde d'avant : `sauvegardes/avant-piscine-30-12/`.
+
+## 30/12/2026 : une touche pour narguer
+
+- Demande de Jonas : le 67 ou la danse de l'aura. La touche seule fait le 67 (1,4 s), avec Bas la danse de l'aura (2,2 s, « +1000 aura »).
+- R pour le joueur 1, P (ou 2 du pavé) pour le joueur 2, Select ou R3 à la manette (réglable), bouton 67 sur écran tactile.
+- Au sol seulement. Aucun effet sur le combat, aucune protection ; toute autre touche l'arrête aussitôt. Les ordis ne narguent pas.
+- Le combattant se tourne vers nous le temps du geste : de profil, on ne voyait pas les mains. Sauvegarde d'avant : `sauvegardes/avant-narguer-30-12/`.
+
+## 30/12/2026 : la foule et les persos gardés
+
+- Demande de Jonas : la foule réagit aux gros coups, aux éjections et aux morts, avec des cris, et scande le nom de celui qui mène de loin.
+- Un « oh ! » au plus toutes les 4 s, un nom au plus toutes les 20 s, à partir de 160 points d'avance (une vie = 100, un point de dégâts = 1). Jamais pour un boss.
+- Animaux : cinq voix ElevenLabs superposées (`outils/foule-noms.py`). Persos créés : la voix de l'ordinateur, pour ne jamais enregistrer de prénom.
+- Persos perdus : ils ne vivaient que dans le stockage de l'application. Dans claude.ai, ils sont maintenant aussi dans le compte, avec leur date : on réunit toujours, on n'écrase jamais.

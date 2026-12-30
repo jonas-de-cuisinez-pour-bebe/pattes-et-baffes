@@ -1,5 +1,5 @@
 // Clavier, manettes et commandes tactiles → touches tenues {l,r,u,d,a,j,t,b} et touches pressées {pl,...}.
-// t : Lancer (ramasser, jeter ou attraper un objet). b : Bouclier (et esquive, avec une direction).
+// t : Lancer (ramasser, jeter ou attraper un objet). b : Bouclier (et esquive, avec une direction). n : narguer.
 // Les touches sont lues par position physique (event.code) : ZQSD sur un clavier AZERTY = WASD en QWERTY.
 // Les manettes passent par pads.js (profils, réglages perso, noms des boutons).
 
@@ -7,15 +7,15 @@ import { readPad, stickDe } from './pads.js';
 
 const KEYS = [
   // Joueur 1 : ZQSD (AZERTY) / WASD (QWERTY), Espace, F ou G pour frapper, E pour lancer, Maj gauche ou C pour le bouclier
-  { KeyW: 'u', KeyA: 'l', KeyS: 'd', KeyD: 'r', Space: 'a', KeyF: 'a', KeyG: 'a', KeyE: 't', ShiftLeft: 'b', KeyC: 'b' },
+  { KeyW: 'u', KeyA: 'l', KeyS: 'd', KeyD: 'r', Space: 'a', KeyF: 'a', KeyG: 'a', KeyE: 't', ShiftLeft: 'b', KeyC: 'b', KeyR: 'n' },
   // Joueur 2 : flèches, Maj droite (ou Alt / Option droite, 0 du pavé) pour frapper, Entrée (ou . du pavé) pour lancer,
   // la touche à gauche de Maj droite (ou 1 du pavé) pour le bouclier
   { ArrowUp: 'u', ArrowLeft: 'l', ArrowDown: 'd', ArrowRight: 'r', ShiftRight: 'a', AltRight: 'a', Numpad0: 'a',
-    Enter: 't', NumpadEnter: 't', NumpadDecimal: 't', Slash: 'b', Numpad1: 'b' },
+    Enter: 't', NumpadEnter: 't', NumpadDecimal: 't', Slash: 'b', Numpad1: 'b', KeyP: 'n', Numpad2: 'n' },
 ];
 const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'AltRight', 'Enter', 'Slash']);
-const ACTS = ['l', 'r', 'u', 'd', 'a', 'j', 't', 'b'];
-const blank = () => ({ l: 0, r: 0, u: 0, d: 0, a: 0, j: 0, t: 0, b: 0 });
+const ACTS = ['l', 'r', 'u', 'd', 'a', 'j', 't', 'b', 'n'];
+const blank = () => ({ l: 0, r: 0, u: 0, d: 0, a: 0, j: 0, t: 0, b: 0, n: 0 });
 
 const down = new Set();
 const latch = [blank(), blank(), blank(), blank()];

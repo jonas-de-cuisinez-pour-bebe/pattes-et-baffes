@@ -267,7 +267,7 @@ function makeCrowd0(group, stands, cloth) {
   const o = new THREE.Object3D();
   let joy = 0;
   return {
-    cheer() { joy = 2.6; },
+    cheer(d = 2.6) { joy = Math.max(joy, d); },
     update(dt, t) {
       joy = Math.max(0, joy - dt);
       if (REDUCED) t = 0;

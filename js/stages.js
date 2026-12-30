@@ -413,6 +413,63 @@ const DEFS = [
     respawn: [[-6, 9.5], [5, 9.5], [-9, 9.5], [8.4, 9.5]],
     cam: { cx: 0, cy: 3.4, keep: null, pull: [0.8, 0.75], minHW: [7, 5.5], minHH: 4, maxD: 62, overview: [-14.8, 14.8, -1.8, 9.6] },
   },
+  {
+    id: 'piscine',
+    name: 'Piscine aux bulles',
+    blurb: 'Rebondis au bout des plongeoirs gris et sur la tête du plongeur. Les bulles bleues t’emmènent à l’autre bout, les vertes aussi, mais elles piquent ! Dans l’eau tu nages : pas plus de dix secondes, sinon tu te noies.',
+    blocks: [
+      { L: -15.4, R: -12.8, top: 2.2, bottom: -6.8, name: 'mur' },
+      { L: -12.8, R: -9.6, top: -2.6, bottom: -6.8, name: 'marche' },
+      { L: -9.6, R: 11.5, top: -6, bottom: -6.8, name: 'fond' },
+      { L: 11.5, R: 12.3, top: 0.6, bottom: -6.8, name: 'bord' },
+      // Le passage débouche dehors à gauche : sans cette sortie, personne ne pourrait y être éjecté
+      { L: -15.4, R: 14, top: -10, bottom: -11, name: 'passage' },
+      { L: 14, R: 15.4, top: 0.6, bottom: -11, name: 'puits' },
+    ],
+    plates: [
+      // En gris : les deux plongeoirs, l'arche, le second tablier
+      { L: -12.8, R: -9.4, y: 2.2 },
+      { L: -15.2, R: -5.4, y: 8.2 },
+      { L: -5.4, R: -0.4, y: 8.2 },
+      { L: -0.4, R: 5.4, y: 8.2 },
+      // En bleu : la plaque aux deux nageurs, celle du haut, celle au-dessus du plongeur, la petite de droite, le nuage
+      { L: -12.3, R: -7.2, y: 5 },
+      { L: -12.5, R: -6.2, y: 11.3 },
+      { L: 0.4, R: 6.9, y: 4.8 },
+      { L: 9.5, R: 11.9, y: 10.5 },
+      { L: -15.2, R: -12.9, y: 5.7 },
+      { L: -6.4, R: -1.2, y: 1.5 }, // le pont du bateau
+      { L: 12.3, R: 14, y: 0.6 }, // la trappe du passage
+    ],
+    ladders: [{ x: 13.15, y0: -10, y1: 0.6 }],
+    // Ce qui fait rebondir : le bout des trois planches grises, puis la tête du plongeur
+    mushrooms: [
+      { x: -10.3, y: 2.2, h: 0.05, hw: 0.75, up: 6.6 },
+      { x: -6.4, y: 8.2, h: 0.05, hw: 0.75, up: 5 },
+      { x: 4.6, y: 8.2, h: 0.05, hw: 0.75, up: 4.6 },
+      { x: 3.1, y: 0, h: 1.9, hw: 0.75, up: 4.6 },
+    ],
+    piscine: {
+      eau: { L: -12.8, R: 11.5, y: 0 },
+      fond: -6,
+      arche: { x: -3, y: 8.2, h: 1.2 },
+      bateau: { x: -3.8, y: 1.5, hw: 2.6, va: 2.6, tour: 560 },
+      trappe: { x: 13.15, y: 0.6 },
+      acide: { x: 14.8, y: 0.6 }, // le bord où débouche la file verte
+      plongeur: 3, // son rang dans les rebonds
+      bords: [[-15.4, -1], [11.5, -1], [15.4, 1]], // les seuls bords où l'on s'accroche
+      // sort : de quel côté on est lâché, au premier et au dernier bout
+      files: [
+        { r: 0.62, v: 11, repos: 90, sort: [0, -0.4], pts: [[10.6, 1.7], [10.2, 4.2], [9.4, 6.5], [8, 8.7], [6.3, 10.6], [4.3, 11.6], [2.3, 12], [0.5, 11.4]] },
+        { r: 0.68, v: 11, repos: 130, sort: [-0.5, -0.5], dmg: 3, tous: 22, pts: [[14.9, 1.9], [14.85, 3.8], [14.3, 5.8], [14.2, 7.4], [14.4, 9], [14.1, 10.5], [13.8, 12.2], [13.7, 13.5], [13.8, 14.8]] },
+      ],
+    },
+    blast: { L: -19.5, R: 19.5, T: 20, B: -15 },
+    softTop: true,
+    spawn: [[-8.8, 8.2], [2, 8.2], [-10, 5], [5, 4.8]],
+    respawn: [[-9, 14.5], [-1.4, 13.5], [-4.6, 13.5], [10.7, 13.5]],
+    cam: { cx: 0, cy: 3.6, keep: null, pull: [0.8, 0.75], minHW: [7, 5.5], minHH: 4, maxD: 62, overview: [-15.8, 15.8, -11.2, 15.4] },
+  },
 ];
 
 // ---- Le volcan : parois évasées vers le bas (hauteur, bord intérieur, bord extérieur)

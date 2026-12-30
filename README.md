@@ -118,6 +118,14 @@ Une arme lancée exprès touche une fois, puis retombe sans danger et se ramasse
   - **Pompe à essence**, sous le pont : elle tremble, puis crache partout. Une goutte brûle ; par terre, elle reste en feu une seconde et demie. Le pont protège.
   - **Pont** : on le traverse en sautant, de n'importe où ; Bas pour redescendre.
   - Le tableau R / V compte les passages, et les animaux des tribunes, en maillot rouge ou vert, fêtent leur couleur.
+- **Piscine aux bulles**, d'après un dessin et ses règles : le bassin est coupé en deux comme un aquarium.
+  - **Plongeoirs** : sauter sur le bout jaune fait rebondir ; debout dessus, on ne bouge pas.
+  - **Petit bateau** : il va et vient, et emporte qui est dessus.
+  - **Plongeur** : sauter sur sa tête envoie sur la plaque au-dessus.
+  - **Bulles bleues** : on y entre par n'importe quelle bulle et elles emmènent à l'autre bout. Saut fait éclater la bulle.
+  - **Bulles d'acide**, en vert : pareil, avec environ 12 % de dégâts.
+  - **Nager** : Bas pour plonger, Haut ou Saut pour remonter, Saut à la surface pour sortir. Cinq bulles au-dessus de la tête montrent l'air qui reste ; au bout de 10 secondes, on se noie (une vie). Dehors, on reprend son souffle en 2 secondes.
+  - **Passage sous le bassin**, au sec : Bas sur la grille à droite pour descendre, l'échelle pour remonter.
 - **Plage aux trois mondes**, d'après trois dessins. On change de scène toutes les 30 secondes.
   - **Plateforme** : elle sort à 22 secondes, avec un compte à rebours avant le départ. Elle s'élève lentement : on peut encore sauter dessus du sol pendant une bonne seconde. La marée monte derrière elle et noie qui reste en bas (une vie).
   - **Vol** : six nuages bien blancs, sur les côtés et sous la plateforme, servent de marches pour remonter. Plus bas, le vide : qui tombe perd une vie, sauf tout à la fin, quand le nouveau monde arrive. On ne s'y noie pas pendant les sept premières secondes.
@@ -216,13 +224,19 @@ Les persos créés ont le leur, `node outils/test-perso.mjs 6` : traits invalide
 
 `node outils/test-plage.mjs` contrôle les trois scènes, la noyade, la plateforme, la marée, le feu et le poisson, puis fait jouer l'ordi.
 
-`node outils/test-ciels.mjs` dessine les douze niveaux et les trois voyages de la plage dans un Chrome invisible.
+`node outils/test-ciels.mjs` dessine tous les niveaux et les trois voyages de la plage dans un Chrome invisible.
 
 `node outils/test-jungle.mjs` contrôle la fleur, la clôture, les lianes, les sables, le singe et le hérisson, puis fait jouer l'ordi.
 
 `node outils/test-montagne.mjs` contrôle la ronde du dahu, le coup de corne, les nuages et la plante, puis fait jouer l'ordi.
 
 `node outils/test-circuit.mjs` contrôle le pont, les bords, les Formule 1, la pompe et la marge pour sauter, puis fait jouer l'ordi.
+
+`node outils/test-foule.mjs` contrôle les réactions de la foule (`js/foule.js`) : gros coup, éjection, et le nom scandé de celui qui mène largement. `node outils/test-registre.mjs` contrôle que les persos gardés dans le compte claude.ai ne se perdent pas (`js/registre.js`, `js/nuage.js`).
+
+`node outils/test-narguer.mjs` contrôle la touche pour narguer, au clavier et à la manette, pour chaque animal dans chaque niveau.
+
+`node outils/test-piscine.mjs` contrôle les rebonds, le bateau, les bulles, la nage, la noyade et le passage pour chaque animal, puis fait jouer l'ordi.
 
 `node outils/test-mars.mjs` contrôle le vol, les cratères, le Martien, le soleil et la fusée, puis fait jouer l'ordi. `outils/scene.html?n=mars` permet de regarder un niveau sans jouer.
 
@@ -274,6 +288,8 @@ Pour regarder deux ordis s'affronter sans fin, ouvre http://localhost:8780/outil
 | `js/montagnedecor.js` | Décor de la montagne : pics, dahu, nuages, plante, marmottes, neige, chalet |
 | `js/circuit.js` | Règles du circuit : passages des Formule 1, pompe, flaques. Sans rendu. |
 | `js/circuitdecor.js` | Décor du circuit : Formule 1, pompe, tableau, tribune, routes |
+| `js/piscine.js` | Règles de la piscine : nage, souffle, bulles, bateau. Sans rendu. |
+| `js/piscinedecor.js` | Décor de la piscine : bassin, eau, bateau, plongeur, bulles |
 | `js/mars.js` | Règles de Mars : vol, cratères, Martien, fusée, soleil. Sans rendu. |
 | `js/marsdecor.js` | Décor de Mars |
 | `js/jungle.js` | Règles de la jungle : lianes, clôture, sables mouvants, singe, hérisson. Sans rendu. |

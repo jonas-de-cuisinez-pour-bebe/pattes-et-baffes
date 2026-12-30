@@ -2,7 +2,7 @@
 // Le navigateur n'autorise le son qu'après un geste du joueur : init() est appelée au premier clic ou à la première touche.
 
 import { lecteur } from './musique.js';
-import { octets } from './pistes.js';
+import { octets, BRUITS } from './pistes.js';
 
 let ctx = null;
 let master = null;
@@ -396,6 +396,31 @@ export function sfx(name, p = {}) {
       tone('sine', 420, 60, 0.7, 0.3);
       noise(0.5, 0.16, 'lowpass', 700, 150, 0.8);
       break;
+    // Narguer : six-sept, six-sept… ou un grand accord pour l'aura
+    case 'nargue':
+      if (p.k) [196, 247, 294, 392].forEach((f, i) => { tone('triangle', f, f, 1.3, 0.13, i * 0.07); tone('sine', f * 2, f * 2, 0.9, 0.05, i * 0.07); });
+      else for (let i = 0; i < 6; i++) tone('square', i % 2 ? 660 : 440, i % 2 ? 640 : 460, 0.11, 0.1, i * 0.233);
+      break;
+    // ---- Piscine
+    case 'bulle':
+      tone('sine', 260, 720, 0.16, 0.24);
+      tone('sine', 480, 1100, 0.1, 0.1, 0.06);
+      break;
+    case 'acide':
+      noise(0.16, 0.2, 'bandpass', 3200, 1400, 1.2);
+      tone('sine', 300, 140, 0.1, 0.12);
+      break;
+    case 'ploc':
+      tone('sine', 900, 260, 0.09, 0.3);
+      noise(0.05, 0.16, 'highpass', 2600, 4200, 0.7);
+      break;
+    case 'souffle':
+      tone('triangle', 700, 520, 0.12, 0.24);
+      tone('triangle', 700, 520, 0.12, 0.2, 0.16);
+      break;
+    case 'noyade':
+      for (let i = 0; i < 6; i++) tone('sine', 420 - i * 45, 220 - i * 20, 0.1, 0.22, i * 0.09);
+      break;
     // ---- Plage
     case 'splash': {
       const k = p.k || 0.4;
@@ -659,7 +684,7 @@ export function musiqueFilm(nom, depuis = 0) {
 export const heureFilm = (nom) => lect?.position(nom) ?? null;
 
 let fonds = []; // la pluie, la foule : à couper quand on s'en va
-async function bruit(nom, vol, { sans = false, dans = 0, ton = 1, fondu = 0 } = {}) {
+async function bruit(nom, vol, { sans = false, dans = 0, ton = 1, fondu = 0, duree = 0 } = {}) {
   if (!ctx || muted) return;
   const F = fonds;
   const son = await charge(nom);
@@ -675,10 +700,56 @@ async function bruit(nom, vol, { sans = false, dans = 0, ton = 1, fondu = 0 } = 
   s.connect(g);
   g.connect(sfxBus);
   s.start(t);
-  F.push({ s, g });
+  if (duree) {
+    g.gain.setValueAtTime(vol, t + duree - 0.8);
+    g.gain.linearRampToValueAtTime(0, t + duree);
+    s.stop(t + duree + 0.05);
+  }
+  const o = { s, g };
+  F.push(o);
+  s.onended = () => { const i = F.indexOf(o); if (i >= 0) F.splice(i, 1); };
 }
 export const acclame = () => bruit('foule', 0.7);
+
+// ---- La foule pendant le combat (voir foule.js). qui : l'id de l'animal, ou le nom d'un perso créé
+export function prechargeFoule(ids) {
+  if (!ctx) return;
+  for (const n of ['oh', 'foule', ...ids.filter((i) => ANIMAUX.has(`nom-${i}`)).map((i) => `nom-${i}`)]) charge(n);
+}
+const ANIMAUX = new Set(BRUITS.filter((n) => n.startsWith('nom-')));
+export function foule(type, p = {}) {
+  if (!ctx || muted) return;
+  if (type === 'oh') bruit('oh', 0.55, { ton: 0.95 + Math.random() * 0.1 });
+  else if (type === 'ko') bruit('foule', p.fin ? 0.8 : 0.6, { duree: p.fin ? 0 : 4.5, ton: 0.95 + Math.random() * 0.1 });
+  else if (type === 'nom') {
+    bruit('foule', 0.16, { duree: 4.4 });
+    if (ANIMAUX.has(`nom-${p.id}`)) bruit(`nom-${p.id}`, 0.75);
+    else {
+      // Un perso créé : personne n'a enregistré son nom, la voix de l'ordinateur le crie et la foule tape dans ses mains
+      for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) noise(0.05, 0.16, 'bandpass', 1500 + k * 260, 900, 1.2, i * 0.46 + Math.random() * 0.03);
+      crie(p.nom);
+    }
+  }
+}
+function crie(nom) {
+  try {
+    const S = window.speechSynthesis;
+    if (!S || !nom) return;
+    S.cancel();
+    const u = new SpeechSynthesisUtterance(`${nom} ! ${nom} ! ${nom} !`);
+    u.lang = 'fr-FR';
+    u.voice = S.getVoices().find((v) => v.lang.startsWith('fr') && v.localService) || null;
+    u.pitch = 1.3;
+    u.rate = 1.05;
+    u.volume = 0.9;
+    S.speak(u);
+  } catch {
+    // pas de voix ici : il reste les mains et les panneaux
+  }
+}
+const tais = () => { try { window.speechSynthesis?.cancel(); } catch { /* rien à couper */ } };
 export function finBruits() {
+  tais();
   for (const { s, g } of fonds) {
     g.gain.cancelScheduledValues(ctx.currentTime);
     g.gain.setTargetAtTime(0, ctx.currentTime, 0.25);

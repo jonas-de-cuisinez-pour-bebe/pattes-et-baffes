@@ -14,6 +14,7 @@ import { makePlage } from './plagedecor.js';
 import { cap, coulee, GRONDE } from './montagne.js';
 import { makeMontagne } from './montagnedecor.js';
 import { makeCircuit } from './circuitdecor.js';
+import { makePiscine } from './piscinedecor.js';
 import { FLY as VOYAGE } from './plage.js';
 import { FLY } from './cadeaux.js';
 import { polar } from './ronde.js';
@@ -114,6 +115,13 @@ const PALETTES = {
     hemi: ['#eaf4ff', '#e6cfb0', 0.85], key: ['#fff3da', 2.3], rim: ['#ffe6bd', 1.5],
     ciel: [1.45, 0.86], image: { halo: 0.08, satur: 1.14, contraste: 1.08, expo: 0.96 }, cirrus: ['#ffffff', 0.3], depot: ['#ffffff', 0],
   },
+  // La piscine : après-midi d'été
+  piscine: {
+    top: '#2487da', mid: '#86d0f5', horizon: '#e2f5fb', sun: '#fff8d8', sunDir: [0.45, 0.42, -1],
+    cloudHi: '#ffffff', cloudLo: '#b9d4e8',
+    hemi: ['#eef8ff', '#cfe2ea', 0.95], key: ['#fff4da', 2.3], rim: ['#e2f6ff', 1.4],
+    ciel: [1.45, 0.95], image: { halo: 0.06, satur: 1.14, contraste: 1.07, expo: 0.96 }, cirrus: ['#ffffff', 0.25], depot: ['#ffffff', 0],
+  },
   // La plage : plein soleil, puis coucher de soleil, puis matin turquoise
   plage: {
     top: '#1f7fd0', mid: '#7fcdf2', horizon: '#cfeef8', sun: '#fff8d8', sunDir: [0.42, 0.42, -1],
@@ -136,7 +144,7 @@ const PALETTES = {
 };
 const SKY = PALETTES.arene;
 // Ombres portées : centre x, y et demi-tailles de la zone couverte, par niveau
-const SHADOW_BOX = { arene: [0, 0, 13, 12], tour: [2.2, 7, 15.5, 15], volcan: [0, 7, 15, 13], foret: [0, 8.5, 17, 14], planete: [0, 4, 15, 12], prince: [0, -6.5, 12, 12], noel: [0, 3, 16.5, 9], mars: [0, 4.5, 16, 10.5], jungle: [0, 6.5, 18.5, 10.5], plage: [0, 5, 17, 10], montagne: [0, 6, 17.5, 11.5], circuit: [0, 3.6, 17, 9.5] };
+const SHADOW_BOX = { arene: [0, 0, 13, 12], tour: [2.2, 7, 15.5, 15], volcan: [0, 7, 15, 13], foret: [0, 8.5, 17, 14], planete: [0, 4, 15, 12], prince: [0, -6.5, 12, 12], noel: [0, 3, 16.5, 9], mars: [0, 4.5, 16, 10.5], jungle: [0, 6.5, 18.5, 10.5], plage: [0, 5, 17, 10], montagne: [0, 6, 17.5, 11.5], circuit: [0, 3.6, 17, 9.5], piscine: [0, 1.4, 17.5, 13.5] };
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
@@ -955,7 +963,7 @@ const AVANT = 30; // calque des objets dessinés d'avance, voir dessineAvant()
 // Où l'on fête la victoire, niveau par niveau : au large, loin des trous et des pièges. Troisième nombre : on se serre, le sol est étroit
 const LIEUX = {
   arene: [0, 0], tour: [13.9, 14, 0.85], volcan: [-7.1, 12.4], foret: [6, 0], planete: [-8.8, 1.5, 0.85], prince: [8.7, 0],
-  noel: [1.2, 0], mars: [-6.9, 0], jungle: [6, 0], plage: [1.4, 0], montagne: [-0.2, 0], circuit: [-7.3, 4.8],
+  noel: [1.2, 0], mars: [-6.9, 0], jungle: [6, 0], plage: [1.4, 0], montagne: [-0.2, 0], circuit: [-7.3, 4.8], piscine: [2.4, 8.2, 0.85],
 };
 
 const V = new THREE.Vector3();
@@ -998,7 +1006,7 @@ export class View {
     this.stageViews = {};
     for (const S of STAGES) {
       theme(S.id);
-      const v = S.id === 'tour' ? makeCastle(S) : S.id === 'volcan' ? makeVolcano(S) : S.id === 'foret' ? makeForest(S) : S.id === 'planete' ? makeSpace(S) : S.id === 'prince' ? makePlanet(S) : S.id === 'noel' ? makeNoel(S) : S.id === 'mars' ? makeMars(S) : S.id === 'jungle' ? makeJungle(S) : S.id === 'plage' ? makePlage(S) : S.id === 'montagne' ? makeMontagne(S) : S.id === 'circuit' ? makeCircuit(S) : makeArena(S);
+      const v = S.id === 'tour' ? makeCastle(S) : S.id === 'volcan' ? makeVolcano(S) : S.id === 'foret' ? makeForest(S) : S.id === 'planete' ? makeSpace(S) : S.id === 'prince' ? makePlanet(S) : S.id === 'noel' ? makeNoel(S) : S.id === 'mars' ? makeMars(S) : S.id === 'jungle' ? makeJungle(S) : S.id === 'plage' ? makePlage(S) : S.id === 'montagne' ? makeMontagne(S) : S.id === 'circuit' ? makeCircuit(S) : S.id === 'piscine' ? makePiscine(S) : makeArena(S);
       v.group.visible = false;
       scene.add(v.group);
       this.stageViews[S.id] = v;
@@ -1065,8 +1073,8 @@ export class View {
     this.round = S.ronde ? S.ronde.R : 0;
     if (this.fx) this.fx.round = this.round;
     this.ciel = 0; // plage : la scène dont on a mis le ciel
-    for (const o of this.decor.sky) o.visible = !S.lava && !space && !S.plage && !(S.circuit && o.position.y < 12); // au circuit, la prairie prend la place des îles et des nuages bas
-    for (const o of this.decor.air) o.visible = !space;
+    for (const o of this.decor.sky) o.visible = !S.lava && !space && !S.plage && !((S.circuit || S.piscine) && o.position.y < 12); // au circuit, la prairie prend la place des îles et des nuages bas
+    for (const o of this.decor.air) o.visible = !space && !S.piscine;
     this.sea.visible = !S.lava && !space && !S.plage; // au volcan, une mer de lave remplace les nuages
     const [x, y, hw, hh] = SHADOW_BOX[S.id] || SHADOW_BOX.arene;
     const sv = this.stageViews[S.id];
@@ -1275,6 +1283,7 @@ export class View {
     for (const a of this.actors) {
       a.R.root.visible = false;
       if (a.tag) a.tag.remove();
+      if (a.souffle) this.scene.remove(a.souffle);
     }
     for (const r of this.rings) r.visible = false;
     for (const p of this.plats) p.visible = false;
@@ -1817,6 +1826,89 @@ export class View {
     }
   }
 
+  // ---- Narguer : un 6 et un 7 au-dessus de chaque main, ou une aura dorée et « +1000 aura »
+  mot(nom, lignes) {
+    if (!TEX[nom]) TEX[nom] = canvasTex(256, (g, s) => {
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.lineJoin = 'round';
+      let h = lignes.length > 1 ? s * 0.36 : s * 0.86;
+      const police = () => { g.font = `italic 900 ${h}px "Barlow Condensed", "Arial Narrow", Impact, sans-serif`; };
+      police();
+      const large = Math.max(...lignes.map((l) => g.measureText(l).width));
+      if (large > s * 0.86) { h *= (s * 0.86) / large; police(); } // un nom long tient en entier
+      lignes.forEach((l, i) => {
+        const y = s / 2 + (i - (lignes.length - 1) / 2) * h * 0.92;
+        g.strokeStyle = '#1b1430';
+        g.lineWidth = Math.min(s * 0.09, h * 0.16);
+        g.strokeText(l, s / 2, y);
+        g.fillStyle = '#ffffff';
+        g.fillText(l, s / 2, y);
+      });
+    });
+    return nom;
+  }
+
+  nargueTrails(sim, dt) {
+    for (const f of sim.fighters) {
+      if (f.state !== 'nargue' || f.hitlag > 0) continue;
+      const pas = Math.floor(f.t / (f.nargue ? 3 : 14));
+      if (pas === f.narguePas) continue;
+      f.narguePas = pas;
+      if (f.nargue) {
+        const a = Math.random() * Math.PI * 2;
+        this.fx.spawn({ tex: 'glow', x: f.x + Math.cos(a) * 0.7, y: f.y + 0.1 + Math.random() * f.h * 0.6, z: Math.sin(a) * 0.5 - 0.2, vy: 2.2 + Math.random() * 1.6, life: 0.6, s0: 0.75, s1: 0.12, a0: 0.75, add: true, color: pas % 3 ? '#ffc93a' : '#b06bff' });
+        if (pas % 11 === 0) this.fx.spawn({ tex: 'ring', x: f.x, y: f.y + f.h * 0.5, z: -0.3, life: 0.6, s0: 1, s1: 4, a0: 0.7, add: true, color: '#ffd76a' });
+      } else {
+        const c = pas % 2;
+        this.fx.spawn({ tex: this.mot(c ? 'sept' : 'six', [c ? '7' : '6']), x: f.x + (c ? 0.75 : -0.75), y: f.y + f.h + 0.3, z: 0.9, vy: 1.3, life: 0.55, s0: 0.95, s1: 1.25, color: c ? '#ffd23a' : '#5fd0ff' });
+      }
+    }
+  }
+
+  // La foule : elle bondit plus ou moins longtemps, selon ce qui vient de se passer
+  foule(duree) { this.stageViews[this.stage.id].cheer?.(duree); }
+
+  nargue(e) {
+    const f = this.sim.fighters[e.f];
+    f.narguePas = -1;
+    if (e.k) this.fx.spawn({ tex: this.mot('aura', ['+1000', 'AURA']), x: f.x, y: f.y + f.h + 0.8, z: 0.9, vy: 0.7, life: 1.5, s0: 1.7, s1: 2.1, color: '#ffd23a' });
+  }
+
+  // ---- Piscine : les petites bulles de ceux qui nagent, l'acide qui fume autour de ceux qu'il emporte
+  piscineTrails(sim, dt) {
+    this.pisT = (this.pisT || 0) + dt * 60;
+    while (this.pisT > 1) {
+      this.pisT--;
+      for (const f of sim.fighters) {
+        if (!f.alive) continue;
+        if (f.dansEau && Math.random() < 0.1 + 0.02 * Math.hypot(f.vx, f.vy) && f.y + f.h * 0.8 < 0) this.fx.spawn({ tex: 'ring', x: f.x + (Math.random() - 0.5) * 0.5, y: f.y + f.h * 0.8, z: 0.5, vy: 1.6, vx: (Math.random() - 0.5) * 0.5, life: Math.min(1, (-f.y - f.h * 0.8) / 1.6 + 0.1), s0: 0.12, s1: 0.26, a0: 0.85, color: '#e6fbff' });
+        if (f.state === 'bulle' && sim.piscine.files[f.bulle.k].dmg && Math.random() < 0.3) this.fx.spawn({ tex: 'glow', x: f.x + (Math.random() - 0.5), y: f.y + f.h * Math.random(), z: 0.8, vy: 1.4, life: 0.45, s0: 0.22, s1: 0.06, color: '#c9ff4a' });
+      }
+    }
+  }
+
+  // On entre dans une bulle (bulle), l'acide pique (acide), elle éclate au bout (ploc) ; k : 1 pour la file verte
+  embulle(e) {
+    this.fx.spawn({ tex: 'ring', x: e.x, y: e.y, z: 0.8, life: 0.3, s0: 0.6, s1: 2.6, a0: 0.9, color: e.k ? '#a6f03a' : '#bff0ff' });
+  }
+
+  acide(e) {
+    for (let i = 0; i < 6; i++) this.fx.spawn({ tex: 'glow', x: e.x, y: e.y, z: 0.8, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.2) * 6, g: 9, life: 0.4, s0: 0.24, s1: 0.08, color: i % 2 ? '#7be01e' : '#e2ff7a' });
+  }
+
+  ploc(e) {
+    this.embulle(e);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      this.fx.spawn({ tex: 'glow', x: e.x + Math.cos(a) * 0.7, y: e.y + Math.sin(a) * 0.7, z: 0.6, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4, g: 8, life: 0.35, s0: 0.2, s1: 0.06, color: e.k ? '#a6f03a' : '#dff7ff' });
+    }
+  }
+
+  noyade(e) {
+    for (let i = 0; i < 16; i++) this.fx.spawn({ tex: 'ring', x: e.x + (Math.random() - 0.5) * 1.4, y: e.y + Math.random(), z: 0.6, vy: 1.5 + Math.random() * 2, life: 0.9, s0: 0.15, s1: 0.5, a0: 0.9, color: '#e6fbff' });
+  }
+
   f1choc(e) {
     this.fx.spawn({ tex: 'ring', x: e.x, y: e.y, z: 0.9, life: 0.3, s0: 0.5, s1: 4.4, a0: 1, color: '#ffffff' });
     for (let i = 0; i < 12; i++) this.fx.spawn({ tex: 'spark', x: e.x, y: e.y, z: 0.9, vx: e.dir * Math.random() * 11, vy: (Math.random() - 0.2) * 11, g: 12, life: 0.4, s0: 0.7, s1: 0.1, add: true, color: i % 2 ? '#ffe27a' : '#ff8a3a' });
@@ -2210,6 +2302,41 @@ export class View {
     });
   }
 
+  // Le souffle qui reste : cinq bulles au-dessus de la tête, qui partent une à une ; les dernières clignotent en rouge
+  souffle(a, f, time) {
+    const on = f.alive && f.souffle < 1 && (f.dansEau || f.state !== 'respawn');
+    if (!on) { if (a.souffle) a.souffle.visible = false; return; }
+    if (!a.souffle) {
+      a.souffle = new THREE.Group();
+      for (let i = 0; i < 5; i++) {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.ring, transparent: true, depthWrite: false, depthTest: false, fog: false }));
+        const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, transparent: true, depthWrite: false, depthTest: false, fog: false }));
+        s.renderOrder = c.renderOrder = 9;
+        a.souffle.add(s, c);
+      }
+      this.scene.add(a.souffle);
+    }
+    const g = a.souffle;
+    g.visible = true;
+    const p = a.R.root.position;
+    g.position.set(p.x, p.y + f.h + 0.42, p.z + 0.6);
+    const n = Math.ceil(f.souffle * 5);
+    const peu = n <= 2;
+    for (let i = 0; i < 5; i++) {
+      const [s, c] = [g.children[i * 2], g.children[i * 2 + 1]];
+      s.visible = c.visible = i < n;
+      const x = (i - 2) * 0.4;
+      const k = 0.46 + (i === n - 1 ? 0.05 * Math.sin(time * 9) : 0);
+      s.position.set(x, 0, 0);
+      c.position.set(x, 0, -0.01);
+      s.scale.setScalar(k);
+      c.scale.setScalar(k * 1.5);
+      const rouge = peu && Math.floor(time * 5) % 2;
+      s.material.color.set(rouge ? '#ff4a3a' : '#ffffff');
+      c.material.color.set(rouge ? '#ff2a1a' : '#1f8ff0');
+    }
+  }
+
   // Crème plein la figure (tarte) : quelques paquets blancs sur le visage, qui fondent à la fin
   cream(a, left) {
     const R = a.R;
@@ -2375,6 +2502,8 @@ export class View {
     if (this.mode === 'fight' && this.sim && this.sim.mars && dt > 0) this.marsTrails(this.sim, dt);
     if (this.mode === 'fight' && this.sim && this.sim.montagne && dt > 0) this.montagneTrails(this.sim.montagne, dt);
     if (this.mode === 'fight' && this.sim && this.sim.circuit && dt > 0) this.circuitTrails(this.sim.circuit, dt);
+    if (this.mode === 'fight' && this.sim && dt > 0) this.nargueTrails(this.sim, dt);
+    if (this.mode === 'fight' && this.sim && this.sim.piscine && dt > 0) this.piscineTrails(this.sim, dt);
     if (this.mode === 'fight' && this.sim && this.sim.jungle && dt > 0) this.jungleTrails(this.sim, dt);
     if (this.mode === 'fight' && this.sim && this.sim.plage) this.plageSky(this.sim.plage, alpha);
     if (this.mode === 'fight' && this.sim && this.sim.plage && dt > 0) this.plageTrails(this.sim, dt);
@@ -2468,6 +2597,7 @@ export class View {
     a.bulle.visible = false;
     a.hidden = !vis;
     if (!vis) {
+      if (a.souffle) a.souffle.visible = false;
       a.plat.visible = false;
       return;
     }
@@ -2508,7 +2638,7 @@ export class View {
       }
     }
     // Sur l'échelle, il nous tourne le dos
-    a.faceT = f.facing * (f.state === 'ladder' || f.state === 'ride' ? 2.75 : FACE);
+    a.faceT = f.facing * (f.state === 'ladder' || f.state === 'ride' ? 2.75 : f.state === 'nargue' ? 0.25 : FACE); // pour narguer, il se tourne vers nous
     if (f.state === 'ladder') a.runPhase = y * 3.4;
     if (f.burnT > 0 && f.hitlag === 0) this.hotSeat(a, f, x, y, dt);
     if (f.poisonT > 0 && f.alive) this.poisonCloud(a, f, x, y, dt);
@@ -2535,6 +2665,7 @@ export class View {
       b.visible = true;
     }
     this.stars(a, f.state === 'dizzy', time);
+    if (this.sim && this.sim.piscine) this.souffle(a, f, time);
     this.cream(a, f.creamT > 0 ? f.creamT : 0);
 
     // Clignotement (invincible), lueur (charge), rougeur (coup reçu)
@@ -2659,7 +2790,7 @@ export class View {
     const cx = C.cx + ((minX + maxX) / 2 - C.cx) * C.pull[narrow ? 1 : 0];
     // Forêt : la caméra devance celui qu'un champignon propulse, sinon il sort du cadre par le haut
     this.camLead = false;
-    if ((this.stage.thorns || this.stage.jungle || this.stage.plage || this.stage.montagne || this.stage.circuit) && this.sim && !over) {
+    if ((this.stage.thorns || this.stage.jungle || this.stage.plage || this.stage.montagne || this.stage.circuit || this.stage.piscine) && this.sim && !over) {
       for (const f of this.sim.fighters) {
         if (!f.alive || f.state === 'respawn' || f.vy < 13) continue;
         maxY = Math.max(maxY, Math.min(B.T, f.y + (f.vy * f.vy) / (2 * f.g) + f.h));

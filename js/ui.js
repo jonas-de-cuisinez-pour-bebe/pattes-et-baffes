@@ -631,7 +631,21 @@ export function banner(text, cls = '', ms = 900, sous = '') {
   }, ms + 30);
 }
 
+// La foule scande un nom : il bat dans les deux coins du haut, sur ses quatre cris
+let scandeT = 0;
+export function scande(nom, color) {
+  const e = $('#scande');
+  for (const s of e.children) s.textContent = `${nom} !`;
+  e.style.setProperty('--c', color);
+  e.className = '';
+  void e.offsetWidth;
+  e.className = 'on';
+  clearTimeout(scandeT);
+  scandeT = setTimeout(() => { e.className = ''; }, 4300);
+}
+
 export function clearBanner() {
+  $('#scande').className = '';
   clearTimeout(bannerT);
   $('#banner').className = '';
 }
@@ -809,6 +823,7 @@ export function setupTouch() {
   btn('#tjump', 'j');
   btn('#tthrow', 't');
   btn('#tgarde', 'b');
+  btn('#tnargue', 'n');
 }
 
 // Le bouton Lancer n'est là que quand il sert (objet en main, objet qui arrive)

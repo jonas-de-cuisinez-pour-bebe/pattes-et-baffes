@@ -81,7 +81,7 @@ const frappe = (s, avant, n = 40) => {
       if (f.state !== 'dodge') continue;
       n++;
       while (f.state === 'dodge') s.step([]);
-      if (!f.grounded && !f.sandy && f.stuckT <= 0 && S.id !== 'jungle') rate.push(`${S.id} sol ${k} ${v}`);
+      if (!f.grounded && f.state !== 'bulle' && !f.sandy && f.stuckT <= 0 && S.id !== 'jungle') rate.push(`${S.id} sol ${k} ${v}`);
     }
   }
   ok(!rate.length && n > 60, `${n} roulades au bord du vide : personne ne tombe ${rate.join(', ')}`);

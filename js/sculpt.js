@@ -155,7 +155,7 @@ export function devant(R, x, y) {
 }
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const PLANTED = new Set(['idle', 'crouch', 'jumpsquat', 'land', 'attack', 'wave', 'clap', 'dizzy', 'pickup', 'throw', 'respawn', 'cast', 'roar', 'souffle']);
+const PLANTED = new Set(['idle', 'crouch', 'jumpsquat', 'land', 'attack', 'wave', 'clap', 'dizzy', 'pickup', 'throw', 'respawn', 'cast', 'roar', 'souffle', 'nargue']);
 
 // Articulations et visage, déduits de la pose générale P (models.js) et de l'état f
 export function poseSculpt(R, P, f, time) {

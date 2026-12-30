@@ -607,6 +607,61 @@ function air(P, f, time) {
   if (f.djT < 20) P.flip = (f.djT / 20) * Math.PI * 2;
 }
 
+// Le 67 : les deux mains à plat devant soi, l'une monte quand l'autre descend, la tête qui dodeline
+function sixSept(P, t) {
+  const w = Math.sin(t * Math.PI * 4.3);
+  const k = Math.min(1, t * 8);
+  P.brut = k;
+  P.armR = [-0.75 - 0.5 * w * k, 0, -0.38];
+  P.armL = [-0.75 + 0.5 * w * k, 0, 0.38];
+  P.elbR = 0.95;
+  P.elbL = 0.95;
+  P.legR = [0, 0, -0.26];
+  P.legL = [0, 0, 0.26];
+  P.bend = 0.1 * w;
+  P.lean = -0.06;
+  P.head = [-0.1, 0, -0.16 * w];
+  P.y = -0.03 - 0.02 * Math.abs(w);
+  P.tail = [0.35, w * 0.4, 0];
+  P.mine = [0.35, 0, 1, 0.34];
+}
+
+// La danse de l'aura : très calme, les poings qui roulent devant soi, puis un bras qui se tend d'un côté et de l'autre
+function aura(P, t) {
+  const n = t / 0.55; // un geste toutes les demi-secondes
+  const s = Math.floor(n) % 2 ? -1 : 1;
+  const q = Math.floor(n) % 4 >= 2; // deux temps où les poings roulent, deux temps où le bras se tend
+  const u = n % 1;
+  const k = u * u * (3 - 2 * u);
+  const r = n * Math.PI * 2;
+  P.brut = 1;
+  if (q) {
+    const d = Math.min(1, u * 3);
+    const [tend, plie] = s > 0 ? ['R', 'L'] : ['L', 'R'];
+    P[`arm${tend}`] = [-0.5, 0, -s * (0.5 + 1.0 * d)];
+    P[`elb${tend}`] = 1.4 * (1 - d) + 0.08;
+    P[`arm${plie}`] = [-0.75, s * 0.9, s * 0.25];
+    P[`elb${plie}`] = 1.7;
+    P.twist = -0.3 * s * d;
+    P.bend = 0.14 * s * d;
+    P.x = 0.08 * s * d;
+  } else {
+    P.armR = [-0.95 + 0.32 * Math.sin(r), 0.7, -0.12];
+    P.armL = [-0.95 - 0.32 * Math.sin(r), -0.7, 0.12];
+    P.elbR = 1.25 + 0.35 * Math.cos(r);
+    P.elbL = 1.25 - 0.35 * Math.cos(r);
+    P.bend = 0.1 * s * Math.sin(k * Math.PI);
+  }
+  P.legR = [0, 0, -0.3];
+  P.legL = [0, 0, 0.3];
+  P.y = -0.05 - 0.035 * Math.abs(Math.sin(n * Math.PI));
+  P.lean = -0.1;
+  P.head = [-0.14, 0, 0.05 * Math.sin(n * Math.PI)];
+  P.tail = [0.4, Math.sin(n * Math.PI) * 0.4, 0];
+  P.eyes = 0.45;
+  P.mine = [0.5, 0, 0.5, 0];
+}
+
 function hurt(P, f, time) {
   P.lean = -0.45;
   P.head = [-0.3, 0, 0];
@@ -709,6 +764,18 @@ export function animate(R, f, time) {
     }
     case 'air':
       air(P, f, time);
+      if (f.dansEau) {
+        // Il nage : le crawl en avançant, sur place il bat des pieds
+        const v = Math.min(1, Math.abs(f.vx) / 3);
+        const w = time * (5 + 3 * v);
+        P.armR = [-1.6 + Math.sin(w) * (0.6 + 0.9 * v), 0, 0.45 - 0.2 * v];
+        P.armL = [-1.6 + Math.sin(w + Math.PI) * (0.6 + 0.9 * v), 0, -0.45 + 0.2 * v];
+        P.legR = [0.25 * v + Math.sin(w * 1.6) * 0.45, 0, -0.1];
+        P.legL = [0.25 * v - Math.sin(w * 1.6) * 0.45, 0, 0.1];
+        P.lean = 0.1 + 0.6 * v;
+        P.head = [-0.1 - 0.4 * v, 0, Math.sin(w) * 0.06];
+        P.flip = 0;
+      }
       if (f.burnT > 0) {
         // Brûlé : les deux mains sur les fesses, les jambes qui pédalent
         const w = Math.sin(time * 34);
@@ -729,6 +796,17 @@ export function animate(R, f, time) {
       P.legR = [0.45 + w * 0.25, 0, -0.12];
       P.legL = [0.45 - w * 0.25, 0, 0.12];
       P.head = [-0.25, 0, w * 0.04];
+      break;
+    }
+    case 'bulle': {
+      // Dans la bulle : en apesanteur, bras et jambes écartés ; dans l'acide, il gigote
+      const mal = f.sim && f.sim.piscine && f.bulle && f.sim.piscine.files[f.bulle.k].dmg;
+      const w = Math.sin(time * (mal ? 24 : 4));
+      P.armR = [-0.9 + w * 0.25, 0, 1.1];
+      P.armL = [-0.9 - w * 0.25, 0, -1.1];
+      P.legR = [-0.5 + w * 0.2, 0, -0.35];
+      P.legL = [-0.5 - w * 0.2, 0, 0.35];
+      P.head = [mal ? -0.35 : -0.15, w * 0.15, 0];
       break;
     }
     case 'croc': {
@@ -1051,6 +1129,11 @@ export function animate(R, f, time) {
         P.twist = -0.55 * (1 - k);
         P.lean = 0.06 + 0.3 * (1 - k);
       }
+      break;
+    }
+    case 'nargue': {
+      if (f.nargue) aura(P, f.t / 60);
+      else sixSept(P, f.t / 60);
       break;
     }
     case 'pickup': {
