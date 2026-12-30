@@ -1065,7 +1065,7 @@ export class View {
     this.round = S.ronde ? S.ronde.R : 0;
     if (this.fx) this.fx.round = this.round;
     this.ciel = 0; // plage : la scène dont on a mis le ciel
-    for (const o of this.decor.sky) o.visible = !S.lava && !space && !S.plage;
+    for (const o of this.decor.sky) o.visible = !S.lava && !space && !S.plage && !(S.circuit && o.position.y < 12); // au circuit, la prairie prend la place des îles et des nuages bas
     for (const o of this.decor.air) o.visible = !space;
     this.sea.visible = !S.lava && !space && !S.plage; // au volcan, une mer de lave remplace les nuages
     const [x, y, hw, hh] = SHADOW_BOX[S.id] || SHADOW_BOX.arene;

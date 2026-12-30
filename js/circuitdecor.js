@@ -1,10 +1,10 @@
-// Décor du circuit de Maxence, d'après son dessin : la route et le pont troué sur leurs pilotis bleus, le grand virage
-// derrière, la pompe « 30 | 18 » et son tuyau, le tableau R / V, les deux rangs de supporters rouges et verts.
+// Décor du circuit de Maxence, d'après son dessin : la route posée sur la pelouse, le pont troué sur ses pilotis bleus, le grand virage
+// derrière, la pompe « 30 | 18 » et son tuyau, le tableau R / V, les deux rangs d'animaux en maillot rouge ou vert.
 // Tout ce qui est fixe tient en un maillage. Les pièces (voiture, pompe, tableau, tribune) servent aussi à la bibliothèque.
 import * as THREE from '../vendor/three.module.min.js';
-import { objet } from './beau/formes.js';
+import { objet, sapin } from './beau/formes.js';
 import { peinture } from './beau/matieres.js';
-import { merge, paintMat } from './details.js';
+import { FURS, fanGeo, merge, paintMat } from './details.js';
 import { ANNONCE, DEPART, GLOU } from './circuit.js';
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -226,7 +226,7 @@ function makePompe0() {
   };
 }
 
-// Deux rangs de supporters, bras en l'air, rouges et verts mélangés. l : longueur, posés sur y = 0 ; bas : pied des poteaux
+// Deux rangs d'animaux, les mêmes que dans les gradins des autres niveaux, en maillot rouge ou vert ; un sur trois agite un drapeau. l : longueur, posés sur y = 0 ; bas : pied des poteaux
 export const makeTribune = objet(makeTribune0);
 function makeTribune0(l = 60, n = 44, rangs = 2, seed = 91, bas = null) {
   const g = new THREE.Group();
@@ -239,22 +239,31 @@ function makeTribune0(l = 60, n = 44, rangs = 2, seed = 91, bas = null) {
     p.push([BOX, '#eef1f6', [0, y - 0.35, z], [l, 0.7, 1.5]], [BOX, ROUGE, [0, y - 0.02, z + 0.74], [l, 0.2, 0.1]], [BOX, '#c5ccd8', [0, y - 1.2, z - 0.4], [l, 1.1, 0.8]]);
     const b = bas ?? y - 3.9;
     for (let i = 0; i <= l / 6; i++) p.push([CYL, BLEU, [-l / 2 + 0.4 + (i * (l - 0.8)) / Math.floor(l / 6), (y - 0.5 + b) / 2, z], [0.16, y - 0.5 - b, 0.16]]);
-    for (let i = 0; i < n; i++) gens.push({ x: ((i + 0.5) / n - 0.5) * (l - 1) + (R() - 0.5) * 0.4, y, z: z + (R() - 0.5) * 0.3, s: 0.9 + R() * 0.3, p: R() * 6.3, k: R() < 0.5 ? 0 : 1 });
+    for (let i = 0; i < n; i++) gens.push({ x: ((i + 0.5) / n - 0.5) * (l - 1) + (R() - 0.5) * 0.4, y, z: z + (R() - 0.5) * 0.3, s: 1.15 + R() * 0.35, p: R() * 6.3, k: R() < 0.5 ? 0 : 1, a: (R() - 0.5) * 0.5 });
   }
   g.add(ombre(new THREE.Mesh(merge(p), paintMat)));
-  const corps = [
-    [BALL, '#ffffff', [0, 0.55, 0], [0.24, 0.42, 0.2]],
-    [CYL, '#ffffff', [-0.1, 0.16, 0], [0.08, 0.34, 0.08]], [CYL, '#ffffff', [0.1, 0.16, 0], [0.08, 0.34, 0.08]],
-    [CYL, '#ffffff', [-0.33, 0.95, 0], [0.065, 0.55, 0.065], [0, 0, 0.6]], [CYL, '#ffffff', [0.33, 0.95, 0], [0.065, 0.55, 0.065], [0, 0, -0.6]],
-    [BALL, '#ffffff', [0, 1.14, 0], [0.22, 0.23, 0.21]],
-    [PETIT, '#1d1f27', [-0.08, 1.18, 0.19], [0.03, 0.045, 0.02]], [PETIT, '#1d1f27', [0.08, 1.18, 0.19], [0.03, 0.045, 0.02]],
-  ];
-  const m = new THREE.InstancedMesh(merge(corps), peinture({ vertexColors: true }), gens.length);
-  m.frustumCulled = false;
+  const mat = peinture({ vertexColors: true });
   const C = new THREE.Color();
-  gens.forEach((q, i) => m.setColorAt(i, C.set(q.k ? VERT : ROUGE).offsetHSL(0, 0, (q.s - 1.05) * 0.25)));
-  g.add(m);
-  const M = new THREE.Matrix4();
+  const troupe = (geo, liste, couleur) => {
+    const m = new THREE.InstancedMesh(geo, mat, liste.length);
+    m.frustumCulled = false;
+    liste.forEach((q, i) => m.setColorAt(i, C.set(couleur(q, i))));
+    g.add(m);
+    return { m, liste };
+  };
+  const maillot = merge([
+    [BALL, '#ffffff', [0, 0.33, 0], [0.29, 0.26, 0.26]],
+    [new THREE.TorusGeometry(0.19, 0.06, 8, 16), '#ffffff', [0, 0.56, 0.01], 1, [PI / 2, 0, 0]],
+    [BOX, '#ffffff', [0.12, 0.42, 0.25], [0.1, 0.28, 0.04], [0, 0, 0.15]],
+  ]);
+  const drapeau = merge([[CYL, '#ffffff', [0.4, 1.05, 0.05], [0.025, 0.95, 0.025]], [BOX, '#ffffff', [0.7, 1.34, 0.05], [0.58, 0.36, 0.03]]]);
+  const equipe = (q) => (q.k ? VERT : ROUGE);
+  const troupes = [
+    ...[0, 1, 2].map((e) => troupe(fanGeo(e), gens.filter((_, i) => i % 3 === e), (_, i) => FURS[(i * 5 + e * 3) % FURS.length])),
+    troupe(maillot, gens, equipe),
+    troupe(drapeau, gens.filter((_, i) => i % 3 === (i % 2)), equipe),
+  ];
+  const o = new THREE.Object3D();
   const joie = [0, 0];
   return {
     g,
@@ -262,13 +271,18 @@ function makeTribune0(l = 60, n = 44, rangs = 2, seed = 91, bas = null) {
     cheer() { joie[0] = joie[1] = 2.6; },
     update(dt, t) {
       for (const k of [0, 1]) joie[k] = Math.max(0, joie[k] - dt);
-      gens.forEach((q, i) => {
-        const j = Math.min(1, joie[q.k]);
-        const saut = REDUCED ? 0 : abs(sin(t * (3 + 5 * j) + q.p)) * (0.07 + 0.5 * j);
-        M.makeScale(q.s, q.s, q.s).setPosition(q.x, q.y + 0.08 + saut, q.z);
-        m.setMatrixAt(i, M);
-      });
-      m.instanceMatrix.needsUpdate = true;
+      for (const { m, liste } of troupes) {
+        liste.forEach((q, i) => {
+          const j = Math.min(1, joie[q.k]);
+          const v = REDUCED ? 0 : t * (3 + 5 * j) + q.p;
+          o.position.set(q.x, q.y + 0.02 + (REDUCED ? 0 : abs(sin(v)) * (0.07 + 0.5 * j)), q.z);
+          o.rotation.set(0, q.a, REDUCED ? 0 : sin(v * 0.5) * 0.1);
+          o.scale.setScalar(q.s);
+          o.updateMatrix();
+          m.setMatrixAt(i, o.matrix);
+        });
+        m.instanceMatrix.needsUpdate = true;
+      }
     },
   };
 }
@@ -325,18 +339,69 @@ function ruban(courbe, a, b, h, e, n = 70) {
   return g;
 }
 
+// ---------------------------------------------------------------- La pelouse
+const VERTS = ['#6fbf45', '#5fae3b'];
+const TERRE = '#7a5436';
+const doux = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+// Le bord avant de la prairie : au ras de la route, il recule sur les côtés, là où l'on tombe
+const rive = (x) => -4.5 - 5 * doux(14.2, 19, abs(x));
+const sol = (x, z) => -0.4 + doux(24, 62, -z) * (3.2 + 1.5 * sin(x * 0.07 + 1) + 1.1 * sin(x * 0.13 + z * 0.06));
+
+function pelouse(out, R) {
+  // Une nappe de (i, j) vers un point, deux triangles par case
+  const nappe = (nx, nz, f) => {
+    const P = [];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const [A, B, C, D] = [f(i, j), f(i + 1, j), f(i + 1, j + 1), f(i, j + 1)];
+      P.push(...A, ...B, ...C, ...A, ...C, ...D);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  const X = (i) => (i - 50) * 2;
+  const pre = (i, j) => { const x = X(i), a = rive(x), z = a + (-88 - a) * (j / 26) ** 1.4; return [x, sol(x, z), z]; };
+  const tonte = (x) => VERTS[Math.floor(x / 4 + 100) & 1];
+  out.push([nappe(100, 26, pre), tonte, [0, 0, 0], 1, [0, 0, 0], false, 'herbe']);
+  // La tranche de terre, un peu bombée, et son ourlet d'herbe
+  out.push([nappe(100, 5, (i, j) => { const x = X(i); return [x, -0.4 - (5 - j) * 3.4, rive(x) - 0.25 * (5 - j) * (1 + 0.5 * sin(x * 0.9 + j * 2))]; }), TERRE, [0, 0, 0], 1, [0, 0, 0], false, 'terre']);
+  // Sous la route : une motte entière, avec une bande d'herbe devant
+  out.push([BOX, TERRE, [0, -8.7, -1], [28.7, 16, 7.4], [0, 0, 0], false, 'terre']);
+  out.push([BOX, VERTS[0], [0, -0.6, -0.75], [29, 0.56, 7.8], [0, 0, 0], false, 'herbe']);
+  const touffe = (x, y, z, s) => { for (const a of [-0.4, 0, 0.4]) out.push([new THREE.ConeGeometry(0.05, 0.42, 5), a ? '#7fcc52' : '#4f9a34', [x + a * 0.2, y + 0.15 * s, z], s, [0, 0, -a]]); };
+  const fleur = (x, y, z, k) => out.push([PETIT, ['#ffffff', '#ffd23a', '#f58bb4'][k % 3], [x, y + 0.14, z], [0.12, 0.09, 0.12]]);
+  for (let i = 0; i < 26; i++) touffe(-14 + i * 1.12 + R() * 0.5, -0.32, 2.45 + R() * 0.5, 0.8 + R() * 0.4);
+  for (let i = 0; i < 16; i++) fleur(-13.6 + i * 1.8 + R(), -0.32, 2.4 + R() * 0.6, i);
+  for (let i = 0; i < 110; i++) {
+    const x = (R() - 0.5) * 84;
+    const z = rive(x) - 1 - R() * 22;
+    if (i % 3) fleur(x, sol(x, z), z, i); else touffe(x, sol(x, z), z, 1.3 + R() * 0.8);
+  }
+  // Arbres ronds et sapins, derrière les tribunes
+  for (let i = 0; i < 34; i++) {
+    const x = -84 + i * 5.1 + (R() - 0.5) * 3;
+    const z = -44 - R() * 28;
+    const y = sol(x, z);
+    const s = 1.5 + R() * 0.8;
+    if (i % 3 === 0) { sapin(out, x, y, z, s, i, { etages: 4 }); continue; }
+    const v = ['#5fa845', '#74b84e', '#4f9640'][i % 3];
+    out.push([CYL, '#7d5637', [x, y + s, z], [0.22 * s, 2.2 * s, 0.22 * s]]);
+    for (const [a, b, c, q] of [[0, 2.9, 0, 1.25], [0.8, 2.4, 0.2, 0.85], [-0.8, 2.5, 0.1, 0.9]]) out.push([BALL, v, [x + a * s, y + b * s, z + c * s], q * s, [0, i, 0], false, 'feuille']);
+  }
+}
+
 export const makeCircuit = objet(makeCircuit0);
 function makeCircuit0(S) {
   const g = new THREE.Group();
   const D = S.circuit;
   const T = D.trou;
   const R = rng(1204);
-  const [sol, ...ponts] = S.blocks;
+  const [bas, ...ponts] = S.blocks;
   const H = ponts[0].top;
   const solide = [];
-  // ---- La route du bas et ses pilotis, qui plongent dans les nuages
-  route(solide, sol.L, sol.R, 0, 1.9, -4.4, 0.9);
-  for (let i = 0; i < 9; i++) for (const z of [1.1, -3.6]) solide.push([CYL, i % 2 ? BLEU : '#58b9df', [sol.L + 1 + (i * (sol.R - sol.L - 2)) / 8, -5.4, z], [0.24, 9, 0.24]]);
+  // ---- La route du bas, posée sur la pelouse
+  route(solide, bas.L, bas.R, 0, 1.9, -4.4, 0.9);
   // ---- Le pont : deux morceaux, le trou entre les deux
   for (const b of ponts) {
     route(solide, b.L, b.R, H, 1.5, -3.2, b.top - b.bottom);
@@ -366,13 +431,18 @@ function makeCircuit0(S) {
   for (const [x, z] of [[-13.6, -3.6], [-12.6, -3.8], [13.6, -3.6], [12.7, -3.8], [-1.9, -3.7]]) for (let i = 0; i < 3; i++) solide.push([new THREE.TorusGeometry(0.33, 0.16, 8, 16), i === 1 ? '#f4f5f8' : '#23252e', [x + (R() - 0.5) * 0.08, 0.16 + i * 0.3, z], 1, [PI / 2, 0, 0]]);
   for (const [x, z] of [[-10.6, 1.35], [10.9, 1.35], [2.6, 1.4]]) solide.push([new THREE.ConeGeometry(0.17, 0.46, 12), '#ff7a1f', [x, 0.26, z]], [CYL, '#ffffff', [x, 0.28, z], [0.115, 0.08, 0.115]], [BOX, '#ff7a1f', [x, 0.03, z], [0.42, 0.06, 0.42]]);
   g.add(ombre(new THREE.Mesh(merge(solide), paintMat)));
+  const vert = [];
+  pelouse(vert, rng(77));
+  const pre = new THREE.Mesh(merge(vert), paintMat);
+  pre.receiveShadow = true;
+  g.add(pre);
 
   // ---- Au fond : les tribunes, le tableau, les fanions
-  const tribune = makeTribune(66, 46);
+  const tribune = makeTribune(66, 46, 2, 91, -9.3);
   tribune.g.position.set(4, 8.6, -31);
   g.add(tribune.g);
-  const tableau = makeTableau(15);
-  tableau.g.position.set(-11, -4.4, -13);
+  const tableau = makeTableau(11);
+  tableau.g.position.set(-11, -0.4, -13);
   g.add(tableau.g);
 
   // ---- La pompe, sous le pont

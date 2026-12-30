@@ -206,8 +206,8 @@ export function makeMotes(colors, center, box, rise = 1) {
 
 // ---------------------------------------------------------------- Le public
 
-const FURS = ['#e2803a', '#9a6a42', '#f2ece2', '#7bbf5a', '#4a4550', '#9aa4b4', '#efa3b0', '#e8b04c'];
-function fanGeo(kind) {
+export const FURS = ['#e2803a', '#9a6a42', '#f2ece2', '#7bbf5a', '#4a4550', '#9aa4b4', '#efa3b0', '#e8b04c'];
+export function fanGeo(kind) {
   const p = [
     [BALL, '#ffffff', [0, 0.3, 0], [0.26, 0.32, 0.23]],
     [BALL, '#ffffff', [0, 0.74, 0.02], [0.27, 0.25, 0.25]],

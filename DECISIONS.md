@@ -683,3 +683,5 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Le pont est à 4,8 m : à 4,1 m, l'ours et l'éléphant n'avaient qu'une ou deux images pour sauter la voiture du bas. Ils en ont maintenant au moins dix.
 - Pas de musique propre : celle du combat. Sauvegarde d'avant : `sauvegardes/avant-circuit-30-12/`.
 - `outils/test-bouclier.mjs` : limite d'un combat portée de 6 à 8 minutes. Un niveau de plus décale les tirages, et un combat d'ordis faciles à l'arène dure 7 minutes.
+- Tribunes (demande de Jonas) : les bonshommes sont remplacés par les animaux du public des autres niveaux (`fanGeo`, `FURS` de js/details.js), en maillot et écharpe rouges ou verts, un drapeau pour un sur trois.
+- Pelouse (demande de Jonas) : le circuit est posé sur une prairie tondue, avec collines, fleurs et arbres, à la place des nuages et des îles basses. Sur les côtés la prairie recule derrière un ravin de terre : c'est là qu'on tombe, comme avant. Aucune règle du jeu ne change.

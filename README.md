@@ -117,7 +117,7 @@ Une arme lancée exprès touche une fois, puis retombe sans danger et se ramasse
   - **Formule 1** : une toutes les 10 secondes, la rouge sur le pont, la verte sur la route, puis les deux à la fois. Des flèches clignotent 2 s avant du côté où elle arrive. Touché : 9 % et un grand vol plané. On peut sauter par-dessus.
   - **Pompe à essence**, sous le pont : elle tremble, puis crache partout. Une goutte brûle ; par terre, elle reste en feu une seconde et demie. Le pont protège.
   - **Trou du pont** : on saute par là pour monter. On peut aussi passer par les bouts.
-  - Le tableau R / V compte les passages, et les supporters fêtent leur couleur.
+  - Le tableau R / V compte les passages, et les animaux des tribunes, en maillot rouge ou vert, fêtent leur couleur.
 - **Plage aux trois mondes**, d'après trois dessins. On change de scène toutes les 30 secondes.
   - **Plateforme** : elle sort à 22 secondes, avec un compte à rebours avant le départ. Elle s'élève lentement : on peut encore sauter dessus du sol pendant une bonne seconde. La marée monte derrière elle et noie qui reste en bas (une vie).
   - **Vol** : six nuages bien blancs, sur les côtés et sous la plateforme, servent de marches pour remonter. Plus bas, le vide : qui tombe perd une vie, sauf tout à la fin, quand le nouveau monde arrive. On ne s'y noie pas pendant les sept premières secondes.
