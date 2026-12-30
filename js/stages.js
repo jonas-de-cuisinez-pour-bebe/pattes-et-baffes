@@ -389,29 +389,6 @@ const DEFS = [
     respawn: [[-7.5, 15.5], [5.4, 13], [-3, 15.5], [9, 14]],
     cam: { cx: 0, cy: 4.6, keep: null, pull: [0.8, 0.75], minHW: [7, 5.5], minHH: 4, maxD: 66, overview: [-15.6, 15.6, -2.8, 14.4] },
   },
-  {
-    id: 'circuit',
-    name: 'Circuit de Maxence',
-    blurb: 'Une Formule 1 déboule toutes les dix secondes : saute ! La pompe crache de l’essence qui brûle. Pour monter sur le pont, passe par le trou.',
-    blocks: [
-      { L: -14.5, R: 14.5, top: 0, bottom: -0.9, name: 'route' },
-      // Le pont est plein : on ne le traverse pas, on monte par le trou (ou par les bouts)
-      { L: -12.4, R: -2.3, top: 4.8, bottom: 4.2, pont: true, name: 'pont gauche' },
-      { L: 1.3, R: 12.4, top: 4.8, bottom: 4.2, pont: true, name: 'pont droit' },
-    ],
-    plates: [],
-    circuit: {
-      trou: { L: -2.3, R: 1.3 },
-      // La rouge passe sur le pont, la verte en bas ; long : demi-longueur
-      voies: [{ y: 4.8, dir: -1, bord: 12.4, couleur: 'rouge' }, { y: 0, dir: 1, bord: 14.5, couleur: 'verte' }],
-      f1: { v: 23, long: 2.1, haut: 0.9, dmg: 9, up: 5, push: 6.5 },
-      pompe: { x: 5.4, y: 1.55, r: 0.26, dmg: 4, flaque: 3 },
-    },
-    blast: { L: -22.5, R: 22.5, T: 18, B: -10.5 },
-    spawn: [[-7.5, 4.8], [7.5, 4.8], [-5, 0], [10.4, 0]],
-    respawn: [[-6, 9.5], [5, 9.5], [-9, 9.5], [8.4, 9.5]],
-    cam: { cx: 0, cy: 3.4, keep: null, pull: [0.8, 0.75], minHW: [7, 5.5], minHH: 4, maxD: 62, overview: [-14.8, 14.8, -1.8, 9.6] },
-  },
 ];
 
 // ---- Le volcan : parois évasées vers le bas (hauteur, bord intérieur, bord extérieur)

@@ -1671,21 +1671,6 @@ function onEvent(e) {
     case 'feuille':
       audio.sfx(e.type === 'feuille' ? 'rustle' : 'cloche');
       break;
-    // ---- Circuit
-    case 'f1choc':
-      view.f1choc(e);
-      audio.sfx('f1choc');
-      ui.bump(e.f);
-      break;
-    case 'f1passe':
-      view.f1passe(e);
-      audio.sfx('f1passe');
-      break;
-    case 'f1vient':
-    case 'glou':
-    case 'crache':
-      audio.sfx(e.type);
-      break;
     // ---- Mars
     case 'mstab':
     case 'rgo':

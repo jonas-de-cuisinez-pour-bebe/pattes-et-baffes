@@ -37,7 +37,7 @@ try {
     v.showStage('arene');
     return JSON.stringify({ rates: rates.slice(0, 4), n: rates.length, neufs: v.reflets.size - avant });
   })()`));
-  ok(!r.n, `tous les niveaux et trois voyages de la plage sans erreur de dessin ${r.rates.join(' | ')}`);
+  ok(!r.n, `onze niveaux et trois voyages de la plage sans erreur de dessin ${r.rates.join(' | ')}`);
   ok(r.neufs === 0, `aucun reflet recalculé pendant le voyage (${r.neufs})`);
 } catch (e) { ok(false, String(e).slice(0, 300)); }
 c.ferme();

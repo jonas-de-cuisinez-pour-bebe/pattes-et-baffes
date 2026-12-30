@@ -10,7 +10,6 @@ import { Noel } from './cadeaux.js';
 import { Mars } from './mars.js';
 import { Jungle } from './jungle.js';
 import { Montagne } from './montagne.js';
-import { Circuit } from './circuit.js';
 import { Plage } from './plage.js';
 import { Boss } from './boss.js';
 import { satBox, circleBox, clamp } from './geom.js';
@@ -1295,8 +1294,6 @@ export class Sim {
     // Montagne : le dahu, les nuages qui s'évaporent, la plante carnivore
     this.montagne = this.stage.montagne ? new Montagne(this, this.stage) : null;
     if (this.montagne) this.stage = this.montagne.stage;
-    // Circuit : les Formule 1 et la pompe à essence
-    this.circuit = this.stage.circuit ? new Circuit(this, this.stage, this.opts.seed) : null;
     if (players.some((p) => p.team !== undefined)) {
       // En équipes, chacun part de son côté : les rouges à gauche, les bleus à droite
       const places = players.map((_, i) => i).sort((a, b) => this.stage.spawn[a][0] - this.stage.spawn[b][0]);
@@ -1359,7 +1356,6 @@ export class Sim {
     if (this.jungle) this.jungle.step();
     if (this.plage) this.plage.step();
     if (this.montagne) this.montagne.step();
-    if (this.circuit) this.circuit.step();
     if (this.boss) this.boss.step();
     if (this.stage.lava) for (const f of F) if (f.alive && f.state !== 'respawn') f.touchLava();
     if (this.stage.thorns) for (const f of F) if (f.alive && f.state !== 'respawn') f.touchThorns();
