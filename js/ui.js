@@ -244,7 +244,7 @@ export function padsLive(L) {
     for (const c of padEls.chips[id] || []) c.classList.toggle('on', !!arr[+c.dataset.c]);
   }
   for (const k in padEls.cross) padEls.cross[k].classList.toggle('on', !!L.dir[k]);
-  if (padEls.labs.dir) padEls.labs.dir.classList.toggle('on', L.dir.u || L.dir.d || L.dir.l || L.dir.r);
+  if (padEls.labs.dir) padEls.labs.dir.classList.toggle('on', L.bouge);
   for (const c of padEls.chips.dir || []) c.classList.toggle('on', !!L.dirChips[+c.dataset.c]);
 }
 
@@ -631,21 +631,7 @@ export function banner(text, cls = '', ms = 900, sous = '') {
   }, ms + 30);
 }
 
-// La foule scande un nom : il bat dans les deux coins du haut, sur ses quatre cris
-let scandeT = 0;
-export function scande(nom, color) {
-  const e = $('#scande');
-  for (const s of e.children) s.textContent = `${nom} !`;
-  e.style.setProperty('--c', color);
-  e.className = '';
-  void e.offsetWidth;
-  e.className = 'on';
-  clearTimeout(scandeT);
-  scandeT = setTimeout(() => { e.className = ''; }, 4300);
-}
-
 export function clearBanner() {
-  $('#scande').className = '';
   clearTimeout(bannerT);
   $('#banner').className = '';
 }

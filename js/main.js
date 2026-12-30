@@ -745,7 +745,7 @@ function lanceCombat(niveau) {
   G.paused = false;
   G.slowUntil = 0;
   G.acc = 0;
-  audio.music(['volcan', 'foret', 'planete', 'prince', 'noel', 'mars', 'jungle', 'plage', 'montagne'].includes(niveau) ? niveau : niveau === 'piscine' ? 'plage' : 'fight');
+  audio.music(['volcan', 'foret', 'planete', 'prince', 'noel', 'mars', 'jungle', 'plage', 'montagne', 'nuit'].includes(niveau) ? niveau : niveau === 'piscine' ? 'plage' : 'fight');
   savePrefs();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
@@ -1255,15 +1255,17 @@ function padsModel(list, g) {
   const custom = pads.hasCustom(info);
   const cap = G.cap;
   const croixCap = cap && DIR_LABEL[cap.act];
+  const croix = pads.croixKnown(g);
+  const nargue = pads.narguerAvec(g);
   M.title = info.name;
   M.note = custom ? 'Réglage perso, gardé dans ce navigateur pour cette manette.' : pads.padNote(info);
   M.pad = {
     custom,
-    dir: { chips: ['Stick gauche', pads.croixKnown(g) ? 'Croix' : null], cap: croixCap ? `Croix vers ${croixCap}…` : '' },
+    dir: { chips: ['Stick gauche', !croix ? null : pads.croixNargue(g) ? 'Croix, dans les menus' : 'Croix'], cap: croixCap ? `Croix vers ${croixCap}…` : '' },
     rows: pads.ACTIONS.map((a) => ({
       id: a.id,
       label: a.label,
-      chips: bind[a.id].map((b) => pads.bindName(info, b)),
+      chips: (a.id === 'n' ? nargue : bind[a.id]).map((b) => pads.bindName(info, b)),
       cap: cap && cap.act === a.id ? (cap.add ? 'Le bouton à ajouter…' : 'Appuie sur un bouton…') : '',
     })),
   };
@@ -1322,14 +1324,14 @@ function updatePads(dt) {
 // Carte « Manette » de l'écran Commandes, refaite quand on branche une manette ou qu'on change ses boutons
 function updatePadCard() {
   const list = input.padsNow();
-  const sig = `${list.map((g) => `${g.mapping}|${g.id}`).join('§')}#${pads.bindVersion()}`;
+  const sig = `${list.map((g) => `${g.mapping}|${g.id}|${pads.croixNargue(g)}`).join('§')}#${pads.bindVersion()}`;
   if (sig === G.cardSig) return;
   G.cardSig = sig;
   if (!list.length) return ui.setPadCard(null);
   const s = pads.padSummary(list[0]);
   const alt = list.length > 1
     ? `${list.length} manettes branchées, une par joueur. L’icône manette, en haut du choix des combattants, change les boutons.`
-    : 'Stick ou croix pour bouger. L’icône manette, en haut du choix des combattants, change les boutons.';
+    : `${pads.croixNargue(list[0]) ? 'Stick pour bouger, croix pour narguer (vers le bas, la danse de l’aura).' : 'Stick ou croix pour bouger.'} L’icône manette, en haut du choix des combattants, change les boutons.`;
   ui.setPadCard({ name: s.name, text: s.text, alt });
 }
 
@@ -1759,6 +1761,16 @@ function onEvent(e) {
       view.nargue(e);
       audio.sfx('nargue', e);
       break;
+    // ---- Pont des étoiles
+    case 'dissout':
+    case 'evapore':
+    case 'renait':
+    case 'porte':
+    case 'sortie':
+    case 'scintille':
+      view[e.type](e);
+      audio.sfx(e.type, e);
+      break;
     // ---- Piscine
     case 'bulle':
       view.embulle(e);
@@ -1773,6 +1785,10 @@ function onEvent(e) {
       break;
     case 'souffle':
       audio.sfx('souffle', e);
+      break;
+    case 'inspire':
+      view.splash({ ...e, k: 0.2 });
+      audio.sfx('inspire', e);
       break;
     // ---- Plage
     case 'splash':
@@ -1873,7 +1889,6 @@ function foule(sim) {
   const c = sim.fighters[k].c;
   audio.foule('nom', { id: c.id, nom: c.name });
   view.foule(4.4);
-  ui.scande(c.name, G.labels[k].color);
 }
 
 // Un boss se présente avant le compte à rebours : gros plan, il rugit, son nom s'affiche

@@ -416,7 +416,7 @@ const DEFS = [
   {
     id: 'piscine',
     name: 'Piscine aux bulles',
-    blurb: 'Rebondis au bout des plongeoirs gris et sur la tête du plongeur. Les bulles bleues t’emmènent à l’autre bout, les vertes aussi, mais elles piquent ! Dans l’eau tu nages : pas plus de dix secondes, sinon tu te noies.',
+    blurb: 'Rebondis au bout des plongeoirs gris et sur la tête du plongeur. Les bulles bleues t’emmènent à l’autre bout, les vertes aussi, mais elles piquent ! Dans l’eau tu nages : remonte respirer à la surface avant dix secondes, sinon tu te noies.',
     blocks: [
       { L: -15.4, R: -12.8, top: 2.2, bottom: -6.8, name: 'mur' },
       { L: -12.8, R: -9.6, top: -2.6, bottom: -6.8, name: 'marche' },
@@ -469,6 +469,48 @@ const DEFS = [
     spawn: [[-8.8, 8.2], [2, 8.2], [-10, 5], [5, 4.8]],
     respawn: [[-9, 14.5], [-1.4, 13.5], [-4.6, 13.5], [10.7, 13.5]],
     cam: { cx: 0, cy: 3.6, keep: null, pull: [0.8, 0.75], minHW: [7, 5.5], minHH: 4, maxD: 62, overview: [-15.8, 15.8, -11.2, 15.4] },
+  },
+  {
+    id: 'nuit',
+    name: 'Pont des étoiles',
+    blurb: 'Une belle nuit au clair de lune. Entre dans un téléporteur pour ressortir de l’autre côté du monde. Grimpe de nuage en nuage jusqu’aux étoiles, mais ne traîne pas : un nuage disparaît quand on saute dessus !',
+    blocks: [
+      // Le pont continue au-delà des bords : aucun trou où tomber, on perd en sortant du décor
+      { L: -26, R: 26, top: 0, bottom: -0.9, name: 'pont' },
+    ],
+    plates: [
+      // En rouge sur le dessin : le sol des deux téléporteurs
+      { L: -12.7, R: -7.3, y: 2.4 },
+      { L: 11, R: 14, y: 1.8 },
+      // Les traits bleus : l'escalier de nuages
+      { L: -4.1, R: -1.1, y: 2.2 },
+      { L: -1.85, R: 1.15, y: 3.8 },
+      { L: 0.6, R: 3.4, y: 5.3 },
+      { L: 2.8, R: 5.6, y: 6.6 },
+      { L: -0.95, R: 1.25, y: 8.3 },
+      { L: 1.8, R: 4, y: 10.3 },
+    ],
+    nuit: {
+      sur: 19.5, // au-delà, les ordis font demi-tour et aucun objet ne tombe
+      // zone : demi-largeur du milieu, où l'on est emporté ; haut : hauteur du dôme
+      portes: [{ x: -10, y: 2.4, hw: 2.7, haut: 5.1, zone: 1.4 }, { x: 12.5, y: 1.8, hw: 1.5, haut: 3.5, zone: 0.7 }],
+      // va : de combien il se balance ; tour : en combien d'images ; ph : décalage
+      nuages: [
+        { x: -2.6, y: 2.2, va: 1, tour: 420, ph: 0 },
+        { x: -0.35, y: 3.8, va: 0.9, tour: 380, ph: 2.1 },
+        { x: 2, y: 5.3, va: 1, tour: 440, ph: 4 },
+        { x: 4.2, y: 6.6, va: 0.9, tour: 400, ph: 1.1 },
+        { x: 0.15, y: 8.3, va: 1.1, tour: 460, ph: 3.2 },
+        { x: 2.9, y: 10.3, va: 0.9, tour: 420, ph: 5.2 },
+      ],
+      etoiles: [[-2.2, 10.2, 1], [-0.6, 13.3, 0.9], [3.3, 13.6, 1]],
+      lune: [-11.6, 13],
+    },
+    blast: { L: -22.5, R: 22.5, T: 23, B: -10.5 },
+    softTop: true,
+    spawn: [[-5.5, 0], [6.5, 0], [-15.5, 0], [16, 0]],
+    respawn: [[-6, 9.5], [7.5, 9.5], [-14.5, 9.5], [9.5, 11.5]],
+    cam: { cx: 0, cy: 3.8, keep: null, pull: [0.8, 0.75], minHW: [7, 5.5], minHH: 4, maxD: 62, overview: [-15.6, 15.6, -3.6, 14.6] },
   },
 ];
 

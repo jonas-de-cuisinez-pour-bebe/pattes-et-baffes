@@ -401,6 +401,32 @@ export function sfx(name, p = {}) {
       if (p.k) [196, 247, 294, 392].forEach((f, i) => { tone('triangle', f, f, 1.3, 0.13, i * 0.07); tone('sine', f * 2, f * 2, 0.9, 0.05, i * 0.07); });
       else for (let i = 0; i < 6; i++) tone('square', i % 2 ? 660 : 440, i % 2 ? 640 : 460, 0.11, 0.1, i * 0.233);
       break;
+    // ---- Pont des étoiles : tout doux
+    case 'dissout':
+      tone('sine', 520, 390, 0.5, 0.09);
+      noise(0.5, 0.07, 'lowpass', 1200, 400, 0.7);
+      break;
+    case 'evapore':
+      noise(0.4, 0.13, 'bandpass', 900, 2600, 0.8);
+      break;
+    case 'renait':
+      tone('sine', 660, 990, 0.35, 0.04);
+      break;
+    case 'porte':
+      tone('sine', 300, 1500, 0.24, 0.2);
+      tone('triangle', 600, 2400, 0.22, 0.07, 0.03);
+      noise(0.25, 0.1, 'bandpass', 800, 4200, 1.2);
+      break;
+    case 'sortie':
+      tone('sine', 1500, 420, 0.26, 0.18);
+      [784, 1175, 1568].forEach((f, i) => tone('sine', f, f, 0.5, 0.07, 0.05 + i * 0.05));
+      break;
+    // Une étoile touchée tinte, chacune sa note
+    case 'scintille': {
+      const f0 = [1047, 1319, 1568][p.i] || 1047;
+      [1, 1.5, 2, 3].forEach((k, i) => tone('sine', f0 * k, f0 * k, 1.3 - i * 0.2, 0.11 / (1 + i * 0.6), i * 0.06));
+      break;
+    }
     // ---- Piscine
     case 'bulle':
       tone('sine', 260, 720, 0.16, 0.24);
@@ -417,6 +443,10 @@ export function sfx(name, p = {}) {
     case 'souffle':
       tone('triangle', 700, 520, 0.12, 0.24);
       tone('triangle', 700, 520, 0.12, 0.2, 0.16);
+      break;
+    case 'inspire': // il sort la tête de l'eau et reprend son souffle
+      noise(0.36, 0.26, 'bandpass', 650, 2300, 1.2, 0.03);
+      noise(0.14, 0.07, 'highpass', 2600, 4600, 0.7);
       break;
     case 'noyade':
       for (let i = 0; i < 6; i++) tone('sine', 420 - i * 45, 220 - i * 20, 0.1, 0.22, i * 0.09);

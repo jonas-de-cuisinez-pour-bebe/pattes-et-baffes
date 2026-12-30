@@ -1,11 +1,12 @@
 // La piscine (règles, sans rendu), d'après le dessin. Les plongeoirs gris font rebondir (ce sont des « champignons », voir
 // stages.js), le petit bateau va et vient, le plongeur bleu renvoie sur la plaque au-dessus de lui. Qui touche une bulle bleue
-// est emporté à l'autre bout de la file ; les vertes font pareil, mais l'acide pique. On nage dans l'eau, et au bout de dix
-// secondes on se noie. Sous le bassin, un passage au sec : on y descend par la trappe et on en remonte par l'échelle.
+// est emporté à l'autre bout de la file ; les vertes font pareil, mais l'acide pique. On nage dans l'eau, on respire la tête
+// dehors, et au bout de dix secondes sans respirer on se noie. Sous le bassin, un passage au sec : on y descend par la trappe et on en remonte par l'échelle.
 import { circleBox } from './geom.js';
 
 export const SOUFFLE = 600; // images sous l'eau avant la noyade
-const REPRISE = 120; // le temps de reprendre tout son souffle dehors
+const REPRISE = 120; // le temps de reprendre tout son souffle, à la surface ou dehors
+const BOUCHE = 0.75; // à cette part de sa taille : hors de l'eau, il respire (il flotte à 0,62)
 const PRESQUE = 0.4; // en dessous, on prévient à chaque seconde
 const HAUT = 4.6; // vitesses de nage
 const BAS = 5.4;
@@ -88,6 +89,9 @@ export class Piscine {
     const pres = f.y > flotte - 0.25;
     f.airDodged = false;
     f.boostUsed = false;
+    // Il se retourne comme au sol : il regarde où il nage. Pas pendant un coup ni une feinte
+    const dir = (I.r ? 1 : 0) - (I.l ? 1 : 0);
+    if (dir && f.state === 'air') f.facing = dir;
     // À la surface, on saute hors de l'eau ; plus bas, Saut est une brasse
     if (f.djT > 14) f.jumpsLeft = pres ? f.c.jumps : 0;
     if (f.djT < 14 && f.vy > HAUT) return;
@@ -104,6 +108,8 @@ export class Piscine {
     for (const f of this.sim.fighters) {
       if (!f.alive || f.state === 'respawn') {
         f.dansEau = false;
+        f.tete = true;
+        f.sousT = 0;
         continue;
       }
       if (f.bulleCd > 0 && f.state !== 'bulle') f.bulleCd--;
@@ -121,12 +127,17 @@ export class Piscine {
       const v = Math.abs(f.vy + f.ky);
       if (f.y > E.y - 2.5) this.sim.ev('splash', f, { x: f.x, y: E.y, k: clamp(v / 22, 0.15, 0.8) });
     }
-    if (!eau) {
+    // Au fond, on marche au ralenti
+    if (eau && f.grounded) f.vx = clamp(f.vx, -f.c.run * 0.5, f.c.run * 0.5);
+    // La tête dehors, il respire : hors de l'eau, ou en flottant à la surface
+    const tete = !eau || f.y + f.h * BOUCHE > E.y;
+    if (tete && f.sousT > 90 && f.souffle < 0.7 && f.state !== 'bulle') this.sim.ev('inspire', f, { x: f.x, y: E.y });
+    f.tete = tete;
+    f.sousT = tete ? 0 : f.sousT + 1;
+    if (tete) {
       f.souffle = Math.min(1, f.souffle + 1 / REPRISE);
       return;
     }
-    // Au fond, on marche au ralenti
-    if (f.grounded) f.vx = clamp(f.vx, -f.c.run * 0.5, f.c.run * 0.5);
     const n = Math.ceil((f.souffle * SOUFFLE) / 60);
     f.souffle -= 1 / SOUFFLE;
     const reste = Math.ceil((f.souffle * SOUFFLE) / 60 - 1e-6);

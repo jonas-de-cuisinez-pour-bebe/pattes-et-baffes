@@ -51,7 +51,7 @@ I.attachInput();
 const tap = (code) => { ecoute.keydown({ code, key: code, preventDefault() {} }); };
 const lache = (code) => ecoute.keyup({ code, preventDefault() {} });
 const qui = (code) => { tap(code); const r = [0, 1, 2, 3].filter((p) => { const i = I.readPlayer(p); return i.l || i.r || i.a; }); lache(code); for (let p = 0; p < 4; p++) I.readPlayer(p); return r.join(); };
-const quiPad = (k) => { manettes[k].buttons[14].pressed = true; I.pollPads(); const r = [0, 1, 2, 3].filter((p) => I.readPlayer(p).l).join(); manettes[k].buttons[14].pressed = false; I.pollPads(); for (let p = 0; p < 4; p++) I.readPlayer(p); return r; };
+const quiPad = (k) => { manettes[k].axes[0] = -1; I.pollPads(); const r = [0, 1, 2, 3].filter((p) => I.readPlayer(p).l).join(); manettes[k].axes[0] = 0; I.pollPads(); for (let p = 0; p < 4; p++) I.readPlayer(p); return r; };
 const vide = () => { const L = []; let e; while ((e = I.nextMenuEvent())) L.push(e); return L; };
 I.pollPads(); I.setHumains([0], false);
 ok(qui('KeyA') === '0' && qui('ArrowLeft') === '0', 'seul : tout le clavier au joueur 1');

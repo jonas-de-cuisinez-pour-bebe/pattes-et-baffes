@@ -33,7 +33,7 @@ export const makeBateau = objet(makeBateau0);
 function makeBateau0(hw = 2.6) {
   const g = new THREE.Group();
   const p = [];
-  // La coque : plus étroite en bas, comme sur le dessin
+  // La coque : plus étroite en bas, comme sur le dessin. En retrait sous le pont : qui nage à la surface passe devant elle
   const forme = new THREE.Shape();
   forme.moveTo(-hw, 0);
   forme.quadraticCurveTo(-hw * 0.82, -1.1, -hw * 0.5, -1.9);
@@ -41,10 +41,10 @@ function makeBateau0(hw = 2.6) {
   forme.quadraticCurveTo(hw * 0.82, -1.1, hw, 0);
   forme.closePath();
   const coque = new THREE.ExtrudeGeometry(forme, { depth: 1.5, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.16, bevelSegments: 3, curveSegments: 10 });
-  p.push([coque, (x, y) => (y > -0.42 ? '#ffffff' : y > -1.35 ? MARINE : '#16267a'), [0, -0.12, -0.78]]);
-  p.push([BOX, '#e3b06a', [0, -0.05, 0], [2 * hw - 0.1, 0.1, 1.66]]);
-  for (let i = 1; i < 9; i++) p.push([BOX, '#b98444', [-hw + (i * 2 * hw) / 9, 0.003, 0], [0.04, 0.012, 1.62]]);
-  for (const x of [-1.15, -0.25, 1.15]) p.push([new THREE.TorusGeometry(0.25, 0.07, 10, 22), '#ffffff', [x, -0.86, 0.96]], [CYL, PALE, [x, -0.86, 0.9], [0.23, 0.08, 0.23], [PI / 2, 0, 0]]);
+  p.push([coque, (x, y) => (y > -0.42 ? '#ffffff' : y > -1.35 ? MARINE : '#16267a'), [0, -0.12, -1.63]]);
+  p.push([BOX, '#e3b06a', [0, -0.05, -0.43], [2 * hw - 0.1, 0.1, 2.52]]);
+  for (let i = 1; i < 9; i++) p.push([BOX, '#b98444', [-hw + (i * 2 * hw) / 9, 0.003, -0.43], [0.04, 0.012, 2.48]]);
+  for (const x of [-1.15, -0.25, 1.15]) p.push([new THREE.TorusGeometry(0.25, 0.07, 10, 22), '#ffffff', [x, -0.86, 0.11]], [CYL, PALE, [x, -0.86, 0.05], [0.23, 0.08, 0.23], [PI / 2, 0, 0]]);
   // Le mât est derrière les combattants
   p.push([CYL, '#f3f5f9', [0, 1.9, -0.72], [0.075, 3.9, 0.075]], [BALL, '#ffcf3a', [0, 3.92, -0.72], 0.15], [CYL, '#f3f5f9', [0, 0.95, -0.72], [0.05, 2.3, 0.05], [0, 0, PI / 2]]);
   g.add(ombre(new THREE.Mesh(merge(p), paintMat)));

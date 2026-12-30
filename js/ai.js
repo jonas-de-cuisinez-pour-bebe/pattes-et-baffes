@@ -81,9 +81,9 @@ function input(ai, me, sim) {
     ai.prev = { ...EMPTY, j: 1 };
     return { ...EMPTY, j: 1, pl: 0, pr: 0, pu: 0, pd: 0, pa: 0, pj: 1, pt: 0, pb: 0 };
   }
-  if (me.state === 'bulle') ai.prev = { ...EMPTY };
-  if (me.state === 'croc' || me.state === 'bulle') return { ...EMPTY, pl: 0, pr: 0, pu: 0, pd: 0, pa: 0, pj: 0, pt: 0, pb: 0 };
-  if (sim.noel || sim.mars || sim.plage) {
+  if (me.state === 'bulle' || me.state === 'porte') ai.prev = { ...EMPTY };
+  if (me.state === 'croc' || me.state === 'bulle' || me.state === 'porte') return { ...EMPTY, pl: 0, pr: 0, pu: 0, pd: 0, pa: 0, pj: 0, pt: 0, pb: 0 };
+  if (sim.noel || sim.mars || sim.plage || sim.nuit) {
     // Le cadeau visé vient d'exploser, ou la fusée est partie : on change de plan
     const S = sim.stage.surf;
     if (ai.hop >= 0 && S[ai.hop].off) ai.hop = -1;
@@ -102,6 +102,7 @@ function input(ai, me, sim) {
   if (sim.montagne) montagneAfter(ai, me, sim, out);
   else if (sim.stage.mushrooms) mushAfter(ai, me, sim, out);
   if (sim.piscine) piscineAfter(ai, me, sim, out);
+  if (sim.nuit) nuitAfter(ai, me, sim, out);
   guardAfter(ai, me, sim, out);
   const p = ai.prev;
   const res = {
@@ -524,6 +525,12 @@ export function buildGraph(S, c) {
       const f = hopFrames(S, c, A, B, 0.9);
       if (f > 0) adj[A.i].push([B.i, 1 + f / 60]);
     }
+  }
+  // Pont des étoiles : d'un téléporteur à l'autre, c'est tout près
+  if (S.nuit) {
+    const [a, b] = S.nuit.portes.map((p) => S.surf.find((s) => s.soft && !s.nuage && p.x > s.L && p.x < s.R).i);
+    adj[a].push([b, 1.2]);
+    adj[b].push([a, 1.2]);
   }
   return adj;
 }
@@ -1224,8 +1231,11 @@ function montagneAfter(ai, me, sim, out) {
 // Circuit : sauter par-dessus la Formule 1, s'écarter de la pompe qui gargouille, ne jamais sortir du décor
 function circuitAfter(ai, me, sim, out) {
   circuitPense(ai, me, sim, out);
-  // La route n'a pas de bord : on prévoit où l'élan mène, et on revient avant la sortie
-  const S = sim.circuit.D.sur;
+  demiTour(me, sim.circuit.D.sur, out);
+}
+
+// Une route sans bord : on prévoit où l'élan mène, et on revient avant la sortie
+function demiTour(me, S, out) {
   const x = me.x + (me.vx * Math.abs(me.vx)) / 92 + (me.grounded ? 0 : me.vx * 0.15);
   const cote = Math.sign(me.x);
   if (x * cote > S) {
@@ -1265,7 +1275,23 @@ function circuitPense(ai, me, sim, out) {
   if (v && flaques.some((p) => (p.x - me.x) * v > 0 && (p.x - me.x) * v < 1.7) && roll(ai, sim, 'flaque', P.n * 40 + (Math.floor(sim.frame / 60) % 40), ai.p.avoid)) out.j = ai.prev.j ? 0 : 1;
 }
 
-// Piscine : dans l'eau, on nage vers la sortie la plus proche avant de manquer d'air. Du côté du passage, les bulles
+// Pont des étoiles : pour passer d'un téléporteur à l'autre, se tenir au milieu ; juste après un voyage, en sortir d'abord.
+// Sans raison de voyager, on ne traîne pas au milieu.
+function nuitAfter(ai, me, sim, out) {
+  const G = sim.nuit;
+  const p = me.grounded && G.portes.find((q) => q.s.i === me.gnd);
+  if (p && (me.state === 'idle' || me.state === 'run' || me.state === 'crouch') && ai.hop === G.portes[1 - p.i].s.i) {
+    const sort = me.porteDe === p.i;
+    const cote = me.x < p.x ? -1 : 1;
+    const dx = sort ? cote : p.x - me.x;
+    out.a = out.u = out.d = out.j = out.t = out.b = out.l = out.r = 0;
+    ai.nav = -1;
+    if (sort || Math.abs(dx) > 0.3) out[dx > 0 ? 'r' : 'l'] = 1;
+  }
+  demiTour(me, G.D.sur, out);
+}
+
+// Piscine : dans l'eau, on remonte respirer avant de manquer d'air, et l'on nage vers la sortie la plus proche. Du côté du passage, les bulles
 // bleues ramènent en haut ; l'acide, on s'en écarte.
 const SORTIES = [-11.6, 10.9];
 function piscineAfter(ai, me, sim, out) {
@@ -1279,11 +1305,15 @@ function piscineAfter(ai, me, sim, out) {
   if (me.dansEau) {
     ai.nav = -1;
     ai.hop = -1;
+    ai.bain = (ai.bain || 0) + 1;
     if (me.state === 'attack') return;
-    // L'adversaire est là aussi : on se bat, tant qu'on a du souffle
+    // L'adversaire est là aussi : on se bat, tant qu'on a du souffle ; à court d'air, on remonte le reprendre d'abord.
+    // Au bout de six secondes de bain on sort : dans l'eau, les coups n'envoient pas assez loin pour finir un combat
+    if (me.souffle < { 1: 0.35, 2: 0.5, 3: 0.55 }[ai.level]) ai.apnee = true;
+    else if (me.souffle > 0.9) ai.apnee = false;
     const la = o && o.dansEau && Math.abs(o.x - me.x) < 6;
     out.a = out.u = out.d = out.j = out.t = out.b = 0;
-    if (la && me.souffle > { 1: 0.35, 2: 0.5, 3: 0.55 }[ai.level]) {
+    if (la && ai.bain < 360 && (!ai.apnee || (me.tete && o.tete))) {
       const dx = o.x - me.x;
       const dy = o.y - me.y;
       press(Math.abs(dx) > me.reach * 0.8 ? dx : 0);
@@ -1307,6 +1337,7 @@ function piscineAfter(ai, me, sim, out) {
     } else if (Math.abs(dx) < (but === G.bateau.x ? 2 : 1.2) && !ai.prev.j) out.j = 1;
     return;
   }
+  ai.bain = 0;
   const pleine = !me.grounded && me.state === 'air';
   // Pas de saut dans la file verte
   if (me.x > 12.6 && me.y > 0.3 && !out.a) {
@@ -1727,7 +1758,7 @@ function seekItem(ai, me, opp, sim, out) {
     ai.itemLook = P.react;
     const od = opp && opp.alive ? Math.hypot(opp.x - me.x, opp.y - me.y) : Infinity;
     let bd = Infinity;
-    const S0 = sim.circuit && sim.circuit.D.sur; // hors de portée : trop près de la sortie
+    const S0 = (sim.circuit || sim.nuit)?.D.sur; // hors de portée : trop près de la sortie
     for (const i of sim.items) {
       if (i.state !== 'ground' || i.life > GROUND_LIFE - 50 || (S0 && Math.abs(i.x) > S0)) continue;
       const d = Math.hypot(i.x - me.x, i.y - me.y);

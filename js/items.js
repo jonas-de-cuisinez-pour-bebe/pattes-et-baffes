@@ -82,11 +82,11 @@ function spawnTick(sim) {
   if (sim.items.filter((i) => i.state !== 'swarm').length >= MAX_ITEMS) return;
   const S = sim.stage;
   let total = 0;
-  for (const s of S.surf) if (!s.hot && !s.off && !s.star && !s.eau && (!s.mode || s.mode === 'ok')) total += s.R - s.L;
+  for (const s of S.surf) if (!s.hot && !s.off && !s.star && !s.eau && !s.nuage && (!s.mode || s.mode === 'ok')) total += s.R - s.L;
   let pick = sim.rng() * total;
   let s = S.surf[S.surf.length - 1];
   for (const q of S.surf) {
-    if (q.off || q.star || q.eau || (q.mode && q.mode !== 'ok')) continue;
+    if (q.off || q.star || q.eau || q.nuage || (q.mode && q.mode !== 'ok')) continue;
     if (q.hot) continue; // pas d'objet sur une plaque que la lave recouvre
     pick -= q.R - q.L;
     if (pick <= 0) {
@@ -98,7 +98,8 @@ function spawnTick(sim) {
   let x = s.L + 0.6 + sim.rng() * Math.max(0, s.R - s.L - 1.2);
   if (sim.ronde) x = sim.ronde.itemX(x);
   if (sim.plage) x = sim.plage.itemX(s, x);
-  if (sim.circuit) x = Math.max(-S.circuit.sur, Math.min(S.circuit.sur, x));
+  const sur = (S.circuit || S.nuit)?.sur;
+  if (sur) x = Math.max(-sur, Math.min(sur, x));
   addItem(sim, kind, x, s.y + 7, 'fall', s.i);
   sim.ev('ispawn', null, { x, y: s.y, kind });
 }

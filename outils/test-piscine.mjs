@@ -104,19 +104,93 @@ for (const [k, n] of [[0, 'bleue'], [1, 'verte']]) {
 {
   const s = mk();
   const f = pose(s, 7, -1.5);
-  const E = press(s, {}, 640);
+  const E = press(s, { d: 1 }, 640);
   const K = E.find((e) => e.type === 'ko'), S = E.find((e) => e.type === 'splash');
-  ok(K && f.stocks === 2 && Math.abs((K.i - S.i) / 60 - 10) < 0.1, `noyé au bout de ${((K.i - S.i) / 60).toFixed(1)} s, une vie de moins`);
+  ok(K && f.stocks === 2 && Math.abs((K.i - S.i) / 60 - 10) < 0.1, `sous l'eau, noyé au bout de ${((K.i - S.i) / 60).toFixed(1)} s, une vie de moins`);
   ok(nb(E, 'souffle') === 4 && nb(E, 'noyade') === 1, `prévenu avant (${E.filter((e) => e.type === 'souffle').map((e) => e.n)})`);
 }
 {
   const s = mk();
-  const f = pose(s, -11, -1);
-  press(s, {}, 480);
+  const f = pose(s, -11, -2.4);
+  press(s, { d: 1 }, 480);
   const bas = f.souffle;
   pose(s, -14, 2.2, true); f.souffle = bas;
   press(s, {}, 125);
   ok(bas < 0.25 && f.souffle === 1, 'dehors, on reprend tout son souffle en deux secondes');
+}
+{
+  // Se retourner en nageant
+  const rate = [];
+  for (const c of ROSTER) for (const y of [-3, -c.h * 0.62]) {
+    const s = mk(c.id);
+    const f = pose(s, -4, y);
+    const vu = [];
+    for (const [k, d] of [['l', -1], ['r', 1], ['l', -1]]) {
+      press(s, { [k]: 1 }, 2);
+      vu.push(f.facing === d);
+      press(s, { [k]: 1 }, 30);
+      vu.push(f.vx * d > 1 && f.dansEau);
+    }
+    if (vu.includes(false)) rate.push(`${c.name} ${y.toFixed(1)} ${vu}`);
+  }
+  ok(!rate.length, `chacun se retourne aussitôt en nageant, au fond comme à la surface ${rate}`);
+  const s = mk();
+  let f = pose(s, -4, -3);
+  press(s, {}, 4); press(s, { a: 1 }, 2);
+  const coup = f.state;
+  press(s, { l: 1 }, 3);
+  ok(coup === 'attack' && f.state === 'attack' && f.facing === 1, 'pas au milieu d’un coup');
+  press(s, { l: 1 }, 60);
+  ok(f.facing === -1, 'mais dès qu’il est fini');
+  f = pose(s, -4, 6); press(s, { l: 1 }, 6);
+  ok(f.facing === 1 && !f.grounded, 'en l’air, rien ne change : on garde son sens');
+}
+{
+  // Respirer à la surface
+  const rate = [], temps = [];
+  for (const c of ROSTER) {
+    const s = mk(c.id);
+    let f = pose(s, -4, -c.h * 0.62);
+    let mini = 1;
+    press(s, {}, 1800, () => { mini = Math.min(mini, f.souffle); });
+    if (f.stocks < 3 || mini < 0.95 || !f.dansEau) rate.push(`${c.name} flotte : ${f.stocks} vies, souffle ${mini.toFixed(2)}`);
+    f = pose(s, -4, -3);
+    press(s, { d: 1 }, 420);
+    const bas = f.souffle;
+    let n = 0, t = 0;
+    const E = press(s, { u: 1, j: 1 }, 130, () => { if (f.tete && t < 1) { n++; t = f.souffle; } });
+    // Il remonte, sort la tête, et retrouve tout son air sans sortir de l'eau
+    const F = press(s, {}, 130, () => { if (f.tete && t < 1) { n++; t = f.souffle; } });
+    temps.push(n / 60 / (1 - bas));
+    if (bas > 0.35 || f.souffle < 1 || nb([...E, ...F], 'inspire') < 1 || f.stocks < 3) rate.push(`${c.name} remonte : ${bas.toFixed(2)} puis ${f.souffle.toFixed(2)}, ${nb([...E, ...F], 'inspire')} inspirations`);
+  }
+  ok(!rate.length, `à la surface, chacun respire : trente secondes à flotter sans se noyer, et après une plongée tout son air revient ${rate.join(' ; ')}`);
+  ok(Math.max(...temps) < 2.6, `tout le souffle en ${Math.min(...temps).toFixed(1)} à ${Math.max(...temps).toFixed(1)} s`);
+  const s = mk();
+  const f = pose(s, -4, -3);
+  const E = press(s, { d: 1 }, 330).concat(press(s, { u: 1, j: 1 }, 60), press(s, {}, 90));
+  ok(nb(E, 'inspire') === 1 && f.souffle === 1, 'il reprend sa respiration une seule fois, pas à chaque vaguelette');
+}
+{
+  // L'ordi va chercher celui qui flotte sans fin, et sort respirer
+  const rien = [], noye = [], gagne = [];
+  for (const lv of [1, 2, 3]) for (let g = 0; g < 6; g++) {
+    const c = ROSTER[(g * 3 + lv) % ROSTER.length];
+    const s = new Sim([{ char: ROSTER[g].id }, { char: c.id }], { stage: 'piscine', seed: g * 17 + lv, stocks: 3 });
+    const ai = createAI(lv);
+    s.fighters[0].reset(g % 2 ? -4 : 6, -1, 1, false);
+    let max = 0, i = 0, dernier = 0;
+    for (; i < 60 * 90 && s.fighters[0].stocks === 3 && s.fighters[1].stocks === 3; i++) {
+      s.step([NOINPUT, aiInput(ai, s.fighters[1], s)]);
+      const p = s.fighters[0].pct;
+      if (p > max) { max = p; dernier = i; }
+      if (s.events.some((e) => e.type === 'noyade' && e.f === 1)) noye.push(`${c.name} ${lv}`);
+    }
+    if (max < 20) rien.push(`${c.name} niveau ${lv} : ${max.toFixed(0)} %`);
+    if (s.fighters[0].stocks < 3) gagne.push(i / 60);
+  }
+  ok(!rien.length && !noye.length, `l'ordi frappe un joueur qui flotte sans bouger ${rien} ${noye.length ? `noyés : ${noye}` : ''}`);
+  console.log(`     il le met K.-O. ${gagne.length} fois sur 18 en 90 s (${gagne.map((v) => v.toFixed(0)).join(', ')} s)`);
 }
 {
   const rate = [];

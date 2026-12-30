@@ -12,6 +12,7 @@ import { Jungle } from './jungle.js';
 import { Montagne } from './montagne.js';
 import { Circuit } from './circuit.js';
 import { Piscine } from './piscine.js';
+import { Nuit } from './nuit.js';
 import { Plage } from './plage.js';
 import { Boss } from './boss.js';
 import { satBox, circleBox, clamp } from './geom.js';
@@ -153,8 +154,10 @@ class Fighter {
       fuel: 1, flying: false, rideCd: 0, sunCd: 0, rideSide: 1, rideY: 0,
       // Jungle : liane tenue et place dessus, délais avant de la reprendre, enfoncement dans le sable (1 : avalé)
       vine: -1, vineR: 0, vinePush: 0, vineCd: 0, vineOld: 0, sink: 0, sandy: false, zapT: 0,
-      // Piscine : souffle qui reste (0 : noyé), bulle qui l'emporte, délai avant d'être repris
-      souffle: 1, dansEau: false, bulle: null, bulleCd: 0, nargue: 0,
+      // Piscine : souffle qui reste (0 : noyé), tête hors de l'eau, images passées dessous, bulle qui l'emporte, délai avant d'être repris
+      souffle: 1, dansEau: false, tete: true, sousT: 0, bulle: null, bulleCd: 0, nargue: 0,
+      // Pont des étoiles : voyage en cours, téléporteur d'où l'on vient de sortir, délai avant de repartir
+      porte: null, porteDe: -1, porteCd: 0,
       // Bouclier et esquive
       shield: SHIELD, shieldT: 0, dodgeCd: 0, dodgeDir: 0, dodgeAir: false, airDodged: false,
       reach: this.baseReach, reachJab: this.baseReachJab,
@@ -339,6 +342,7 @@ class Fighter {
     if (this.state === 'ride') return this.sim.mars.ride(this, I);
     if (this.state === 'croc') return; // dans la bouche du poisson
     if (this.state === 'bulle') return this.sim.piscine.voyage(this);
+    if (this.state === 'porte') return this.sim.nuit.voyage(this);
     if (this.state === 'ladder' && this.stLadder(I)) return;
     if (this.state === 'vine' && this.sim.jungle.hang(this, I)) return;
     this.act(I);
@@ -406,7 +410,7 @@ class Fighter {
       }
       if (this.bufT > 0 && this.useThrowKey(I, dir)) return;
       if (I.pn && !(this.bufA > 0 || this.bufJ > 0)) {
-        this.nargue = I.d ? 1 : 0;
+        this.nargue = I.d || I.n === 2 ? 1 : 0; // 2 : le bas de la croix d'une manette
         this.setState('nargue');
         this.ev('nargue', { k: this.nargue });
         return;
@@ -1325,6 +1329,9 @@ export class Sim {
     // Piscine : la nage, le bateau, les files de bulles
     this.piscine = this.stage.piscine ? new Piscine(this, this.stage) : null;
     if (this.piscine) this.stage = this.piscine.stage;
+    // Pont des étoiles : les nuages, les téléporteurs
+    this.nuit = this.stage.nuit ? new Nuit(this, this.stage) : null;
+    if (this.nuit) this.stage = this.nuit.stage;
     if (players.some((p) => p.team !== undefined)) {
       // En équipes, chacun part de son côté : les rouges à gauche, les bleus à droite
       const places = players.map((_, i) => i).sort((a, b) => this.stage.spawn[a][0] - this.stage.spawn[b][0]);
@@ -1389,6 +1396,7 @@ export class Sim {
     if (this.montagne) this.montagne.step();
     if (this.circuit) this.circuit.step();
     if (this.piscine) this.piscine.step();
+    if (this.nuit) this.nuit.step();
     if (this.boss) this.boss.step();
     if (this.stage.lava) for (const f of F) if (f.alive && f.state !== 'respawn') f.touchLava();
     if (this.stage.thorns) for (const f of F) if (f.alive && f.state !== 'respawn') f.touchThorns();

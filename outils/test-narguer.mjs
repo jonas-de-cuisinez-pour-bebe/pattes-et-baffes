@@ -4,7 +4,6 @@ const ok = (c, m) => { console.log(`${c ? 'OK  ' : 'RATÉ'} ${m}`); if (!c) bad+
 const ecoute = {};
 globalThis.window = { addEventListener: (t, f) => { ecoute[t] = f; } };
 globalThis.document = { addEventListener() {}, hidden: false };
-const bouton = (i, on) => { pads[0].buttons[i].pressed = on; };
 let pads = [];
 Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => pads, language: 'fr' }, configurable: true });
 const garde = {};
@@ -57,19 +56,77 @@ const mk = (stage = 'arene', char = 'lion') => { const s = new Sim([{ char }, { 
   }
   ok(!rate.length, `chaque animal, dans chaque niveau ${rate}`);
 }
+// ---- Le clavier, puis les manettes. Un réglage de 8BitDo fait avant que la croix nargue attend dans le navigateur
+const STORE = 'pattes-et-baffes-manettes';
+const B = (i) => ({ k: 'b', i });
+garde[STORE] = JSON.stringify({ '2dc8:301b|bitdo': { j: [B(0)], a: [B(1)], t: [B(6)], b: [B(8)], n: [B(10), B(14)], p: [B(11)] } });
+const manette = (index, id, mapping, axes) => ({ index, id, connected: true, mapping, axes, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
+const branche = (g) => { pads = [g]; input.pollPads(); input.setHumains([0], false); input.readPlayer(0); };
+// Ce que reçoit le joueur 1 quand on tient (n images) un bouton, ou une position des sticks et de la croix
+const pose = (x, on) => { if (typeof x === 'number') pads[0].buttons[x].pressed = on; else for (const [i, v, repos = 0] of x) pads[0].axes[i] = on ? v : repos; };
+const lit = (x, n = 1) => {
+  pose(x, true);
+  let q;
+  for (let i = 0; i < n; i++) { input.pollPads(); q = input.readPlayer(0); }
+  pose(x, false); input.pollPads(); input.readPlayer(0);
+  return q;
+};
+const bouge = (q) => q.l || q.r || q.u || q.d || q.j;
 {
   input.attachInput();
   const touche = (code) => { ecoute.keydown({ code, key: '', preventDefault() {} }); const r = [0, 1].map((p) => input.readPlayer(p)); ecoute.keyup({ code, preventDefault() {} }); [0, 1].map((p) => input.readPlayer(p)); return r; };
   input.setHumains([0, 1], false);
   let r = touche('KeyR'); ok(r[0].pn && !r[1].pn, 'R : joueur 1');
   r = touche('KeyP'); ok(r[1].pn && !r[0].pn, 'P : joueur 2');
-  pads = [{ index: 0, id: 'Xbox', connected: true, mapping: 'standard', axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }];
-  const lit = (i) => { bouton(i, true); input.pollPads(); const q = input.readPlayer(0); bouton(i, false); input.pollPads(); input.readPlayer(0); return q; };
-  ok(lit(8).pn && lit(11).pn && !lit(0).pn, 'manette : Select ou R3');
+}
+const [HAUT, BAS, GAUCHE, DROITE] = [12, 13, 14, 15];
+{
+  branche(manette(0, 'Xbox', 'standard', [0, 0]));
+  ok([HAUT, BAS, GAUCHE, DROITE].every((i) => { const q = lit(i); return q.pn && !bouge(q); }), 'manette : la croix nargue, et ne fait plus ni bouger ni sauter');
+  ok(lit(BAS).n === 2 && [HAUT, GAUCHE, DROITE].every((i) => lit(i).n === 1), 'vers le bas, la danse de l’aura ; ailleurs, le 67');
+  ok(![0, 8, 11].some((i) => lit(i).pn), 'Select et le clic du stick droit ne narguent plus');
+  ok(lit([[0, 1]]).pr && lit([[0, -1]]).pl && lit([[1, -1]]).pj && lit([[1, 1]]).pd && !lit([[0, 1]]).pn, 'on se déplace au stick');
+  for (const [i, k] of [[GAUCHE, 0], [BAS, 1]]) {
+    const s = mk('foret');
+    const f = s.fighters[0];
+    s.step([lit(i)]);
+    ok(f.state === 'nargue' && f.nargue === k, `dans un combat, croix ${k ? 'vers le bas : l’aura' : 'à gauche : le 67'}`);
+  }
+  while (input.nextMenuEvent());
+  pose(GAUCHE, true); input.pollPads();
+  ok(input.nextMenuEvent()?.type === 'left' && input.direction(0).x === -1, 'dans les menus et au choix des combattants, la croix navigue toujours');
+  pose(GAUCHE, false); input.pollPads();
+  // Réglages
   const info = pm.padInfo(pads[0]);
-  garde['pattes-et-baffes-manettes'] = '{}';
-  pm.bindTo(info, 'j', { k: 'b', i: 8 });
-  ok(!pm.bindingsOf(info).n.some((b) => b.i === 8) && pm.bindingsOf(info).n.length === 1, 'un bouton repris par une autre action quitte Narguer');
+  pm.bindTo(info, 'n', B(8), true);
+  ok(lit(8).pn && lit(HAUT).pn, '« + » ajoute un bouton à la croix');
+  pm.bindTo(info, 'j', B(8));
+  ok(!lit(8).pn && lit(8).pj && lit(HAUT).pn, 'un bouton repris par une autre action quitte Narguer');
+  pm.bindTo(info, 't', B(HAUT));
+  ok(lit(HAUT).pt && !lit(HAUT).pn && lit(GAUCHE).pn, 'une direction donnée à Lancer ne nargue plus, les autres si');
+  pm.bindTo(info, 'n', B(8));
+  ok(lit(8).pn && lit(GAUCHE).l && !lit(GAUCHE).pn, 'Narguer sur un autre bouton : la croix fait bouger de nouveau');
+  pm.bindTo(info, 'n', B(DROITE));
+  ok(lit(GAUCHE).pn && !bouge(lit(GAUCHE)) && pm.namesOf(info, 'n').join() === 'Croix', '« Changer », puis une direction : toute la croix nargue');
+  ok(JSON.parse(garde[STORE])[info.key].n[0].k === 'c', 'et c’est gardé');
+}
+{
+  // La 8BitDo en Bluetooth : la croix est un axe, à 1,29 au repos
+  branche(manette(1, '8BitDo Ultimate 2C Wireless (Vendor: 2dc8 Product: 301b)', '', [0, 0, 0, 0, 0, 0, 0, 0, 0, 1.29]));
+  const [h, d, b, g] = [-1, -3 / 7, 1 / 7, 5 / 7].map((v) => [[9, v, 1.29]]);
+  ok([h, d, g].every((x) => { const q = lit(x); return q.pn && q.n === 1 && !bouge(q); }) && lit(b).n === 2, '8BitDo, réglée avant : sa croix nargue');
+  ok(lit(0).pj && lit(1).pa && !lit(10).pn && !lit(14).pn, 'ses autres boutons restent réglés comme avant');
+  ok(/Narguer : Croix\./.test(pm.padSummary(pads[0]).text), 'l’écran Commandes le dit');
+}
+{
+  // Sans stick, la croix doit continuer de faire bouger
+  branche(manette(2, 'Rétro sans axe', 'standard', []));
+  ok(lit(DROITE).r && !lit(DROITE).n && lit(8).pn, 'manette sans stick : la croix fait bouger, Select nargue');
+  branche(manette(3, 'Rétro, stick annoncé', 'standard', [0, 0, 0, 0]));
+  ok(lit(DROITE).pn && !bouge(lit(DROITE)), 'stick jamais vu bouger : la croix nargue d’abord');
+  ok(lit(DROITE, 40).r && lit(GAUCHE).l && !lit(GAUCHE).n && lit(8).pn, 'tenue une demi-seconde, elle fait bouger : personne ne reste coincé');
+  lit([[0, 1]]);
+  ok(lit(GAUCHE).pn && !bouge(lit(GAUCHE, 60)), 'dès que le stick a servi, elle nargue pour de bon');
 }
 console.log(bad ? `${bad} raté(s)` : 'Tout est bon');
 process.exit(bad ? 1 : 0);

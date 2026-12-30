@@ -1,9 +1,10 @@
 // Clavier, manettes et commandes tactiles → touches tenues {l,r,u,d,a,j,t,b} et touches pressées {pl,...}.
-// t : Lancer (ramasser, jeter ou attraper un objet). b : Bouclier (et esquive, avec une direction). n : narguer.
+// t : Lancer (ramasser, jeter ou attraper un objet). b : Bouclier (et esquive, avec une direction). n : narguer (2 : le bas
+// de la croix d'une manette, la danse de l'aura).
 // Les touches sont lues par position physique (event.code) : ZQSD sur un clavier AZERTY = WASD en QWERTY.
 // Les manettes passent par pads.js (profils, réglages perso, noms des boutons).
 
-import { readPad, stickDe } from './pads.js';
+import { croixTenue, readPad, stickDe } from './pads.js';
 
 const KEYS = [
   // Joueur 1 : ZQSD (AZERTY) / WASD (QWERTY), Espace, F ou G pour frapper, E pour lancer, Maj gauche ou C pour le bouclier
@@ -256,8 +257,10 @@ export function readPlayer(p) {
   h.j = h.j || h.u;
   lastPads.forEach((g, i) => {
     if (padOwner[i] !== p) return;
-    const ph = etats.get(g.index)?.h;
-    if (ph) for (const t of ACTS) h[t] = h[t] || ph[t];
+    const e = etats.get(g.index);
+    if (!e) return;
+    croixTenue(g, e.m.left || e.m.right);
+    for (const t of ACTS) h[t] = h[t] || e.h[t];
   });
   if (p === 0) for (const t of ACTS) h[t] = h[t] || touch[t];
   const L = latch[p];
@@ -314,7 +317,10 @@ export function direction(p) {
     if (s) {
       x += s.x;
       y += s.y;
-    } else ajoute(etats.get(g.index)?.h || {});
+    } else {
+      const m = etats.get(g.index)?.m || {};
+      ajoute({ l: m.left, r: m.right, u: m.up, d: m.down });
+    }
   });
   const m = Math.hypot(x, y);
   return m > 1 ? { x: x / m, y: y / m } : { x, y };

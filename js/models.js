@@ -765,8 +765,8 @@ export function animate(R, f, time) {
     case 'air':
       air(P, f, time);
       if (f.dansEau) {
-        // Il nage : le crawl en avançant, sur place il bat des pieds
-        const v = Math.min(1, Math.abs(f.vx) / 3);
+        // Il nage : le crawl en avançant ; sur place, ou le temps du demi-tour, il bat des pieds
+        const v = clamp01((f.vx * f.facing) / 3);
         const w = time * (5 + 3 * v);
         P.armR = [-1.6 + Math.sin(w) * (0.6 + 0.9 * v), 0, 0.45 - 0.2 * v];
         P.armL = [-1.6 + Math.sin(w + Math.PI) * (0.6 + 0.9 * v), 0, -0.45 + 0.2 * v];
@@ -798,6 +798,7 @@ export function animate(R, f, time) {
       P.head = [-0.25, 0, w * 0.04];
       break;
     }
+    case 'porte':
     case 'bulle': {
       // Dans la bulle : en apesanteur, bras et jambes écartés ; dans l'acide, il gigote
       const mal = f.sim && f.sim.piscine && f.bulle && f.sim.piscine.files[f.bulle.k].dmg;

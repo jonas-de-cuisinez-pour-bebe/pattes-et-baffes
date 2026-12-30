@@ -26,16 +26,20 @@ const ALL = [...ACT_IDS, ...DIRS.map((d) => d.id)];
 
 const B = (i) => ({ k: 'b', i });
 const HAT = (d) => ({ k: 'h', i: -1, d }); // i = -1 : la croix repérée toute seule
+const CROIX = { k: 'c', i: 0 }; // toute la croix : en combat elle nargue, dans les menus elle navigue
 
 const DEFAULTS = {
   // Manette standard (Xbox, PlayStation, Switch, 8BitDo en mode X-input…) : le bouton du haut (Y) saute, les autres frappent
-  standard: { j: [B(3)], a: [B(0), B(1), B(2), B(5)], t: [B(4)], b: [B(6), B(7)], n: [B(8), B(11)], p: [B(9)], u: [B(12)], d: [B(13)], l: [B(14)], r: [B(15)] },
+  standard: { j: [B(3)], a: [B(0), B(1), B(2), B(5)], t: [B(4)], b: [B(6), B(7)], n: [CROIX], p: [B(9)], u: [B(12)], d: [B(13)], l: [B(14)], r: [B(15)] },
   // 8BitDo en Bluetooth (mode D-input, dit « Android ») : A, B, C, X, Y, Z, LB, RB, LT, RT, Select, Start, Home, L3, R3,
   // et la croix en axe. C'est le mode de la 8BitDo Ultimate 2C reliée au Mac en Bluetooth.
-  bitdo: { j: [B(4)], a: [B(0), B(1), B(3), B(7)], t: [B(6)], b: [B(8), B(9)], n: [B(10), B(14)], p: [B(11)], u: [HAT('u')], d: [HAT('d')], l: [HAT('l')], r: [HAT('r')] },
+  bitdo: { j: [B(4)], a: [B(0), B(1), B(3), B(7)], t: [B(6)], b: [B(8), B(9)], n: [CROIX], p: [B(11)], u: [HAT('u')], d: [HAT('d')], l: [HAT('l')], r: [HAT('r')] },
   // Manette inconnue : l'ordre le plus courant, et la croix si on la trouve
-  generic: { j: [B(3)], a: [B(0), B(1), B(2), B(5)], t: [B(4)], b: [B(6), B(7)], n: [B(8), B(11)], p: [B(9)], u: [HAT('u')], d: [HAT('d')], l: [HAT('l')], r: [HAT('r')] },
+  generic: { j: [B(3)], a: [B(0), B(1), B(2), B(5)], t: [B(4)], b: [B(6), B(7)], n: [CROIX], p: [B(9)], u: [HAT('u')], d: [HAT('d')], l: [HAT('l')], r: [HAT('r')] },
 };
+
+// Select et le clic du stick droit : pour narguer sans croix, ou quand la croix sert à bouger
+const SECOURS = { standard: [B(8), B(11)], bitdo: [B(10), B(14)], generic: [B(8), B(11)] };
 
 const CROSS = ['Croix ↑', 'Croix ↓', 'Croix ←', 'Croix →'];
 const NAMES = {
@@ -82,11 +86,18 @@ function hatBits(v) {
   return HATBITS[Math.round((v + 1) * 3.5) & 7];
 }
 
+// Ce qu'on a vu de chaque manette. axes : ceux qui sont une croix ; stick : il a déjà bougé ; tient : images passées
+// à tenir la croix à gauche ou à droite en combat
+const vues = new Map();
+function vue(g) {
+  let e = vues.get(g.index);
+  if (!e || e.id !== g.id) vues.set(g.index, (e = { id: g.id, axes: new Set(), stick: false, tient: 0 }));
+  return e;
+}
+
 // Un axe qui vaut plus de 1 au repos est une croix : on le note dès qu'on le voit
-const hatSeen = new Map();
 function hatsOf(g) {
-  let e = hatSeen.get(g.index);
-  if (!e || e.id !== g.id) hatSeen.set(g.index, (e = { id: g.id, axes: new Set() }));
+  const e = vue(g);
   const ax = g.axes;
   for (let i = 0; i < ax.length; i++) if (ax[i] > 1.05) e.axes.add(i);
   return e.axes;
@@ -94,6 +105,21 @@ function hatsOf(g) {
 
 export function croixFound(g) {
   return hatsOf(g).size > 0;
+}
+
+// Une manette sans stick garde la croix pour avancer. On le voit à ses axes ; sinon (petites manettes rétro), au joueur
+// qui tient la croix une demi-seconde en combat alors qu'aucun stick n'a jamais bougé
+const TIENT = 30;
+function sansStick(g) {
+  const hats = hatsOf(g);
+  const e = vue(g);
+  return g.axes.length < 2 || hats.has(0) || hats.has(1) || (!e.stick && e.tient > TIENT);
+}
+
+// À chaque image du combat : la croix est-elle tenue à gauche ou à droite ?
+export function croixTenue(g, on) {
+  const e = vue(g);
+  if (!e.stick && e.tient <= TIENT) e.tient = on ? e.tient + 1 : 0;
 }
 
 function isOn(g, b, hats) {
@@ -108,6 +134,10 @@ function isOn(g, b, hats) {
   if (b.k === 'h') {
     if (b.i >= 0) return !!(hatBits(g.axes[b.i]) & DBIT[b.d]);
     for (const i of hats) if (hatBits(g.axes[i]) & DBIT[b.d]) return true;
+  }
+  if (b.k === 'c') {
+    const bind = bindingsOf(padInfo(g));
+    return bind.libres.some((d) => bind[d].some((x) => isOn(g, x, hats)));
   }
   return false;
 }
@@ -142,9 +172,12 @@ function save() {
 const okBind = (b) => !!b && typeof b === 'object' && Number.isInteger(b.i) && (
   (b.k === 'b' && b.i >= 0 && b.i < 64)
   || (b.k === 'a' && b.i >= 0 && b.i < 32 && (b.s === 1 || b.s === -1) && (b.r === undefined || b.r === 1 || b.r === -1))
-  || (b.k === 'h' && b.i >= -1 && b.i < 32 && !!DBIT[b.d]));
+  || (b.k === 'h' && b.i >= -1 && b.i < 32 && !!DBIT[b.d])
+  || (b.k === 'c' && b.i === 0));
 
 const same = (x, y) => x.k === y.k && x.i === y.i && (x.k !== 'a' || x.s === y.s) && (x.k !== 'h' || x.d === y.d);
+// La même direction de croix, que son axe soit repéré tout seul ou réglé à la main
+const pareil = (x, y) => same(x, y) || (x.k === 'h' && y.k === 'h' && x.d === y.d);
 
 export function bindingsOf(info) {
   let r = resolved.get(info.key);
@@ -153,11 +186,26 @@ export function bindingsOf(info) {
   const c = store()[info.key] || {};
   r = {};
   for (const k of ALL) r[k] = Array.isArray(c[k]) ? c[k].filter(okBind) : base[k];
-  // Réglage fait avant le bouclier ou avant « Narguer » : on leur donne les boutons prévus, sans en prendre à une autre action
-  if (hasCustom(info)) for (const n of ['b', 'n']) if (!Array.isArray(c[n])) r[n] = base[n].filter((x) => !ACT_IDS.some((k) => k !== n && r[k].some((y) => same(x, y))));
+  if (hasCustom(info)) {
+    // Réglage fait avant le bouclier : on lui donne les boutons prévus, sans en prendre à une autre action
+    if (!Array.isArray(c.b)) r.b = base.b.filter((x) => !ACT_IDS.some((k) => k !== 'b' && r[k].some((y) => same(x, y))));
+    // Réglage fait avant que la croix nargue : c'est elle, maintenant
+    if (!(c.v >= 2)) r.n = base.n;
+  }
+  // Une direction de croix donnée à une autre action ne nargue pas
+  r.libres = DIRS.map((d) => d.id).filter((d) => !ACT_IDS.some((k) => k !== 'n' && r[k].some((y) => r[d].some((x) => pareil(x, y)))));
   resolved.set(info.key, r);
   return r;
 }
+
+// Ce qui fait narguer cette manette : la croix, si elle en a une et un stick pour bouger ; sinon, les boutons de secours
+export function narguerAvec(g) {
+  const info = padInfo(g);
+  const bind = bindingsOf(info);
+  if (!bind.n.some((b) => b.k === 'c') || (croixKnown(g) && !sansStick(g))) return bind.n;
+  return [...bind.n.filter((b) => b.k !== 'c'), ...SECOURS[info.kind].filter((x) => !ACT_IDS.some((k) => bind[k].some((y) => same(x, y))))];
+}
+export const croixNargue = (g) => narguerAvec(g).some((b) => b.k === 'c');
 
 export const bindVersion = () => version;
 export const hasCustom = (info) => !!store()[info.key];
@@ -165,7 +213,8 @@ export const hasCustom = (info) => !!store()[info.key];
 // Donne un bouton à une action. Un bouton ne sert qu'à une action : on le retire des autres.
 export function bindTo(info, act, b, add) {
   const cur = bindingsOf(info);
-  const e = {};
+  if (act === 'n' && DIRS.some((d) => cur[d.id].some((x) => pareil(x, b)))) b = CROIX; // une direction vaut toute la croix
+  const e = { v: 2 };
   for (const k of ALL) e[k] = cur[k].slice();
   for (const k of ACT_IDS) if (k !== act) e[k] = e[k].filter((x) => !same(x, b));
   e[act] = add ? [...e[act].filter((x) => !same(x, b)), b].slice(-4) : [b];
@@ -178,7 +227,7 @@ export function resetBindings(info) {
   save();
 }
 
-// ---- Lecture : remplit h (touches tenues du jeu) et m (état des menus) pour cette manette
+// ---- Lecture : remplit h (touches tenues du jeu) et m (état des menus) pour cette manette. h.n vaut 2 pour la danse de l'aura
 export function readPad(g, h, m) {
   const info = padInfo(g);
   const bind = bindingsOf(info);
@@ -191,21 +240,29 @@ export function readPad(g, h, m) {
   const stick = !hats.has(0) && !hats.has(1);
   const ax = stick ? g.axes[0] || 0 : 0;
   const ay = stick ? g.axes[1] || 0 : 0;
-  h.l = +(on(bind.l) || ax < -0.5);
-  h.r = +(on(bind.r) || ax > 0.5);
-  h.u = +(on(bind.u) || ay < -0.5);
-  h.d = +(on(bind.d) || ay > 0.5);
+  if (Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5) vue(g).stick = true;
+  // La croix : en combat elle nargue (vers le bas, la danse de l'aura) ; dans les menus elle navigue
+  const nargue = narguerAvec(g);
+  const croix = nargue.some((b) => b.k === 'c');
+  const L = on(bind.l);
+  const R = on(bind.r);
+  const U = on(bind.u);
+  const D = on(bind.d);
+  h.l = +(ax < -0.5 || (L && !croix));
+  h.r = +(ax > 0.5 || (R && !croix));
+  h.u = +(ay < -0.5 || (U && !croix));
+  h.d = +(ay > 0.5 || (D && !croix));
   h.j = +(h.u || on(bind.j));
   h.a = +on(bind.a);
   h.t = +on(bind.t);
   h.b = +on(bind.b);
-  h.n = +on(bind.n);
+  h.n = croix && D && bind.libres.includes('d') ? 2 : +on(nargue);
   // Menus : le bouton du bas (A) ou Frappe valide, celui de droite (B) revient, Pause met en pause
   const back = isOn(g, B(1), hats);
-  m.left = !!h.l;
-  m.right = !!h.r;
-  m.up = !!h.u;
-  m.down = !!h.d;
+  m.left = ax < -0.5 || L;
+  m.right = ax > 0.5 || R;
+  m.up = ay < -0.5 || U;
+  m.down = ay > 0.5 || D;
   m.ok = !back && (isOn(g, B(0), hats) || bind.a.some((b) => isOn(g, b, hats)));
   m.back = back;
   m.start = on(bind.p);
@@ -227,12 +284,13 @@ export function padLive(g) {
   const bind = bindingsOf(info);
   const hats = hatsOf(g);
   const acts = {};
-  for (const k of ACT_IDS) acts[k] = bind[k].map((b) => isOn(g, b, hats));
+  for (const k of ACT_IDS) acts[k] = (k === 'n' ? narguerAvec(g) : bind[k]).map((b) => isOn(g, b, hats));
   const h = {};
-  readPad(g, h, {});
+  const m = {};
+  readPad(g, h, m);
   const stick = !hats.has(0) && !hats.has(1) && (Math.abs(g.axes[0] || 0) > 0.5 || Math.abs(g.axes[1] || 0) > 0.5);
   const croix = DIRS.some((d) => bind[d.id].some((b) => isOn(g, b, hats)));
-  return { acts, dir: { u: !!h.u, d: !!h.d, l: !!h.l, r: !!h.r }, dirChips: [stick, croix] };
+  return { acts, bouge: !!(h.l || h.r || h.u || h.d), dir: { u: m.up, d: m.down, l: m.left, r: m.right }, dirChips: [stick, croix] };
 }
 
 // La croix marche-t-elle ? (manette standard, croix repérée, ou croix réglée à la main)
@@ -244,6 +302,7 @@ export function croixKnown(g) {
 
 // ---- Noms des boutons
 export function bindName(info, b) {
+  if (b.k === 'c') return 'Croix';
   if (b.k === 'h') return `Croix ${ARROW[b.d]}`;
   if (b.k === 'b') {
     const list = info.kind === 'standard' ? NAMES[info.family] || NAMES.xbox : info.kind === 'bitdo' ? NAMES.bitdo : null;
@@ -263,14 +322,14 @@ function joinOr(a) {
   return `${a.slice(0, -1).join(', ')} ou ${a[a.length - 1]}`;
 }
 
-export function namesOf(info, act) {
-  return [...new Set(bindingsOf(info)[act].map((b) => bindName(info, b)))];
+export function namesOf(info, act, list = bindingsOf(info)[act]) {
+  return [...new Set(list.map((b) => bindName(info, b)))];
 }
 
 // « Sauter : Y. Frapper : A, B, X ou RB… » pour l'écran titre
 export function padSummary(g) {
   const info = padInfo(g);
-  const parts = ACTIONS.map((a) => `${a.label} : ${joinOr(namesOf(info, a.id))}`);
+  const parts = ACTIONS.map((a) => `${a.label} : ${joinOr(namesOf(info, a.id, a.id === 'n' ? narguerAvec(g) : undefined))}`);
   return { name: info.name, text: `${parts.join('. ')}.` };
 }
 

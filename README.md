@@ -47,13 +47,13 @@ Dans les menus :
 - À la fin du combat : Revanche, Autre niveau ou Autres combattants.
 - M coupe tous les sons. Le bouton en forme de note, à côté du haut-parleur, coupe la musique seule.
 
-**Manettes** : jusqu'à quatre, dans l'ordre des joueurs humains tant qu'on n'a pas choisi. Le navigateur ne montre une manette qu'après un premier appui sur l'un de ses boutons, jeu ouvert. Par défaut : croix ou stick pour bouger, Y (le bouton du haut) pour sauter, A, B, X ou RB pour frapper, LB pour lancer, LT ou RT pour le bouclier, Start pour la pause. Sur une manette PlayStation ou Switch, ce sont les boutons aux mêmes places. Les 8BitDo reliées en Bluetooth, qui rangent leurs boutons autrement, sont reconnues et réglées d'office.
+**Manettes** : jusqu'à quatre, dans l'ordre des joueurs humains tant qu'on n'a pas choisi. Le navigateur ne montre une manette qu'après un premier appui sur l'un de ses boutons, jeu ouvert. Par défaut : stick pour bouger, Y (le bouton du haut) pour sauter, A, B, X ou RB pour frapper, LB pour lancer, LT ou RT pour le bouclier, croix pour narguer (vers le bas, la danse de l'aura ; ailleurs, le 67), Start pour la pause. Dans les menus, la croix navigue. Une manette sans stick garde la croix pour bouger et nargue avec Select. Sur une manette PlayStation ou Switch, ce sont les boutons aux mêmes places. Les 8BitDo reliées en Bluetooth, qui rangent leurs boutons autrement, sont reconnues et réglées d'office.
 
 **Régler la manette** : l'icône de manette sur l'écran de sélection ouvre un écran où chaque action s'allume quand on appuie sur son bouton. « Vibrations » y coupe ou remet les secousses sur les gros coups (si la manette et le navigateur savent le faire).
 - « Changer » donne un autre bouton à une action, « + » lui en ajoute un. Un bouton ne sert qu'à une action : il quitte celle qu'il avait.
-- « Tout régler » demande les boutons l'un après l'autre : Sauter, Frapper, Lancer, Bouclier, Pause. « Régler la croix » fait de même pour les quatre directions.
+- « Tout régler » demande les boutons l'un après l'autre : Sauter, Frapper, Lancer, Bouclier, Narguer, Pause. « Régler la croix » fait de même pour les quatre directions.
 - « Par défaut » revient au réglage d'origine.
-- Le stick gauche fait toujours bouger.
+- Le stick gauche fait toujours bouger. La croix aussi, si « Narguer » est donné à un autre bouton.
 - Le réglage est gardé dans le navigateur, pour chaque modèle de manette.
 - Sur cet écran, les boutons de la manette ne font que s'allumer : on le pilote à la souris, au doigt ou au clavier (flèches, Entrée, Échap). À la manette seule, garde Start pour tout régler et garde B pour revenir.
 
@@ -124,8 +124,12 @@ Une arme lancée exprès touche une fois, puis retombe sans danger et se ramasse
   - **Plongeur** : sauter sur sa tête envoie sur la plaque au-dessus.
   - **Bulles bleues** : on y entre par n'importe quelle bulle et elles emmènent à l'autre bout. Saut fait éclater la bulle.
   - **Bulles d'acide**, en vert : pareil, avec environ 12 % de dégâts.
-  - **Nager** : Bas pour plonger, Haut ou Saut pour remonter, Saut à la surface pour sortir. Cinq bulles au-dessus de la tête montrent l'air qui reste ; au bout de 10 secondes, on se noie (une vie). Dehors, on reprend son souffle en 2 secondes.
+  - **Nager** : Bas pour plonger, Haut ou Saut pour remonter, Saut à la surface pour sortir. On se retourne en nageant, comme au sol. Cinq bulles au-dessus de la tête montrent l'air qui reste ; au bout de 10 secondes sous l'eau, on se noie (une vie). À la surface ou dehors, on reprend son souffle en 2 secondes.
   - **Passage sous le bassin**, au sec : Bas sur la grille à droite pour descendre, l'échelle pour remonter.
+- **Pont des étoiles**, d'après un dessin et ses règles : une belle nuit au clair de lune, sur un long pont sans aucun trou. On perd seulement en sortant du décor.
+  - **Téléporteurs**, au sol rouge et au dôme doré : se tenir au milieu de l'un emmène dans l'autre, dans les deux sens. On ne peut pas être frappé pendant le voyage. Pour repartir, il faut d'abord s'écarter du milieu.
+  - **Six nuages** : ils se balancent et portent qui est dessus. Ils se dissolvent 0,9 s après qu'on s'y est posé et reviennent 3,5 s plus tard.
+  - **Étoiles** : elles scintillent. Les toucher les fait briller et tinter, sans aucun effet sur le combat.
 - **Plage aux trois mondes**, d'après trois dessins. On change de scène toutes les 30 secondes.
   - **Plateforme** : elle sort à 22 secondes, avec un compte à rebours avant le départ. Elle s'élève lentement : on peut encore sauter dessus du sol pendant une bonne seconde. La marée monte derrière elle et noie qui reste en bas (une vie).
   - **Vol** : six nuages bien blancs, sur les côtés et sous la plateforme, servent de marches pour remonter. Plus bas, le vide : qui tombe perd une vie, sauf tout à la fin, quand le nouveau monde arrive. On ne s'y noie pas pendant les sept premières secondes.
@@ -238,6 +242,8 @@ Les persos créés ont le leur, `node outils/test-perso.mjs 6` : traits invalide
 
 `node outils/test-piscine.mjs` contrôle les rebonds, le bateau, les bulles, la nage, la noyade et le passage pour chaque animal, puis fait jouer l'ordi.
 
+`node outils/test-nuit.mjs` contrôle les téléporteurs, les nuages et la montée jusqu'aux étoiles pour chaque animal, puis fait jouer l'ordi.
+
 `node outils/test-mars.mjs` contrôle le vol, les cratères, le Martien, le soleil et la fusée, puis fait jouer l'ordi. `outils/scene.html?n=mars` permet de regarder un niveau sans jouer.
 
 `node outils/test-noel.mjs` contrôle les lutins farceurs, les cadeaux bleus et noirs, le grand lutin, puis fait jouer l'ordi.
@@ -290,6 +296,8 @@ Pour regarder deux ordis s'affronter sans fin, ouvre http://localhost:8780/outil
 | `js/circuitdecor.js` | Décor du circuit : Formule 1, pompe, tableau, tribune, routes |
 | `js/piscine.js` | Règles de la piscine : nage, souffle, bulles, bateau. Sans rendu. |
 | `js/piscinedecor.js` | Décor de la piscine : bassin, eau, bateau, plongeur, bulles |
+| `js/nuit.js` | Règles du pont des étoiles : téléporteurs, nuages, étoiles. Sans rendu. |
+| `js/nuitdecor.js` | Décor du pont des étoiles : pont, téléporteurs, nuages, ciel, lune, bêtes de la nuit |
 | `js/mars.js` | Règles de Mars : vol, cratères, Martien, fusée, soleil. Sans rendu. |
 | `js/marsdecor.js` | Décor de Mars |
 | `js/jungle.js` | Règles de la jungle : lianes, clôture, sables mouvants, singe, hérisson. Sans rendu. |

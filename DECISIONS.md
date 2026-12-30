@@ -690,7 +690,7 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 ## 30/12/2026 : piscine aux bulles
 
 - Demande de Jonas, avec un dessin : plongeoirs qui font rebondir, bateau, plongeur, bulles bleues et bulles d'acide, chemin gris sous le bassin, nage, noyade au bout de 10 s.
-- Interprété ici : la forme bombée grise est un pont où l'on marche ; les deux petits bonshommes bleus de la plaque de gauche sont un décor ; les 10 s comptent dès qu'on est dans l'eau, même la tête dehors.
+- Interprété ici : la forme bombée grise est un pont où l'on marche ; les deux petits bonshommes bleus de la plaque de gauche sont un décor. Les 10 s comptaient aussi la tête dehors : changé le soir même (voir plus bas).
 - Le chemin du dessous s'ouvre à gauche. Fermé des deux côtés, personne ne pouvait y être éjecté et des combats d'ordis n'y finissaient jamais.
 - L'eau est surtout teintée derrière les combattants : devant, ils devenaient pâles et se voyaient mal.
 - L'ordi plonge rarement, remonte avant de manquer d'air et fait éclater une bulle qui l'éloigne de l'adversaire. Ses combats sont plus longs qu'ailleurs, car les étages sont nombreux.
@@ -699,7 +699,7 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 ## 30/12/2026 : une touche pour narguer
 
 - Demande de Jonas : le 67 ou la danse de l'aura. La touche seule fait le 67 (1,4 s), avec Bas la danse de l'aura (2,2 s, « +1000 aura »).
-- R pour le joueur 1, P (ou 2 du pavé) pour le joueur 2, Select ou R3 à la manette (réglable), bouton 67 sur écran tactile.
+- R pour le joueur 1, P (ou 2 du pavé) pour le joueur 2, bouton 67 sur écran tactile. À la manette, la croix (voir plus bas).
 - Au sol seulement. Aucun effet sur le combat, aucune protection ; toute autre touche l'arrête aussitôt. Les ordis ne narguent pas.
 - Le combattant se tourne vers nous le temps du geste : de profil, on ne voyait pas les mains. Sauvegarde d'avant : `sauvegardes/avant-narguer-30-12/`.
 
@@ -709,3 +709,23 @@ Tu as demandé de régler les boutons de ta manette, une 8BitDo Ultimate 2C reli
 - Un « oh ! » au plus toutes les 4 s, un nom au plus toutes les 20 s, à partir de 160 points d'avance (une vie = 100, un point de dégâts = 1). Jamais pour un boss.
 - Animaux : cinq voix ElevenLabs superposées (`outils/foule-noms.py`). Persos créés : la voix de l'ordinateur, pour ne jamais enregistrer de prénom.
 - Persos perdus : ils ne vivaient que dans le stockage de l'application. Dans claude.ai, ils sont maintenant aussi dans le compte, avec leur date : on réunit toujours, on n'écrase jamais.
+
+## 30/12/2026 : respirer à la surface, narguer à la croix
+
+- Demandes de Jonas : se retourner en nageant ; reprendre sa respiration à la surface ; narguer avec la croix des manettes ; ne plus afficher le prénom que la foule encourage ; ne plus afficher le 6 et le 7, garder le geste.
+- **Nage** : le combattant regarde où il nage, sauf pendant un coup. En l'air, hors de l'eau, il garde son sens comme avant.
+- **Souffle** : il ne baisse que la tête sous l'eau. À la surface il revient en 2 s, et les bulles au-dessus de la tête regonflent.
+- **Bateau** : sa coque cachait celui qui flotte à côté. Elle est en retrait sous le pont, et on nage un peu plus près de la vitre : on passe devant.
+- **Ordis** : à court d'air, ils remontent respirer. Ils quittent l'eau au bout de six secondes : les coups y envoient trop peu loin pour finir un combat. Sur 432 combats, autant finissent qu'avant (93 contre 94 %), aucun noyé.
+- **Croix** : en combat elle ne fait plus que narguer (vers le bas, l'aura ; ailleurs, le 67) et on se déplace au stick ; dans les menus elle navigue toujours. Select et le clic du stick droit ne narguent plus. Un réglage de manette déjà enregistré suit aussi.
+- **Manette sans stick** : la croix y garde les déplacements, et Select nargue. Si le navigateur annonce un stick qui n'a jamais bougé, tenir la croix une demi-seconde en combat suffit : personne ne reste coincé.
+- La foule scande toujours le nom à voix haute ; « +1000 aura » reste pour la danse. Sauvegarde d'avant : `sauvegardes/avant-respire-30-12/`.
+
+## 30/12/2026 : le Pont des étoiles (14e niveau)
+
+- D'après un dessin et les règles dictées par Jonas : nuit noire étoilée, lune qui brille, pont de bout en bout, un téléporteur à gauche et un à droite, nuages qui bougent et disparaissent quand on saute dessus, étoiles « belles, elles scintillent, voilà ».
+- Repris du dessin : le pont bleu et ses nombreux piliers, le grand téléporteur à gauche et le petit à droite (sol rouge, barreaux verts, haut hachuré d'or), l'escalier de six nuages (leur trait bleu a été retiré à la demande de Jonas), les trois étoiles, le croissant de lune ventre à droite.
+- Interprété ici : les téléporteurs flottent au-dessus du pont, donc on passe dessous sans être emporté. Les étoiles n'ont aucun effet sur le combat ; elles brillent plus fort et tintent quand on les touche.
+- Ajouté dans le thème de la nuit : bonnet de la lune, moutons qui sautent la barrière, chat endormi, hiboux, chauves-souris, lanternes volantes, constellations (Grande Ourse, Lapin, Poisson), étoiles filantes, village aux fenêtres allumées, phare.
+- L'ordi se sert des téléporteurs pour rejoindre un adversaire de l'autre côté, et fait demi-tour avant la sortie du décor.
+- Musique : `nuit`, morceau original (ElevenLabs) dans l'esprit des ballades folk-rock des années 70, sans citer aucune chanson. Source dans `sauvegardes/musiques-sources/nuit.mp3`. Sauvegarde d'avant : `sauvegardes/avant-pont-etoiles-30-12/`.
