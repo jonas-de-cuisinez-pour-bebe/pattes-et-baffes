@@ -456,15 +456,6 @@ function hopMode(A, B, x, S) {
     if (A.i === 0) return { mode: 'jump', tx: side < 0 ? P.L - 1.3 : P.R + 1.3, dir: -side };
     return { mode: 'walk', tx: side < 0 ? A.L - 0.6 : A.R + 0.6, dir: side };
   }
-  if (S && S.circuit && Math.abs(dy) > 1) {
-    // Circuit : le pont est plein, on monte et on descend par le trou, ou par le bout si l'on y est déjà
-    const P = dy > 0 ? B : A;
-    const gauche = P.R <= S.circuit.trou.L + 0.01;
-    const bout = x !== undefined && (gauche ? x < P.L + 1.2 : x > P.R - 1.2);
-    const cote = gauche === bout ? -1 : 1; // de quel côté du pont se fait le passage
-    const bord = cote < 0 ? P.L : P.R;
-    return dy > 0 ? { mode: 'jump', tx: bord + cote * 0.95, dir: -cote } : { mode: 'walk', tx: bord + cote * 0.6, dir: cote };
-  }
   const ovL = Math.max(A.L, B.L);
   const ovR = Math.min(A.R, B.R);
   if (ovR - ovL > 0.6 && ((dy > 0.3 && B.soft) || (dy < -0.3 && A.soft && !A.fixe))) {
@@ -671,7 +662,6 @@ function simulateTo(f, s, S, ignore = -1) {
     if (vyT <= 1 && atk === 0) {
       for (const lg of S.ledges) {
         if (st.y > lg.y - 0.15) continue;
-        if (S.circuit && lg.y > s.y + 1) continue; // il descend par le trou, Bas tenu : il ne s'accroche pas au pont
         const hy = st.y + f.h * 0.88 - lg.y;
         if (hy < -0.45 || hy > 0.8) continue;
         const dx = (st.x - lg.x) * lg.side;
@@ -1223,14 +1213,23 @@ function montagneAfter(ai, me, sim, out) {
   }
 }
 
-// Circuit : sauter par-dessus la Formule 1, s'écarter de la pompe qui gargouille
+// Circuit : sauter par-dessus la Formule 1, s'écarter de la pompe qui gargouille, ne jamais sortir du décor
 function circuitAfter(ai, me, sim, out) {
+  circuitPense(ai, me, sim, out);
+  // La route n'a pas de bord : on prévoit où l'élan mène, et on revient avant la sortie
+  const S = sim.circuit.D.sur;
+  const x = me.x + (me.vx * Math.abs(me.vx)) / 92 + (me.grounded ? 0 : me.vx * 0.15);
+  const cote = Math.sign(me.x);
+  if (x * cote > S) {
+    out[cote > 0 ? 'r' : 'l'] = 0;
+    if (Math.abs(me.x) > S) out[cote > 0 ? 'l' : 'r'] = 1;
+  }
+}
+
+function circuitPense(ai, me, sim, out) {
   if (me.state === 'attack' || me.state === 'ledge' || me.state === 'respawn' || me.hitlag > 0) return;
   const { autos, pompe: P, flaques, D } = sim.circuit;
-  if (!me.grounded) {
-    if (ai.nav === 0 && me.y < 4.8 && me.vy < 0 && me.state === 'air') out.d = 1; // il descend : pas question de s'accrocher
-    return;
-  }
+  if (!me.grounded) return;
   for (const A of autos) {
     if (!A.on || Math.abs(me.y - D.voies[A.k].y) > 0.6) continue;
     // Images avant que le nez de la voiture arrive
@@ -1246,9 +1245,9 @@ function circuitAfter(ai, me, sim, out) {
   if (me.y > 1 || ai.nav >= 0) return;
   const dx = me.x - D.pompe.x;
   if (P.mode !== 'calme' && Math.abs(dx) < 6.5 && roll(ai, sim, 'pompe', P.n, ai.p.avoid)) {
-    const dir = dx < 0 || me.x > 13 ? -1 : 1;
+    const dir = dx < 0 || me.x > 18 ? -1 : 1;
     out.a = out.d = 0;
-    if (me.x < 13) {
+    if (me.x < 18) {
       out.l = dir < 0 ? 1 : 0;
       out.r = dir > 0 ? 1 : 0;
     }
@@ -1661,8 +1660,9 @@ function seekItem(ai, me, opp, sim, out) {
     ai.itemLook = P.react;
     const od = opp && opp.alive ? Math.hypot(opp.x - me.x, opp.y - me.y) : Infinity;
     let bd = Infinity;
+    const S0 = sim.circuit && sim.circuit.D.sur; // hors de portée : trop près de la sortie
     for (const i of sim.items) {
-      if (i.state !== 'ground' || i.life > GROUND_LIFE - 50) continue;
+      if (i.state !== 'ground' || i.life > GROUND_LIFE - 50 || (S0 && Math.abs(i.x) > S0)) continue;
       const d = Math.hypot(i.x - me.x, i.y - me.y);
       if (d > od + 3 || d >= bd) continue;
       if (!roll(ai, sim, 'item', i.id, P.items)) continue;

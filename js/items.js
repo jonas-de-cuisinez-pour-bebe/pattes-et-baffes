@@ -98,6 +98,7 @@ function spawnTick(sim) {
   let x = s.L + 0.6 + sim.rng() * Math.max(0, s.R - s.L - 1.2);
   if (sim.ronde) x = sim.ronde.itemX(x);
   if (sim.plage) x = sim.plage.itemX(s, x);
+  if (sim.circuit) x = Math.max(-S.circuit.sur, Math.min(S.circuit.sur, x));
   addItem(sim, kind, x, s.y + 7, 'fall', s.i);
   sim.ev('ispawn', null, { x, y: s.y, kind });
 }

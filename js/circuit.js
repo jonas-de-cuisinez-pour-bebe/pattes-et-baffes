@@ -1,11 +1,11 @@
-// Le circuit de Maxence (règles, sans rendu). Deux étages : la route du bas et un pont plein, percé d'un trou par où
-// l'on saute pour monter. Toutes les dix secondes une Formule 1 traverse un étage (parfois les deux) : elle fait mal et
+// Le circuit de Maxence (règles, sans rendu). Deux étages : la route du bas, sans bord où tomber, et un pont
+// que l'on traverse en sautant. Toutes les dix secondes une Formule 1 traverse un étage (parfois les deux) : elle fait mal et
 // envoie en l'air. La pompe crache de l'essence partout sur la route du bas : qui la touche est brûlé.
 import { circleBox } from './geom.js';
 
 export const TOUTES = 600; // images entre deux passages
 export const ANNONCE = 130; // la voiture tourne derrière, les flèches clignotent du côté où elle va entrer
-export const DEPART = 27; // elle entre et sort hors de l'image
+export const DEPART = 30; // elle entre et sort hors de l'image
 const CALME = 420;
 export const GLOU = 65; // la pompe gargouille avant de cracher
 export const CRACHE = 170;
@@ -50,7 +50,7 @@ export class Circuit {
     const dehors = Math.abs(x) - V.bord;
     if (dehors > 0) {
       const u = dehors / (DEPART - V.bord);
-      return Math.sign(x) === V.dir ? V.y + 1.2 * u - 7 * u * u : V.y + 2.4 * Math.sin(Math.PI * 0.8 * u);
+      return Math.sign(x) === V.dir ? V.y + 1.2 * u - 6 * u * u : V.y + 2.4 * Math.sin(Math.PI * 0.8 * u);
     }
     if (V.y > 1 && x > T.L - 1.4 && x < T.R + 1.4) return V.y + 0.7 * Math.sin((Math.PI * (x - T.L + 1.4)) / (T.R - T.L + 2.8));
     return V.y;
@@ -78,7 +78,7 @@ export class Circuit {
         C.tours[A.k]++;
         continue;
       }
-      if (Math.abs(A.x) < V.bord + 1) for (const f of this.sim.fighters) this.percute(A, V, f);
+      for (const f of this.sim.fighters) this.percute(A, V, f);
     }
   }
 
@@ -119,7 +119,7 @@ export class Circuit {
     if (P.mode === 'calme' && P.t >= CALME) {
       go('glou');
       P.n++;
-      this.sim.ev('glou', null, { x: Q.x, y: Q.y });
+      this.sim.ev('pompe', null, { x: Q.x, y: Q.y });
     } else if (P.mode === 'glou' && P.t >= GLOU) {
       go('crache');
       this.sim.ev('crache', null, { x: Q.x, y: Q.y, n: CRACHE });
@@ -138,8 +138,8 @@ export class Circuit {
       g.x += g.vx / 60;
       g.y += g.vy / 60;
       // Sous le pont : l'essence s'écrase au plafond et retombe
-      for (const b of this.stage.blocks) if (b !== sol && g.x > b.L && g.x < b.R && g.y > b.bottom - 0.2 && g.y < b.top) {
-        g.y = b.bottom - 0.2;
+      for (const p of this.stage.soft) if (g.x > p.L && g.x < p.R && g.y > p.y - this.D.ep - 0.2 && g.y < p.y) {
+        g.y = p.y - this.D.ep - 0.2;
         g.vy = -Math.abs(g.vy) * 0.3;
       }
       if (g.y <= 0.05 && g.vy < 0 && g.x > sol.L && g.x < sol.R) {

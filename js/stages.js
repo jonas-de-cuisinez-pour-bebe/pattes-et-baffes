@@ -392,18 +392,19 @@ const DEFS = [
   {
     id: 'circuit',
     name: 'Circuit de Maxence',
-    blurb: 'Une Formule 1 déboule toutes les dix secondes : saute ! La pompe crache de l’essence qui brûle. Pour monter sur le pont, passe par le trou.',
+    blurb: 'Une Formule 1 déboule toutes les dix secondes : saute ! La pompe crache de l’essence qui brûle. Saute à travers le pont pour monter, appuie sur Bas pour redescendre. Ne sors pas du décor !',
     blocks: [
-      { L: -14.5, R: 14.5, top: 0, bottom: -0.9, name: 'route' },
-      // Le pont est plein : on ne le traverse pas, on monte par le trou (ou par les bouts)
-      { L: -12.4, R: -2.3, top: 4.8, bottom: 4.2, pont: true, name: 'pont gauche' },
-      { L: 1.3, R: 12.4, top: 4.8, bottom: 4.2, pont: true, name: 'pont droit' },
+      // La route continue au-delà des bords : aucun trou où tomber, on perd en sortant du décor (blast)
+      { L: -26, R: 26, top: 0, bottom: -0.9, name: 'route' },
     ],
-    plates: [],
+    // Les deux morceaux du pont : on les traverse en sautant, Bas pour redescendre
+    plates: [{ L: -12.4, R: -2.3, y: 4.8 }, { L: 1.3, R: 12.4, y: 4.8 }],
     circuit: {
       trou: { L: -2.3, R: 1.3 },
+      ep: 0.6, // épaisseur du pont
+      sur: 19.5, // au-delà, les ordis font demi-tour et aucun objet ne tombe
       // La rouge passe sur le pont, la verte en bas ; long : demi-longueur
-      voies: [{ y: 4.8, dir: -1, bord: 12.4, couleur: 'rouge' }, { y: 0, dir: 1, bord: 14.5, couleur: 'verte' }],
+      voies: [{ y: 4.8, dir: -1, bord: 12.4, couleur: 'rouge' }, { y: 0, dir: 1, bord: 40, couleur: 'verte' }],
       f1: { v: 23, long: 2.1, haut: 0.9, dmg: 9, up: 5, push: 6.5 },
       pompe: { x: 5.4, y: 1.55, r: 0.26, dmg: 4, flaque: 3 },
     },

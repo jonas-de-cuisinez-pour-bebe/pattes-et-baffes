@@ -313,7 +313,7 @@ export function sfx(name, p = {}) {
       tone('sine', 190, 50, 0.3, 0.55);
       tone('square', 520, 180, 0.12, 0.08);
       break;
-    case 'glou':
+    case 'pompe':
       for (let i = 0; i < 6; i++) tone('sine', 170 + (i % 3) * 50, 330 + (i % 3) * 60, 0.09, 0.2, i * 0.16);
       break;
     case 'crache':

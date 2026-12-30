@@ -113,10 +113,10 @@ Une arme lancée exprès touche une fois, puis retombe sans danger et se ramasse
   - **Marmottes** : quatre trous au sol. Elles sifflent quand le dahu arrive et sortent toutes avant une avalanche. Marcher dessus fait trébucher (2 %) ; une baffe les envoie valser.
   - **Douze nuages** : chacun fait rebondir une fois, disparaît, puis revient au bout de 3,7 s.
   - **Plante carnivore** : elle vise qui s'approche (une demi-seconde), puis mord là où il était. La toucher empoisonne pendant 10 secondes (3 %, puis 1 % par seconde).
-- **Circuit de Maxence**, d'après son dessin et ses règles. Une route, et au-dessus un pont coupé par un trou.
+- **Circuit de Maxence**, d'après son dessin et ses règles. Une longue route sans aucun trou, et au-dessus un pont en deux morceaux. On perd seulement en sortant du décor, après la ligne à damier et les drapeaux.
   - **Formule 1** : une toutes les 10 secondes, la rouge sur le pont, la verte sur la route, puis les deux à la fois. Des flèches clignotent 2 s avant du côté où elle arrive. Touché : 9 % et un grand vol plané. On peut sauter par-dessus.
   - **Pompe à essence**, sous le pont : elle tremble, puis crache partout. Une goutte brûle ; par terre, elle reste en feu une seconde et demie. Le pont protège.
-  - **Trou du pont** : on saute par là pour monter. On peut aussi passer par les bouts.
+  - **Pont** : on le traverse en sautant, de n'importe où ; Bas pour redescendre.
   - Le tableau R / V compte les passages, et les animaux des tribunes, en maillot rouge ou vert, fêtent leur couleur.
 - **Plage aux trois mondes**, d'après trois dessins. On change de scène toutes les 30 secondes.
   - **Plateforme** : elle sort à 22 secondes, avec un compte à rebours avant le départ. Elle s'élève lentement : on peut encore sauter dessus du sol pendant une bonne seconde. La marée monte derrière elle et noie qui reste en bas (une vie).
@@ -222,7 +222,7 @@ Les persos créés ont le leur, `node outils/test-perso.mjs 6` : traits invalide
 
 `node outils/test-montagne.mjs` contrôle la ronde du dahu, le coup de corne, les nuages et la plante, puis fait jouer l'ordi.
 
-`node outils/test-circuit.mjs` contrôle le trou, les Formule 1, la pompe et la marge pour sauter, puis fait jouer l'ordi.
+`node outils/test-circuit.mjs` contrôle le pont, les bords, les Formule 1, la pompe et la marge pour sauter, puis fait jouer l'ordi.
 
 `node outils/test-mars.mjs` contrôle le vol, les cratères, le Martien, le soleil et la fusée, puis fait jouer l'ordi. `outils/scene.html?n=mars` permet de regarder un niveau sans jouer.
 

@@ -343,8 +343,9 @@ function ruban(courbe, a, b, h, e, n = 70) {
 const VERTS = ['#6fbf45', '#5fae3b'];
 const TERRE = '#7a5436';
 const doux = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
-// Le bord avant de la prairie : au ras de la route, il recule sur les côtés, là où l'on tombe
-const rive = (x) => -4.5 - 5 * doux(14.2, 19, abs(x));
+// Le bord avant de la prairie, au ras de la route d'un bout à l'autre : aucun trou
+const rive = () => -4.5;
+const LOIN = 66; // la route et son talus filent hors de l'image
 const sol = (x, z) => -0.4 + doux(24, 62, -z) * (3.2 + 1.5 * sin(x * 0.07 + 1) + 1.1 * sin(x * 0.13 + z * 0.06));
 
 function pelouse(out, R) {
@@ -364,15 +365,13 @@ function pelouse(out, R) {
   const pre = (i, j) => { const x = X(i), a = rive(x), z = a + (-88 - a) * (j / 26) ** 1.4; return [x, sol(x, z), z]; };
   const tonte = (x) => VERTS[Math.floor(x / 4 + 100) & 1];
   out.push([nappe(100, 26, pre), tonte, [0, 0, 0], 1, [0, 0, 0], false, 'herbe']);
-  // La tranche de terre, un peu bombée, et son ourlet d'herbe
-  out.push([nappe(100, 5, (i, j) => { const x = X(i); return [x, -0.4 - (5 - j) * 3.4, rive(x) - 0.25 * (5 - j) * (1 + 0.5 * sin(x * 0.9 + j * 2))]; }), TERRE, [0, 0, 0], 1, [0, 0, 0], false, 'terre']);
-  // Sous la route : une motte entière, avec une bande d'herbe devant
-  out.push([BOX, TERRE, [0, -8.7, -1], [28.7, 16, 7.4], [0, 0, 0], false, 'terre']);
-  out.push([BOX, VERTS[0], [0, -0.6, -0.75], [29, 0.56, 7.8], [0, 0, 0], false, 'herbe']);
+  // Sous la route : la terre, et une bande d'herbe devant
+  out.push([BOX, TERRE, [0, -8.7, -1], [LOIN * 2, 16, 7.4], [0, 0, 0], false, 'terre']);
+  out.push([BOX, VERTS[0], [0, -0.6, -0.75], [LOIN * 2, 0.56, 7.8], [0, 0, 0], false, 'herbe']);
   const touffe = (x, y, z, s) => { for (const a of [-0.4, 0, 0.4]) out.push([new THREE.ConeGeometry(0.05, 0.42, 5), a ? '#7fcc52' : '#4f9a34', [x + a * 0.2, y + 0.15 * s, z], s, [0, 0, -a]]); };
   const fleur = (x, y, z, k) => out.push([PETIT, ['#ffffff', '#ffd23a', '#f58bb4'][k % 3], [x, y + 0.14, z], [0.12, 0.09, 0.12]]);
-  for (let i = 0; i < 26; i++) touffe(-14 + i * 1.12 + R() * 0.5, -0.32, 2.45 + R() * 0.5, 0.8 + R() * 0.4);
-  for (let i = 0; i < 16; i++) fleur(-13.6 + i * 1.8 + R(), -0.32, 2.4 + R() * 0.6, i);
+  for (let i = 0; i < 52; i++) touffe(-29 + i * 1.12 + R() * 0.5, -0.32, 2.45 + R() * 0.5, 0.8 + R() * 0.4);
+  for (let i = 0; i < 32; i++) fleur(-28.6 + i * 1.8 + R(), -0.32, 2.4 + R() * 0.6, i);
   for (let i = 0; i < 110; i++) {
     const x = (R() - 0.5) * 84;
     const z = rive(x) - 1 - R() * 22;
@@ -397,11 +396,20 @@ function makeCircuit0(S) {
   const D = S.circuit;
   const T = D.trou;
   const R = rng(1204);
-  const [bas, ...ponts] = S.blocks;
+  const ponts = S.plates.map((p) => ({ L: p.L, R: p.R, top: p.y, bottom: p.y - D.ep }));
   const H = ponts[0].top;
   const solide = [];
   // ---- La route du bas, posée sur la pelouse
-  route(solide, bas.L, bas.R, 0, 1.9, -4.4, 0.9);
+  route(solide, -LOIN, LOIN, 0, 1.9, -4.4, 0.9);
+  // La sortie du décor, de chaque côté : une ligne à damier et deux drapeaux. Au-delà, on perd
+  for (const s of [-1, 1]) {
+    const x = s < 0 ? S.blast.L : S.blast.R;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 9; j++) solide.push([BOX, (i + j) % 2 ? '#15161c' : '#ffffff', [x + (i - 1) * 0.65, 0.014, 1.55 - j * 0.7], [0.65, 0.03, 0.7]]);
+    for (const z of [2.5, -4.9]) {
+      solide.push([CYL, BLEU, [x, 1.8, z], [0.09, 4.4, 0.09]], [BALL, '#ffd400', [x, 4.05, z], 0.16]);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) solide.push([BOX, (i + j) % 2 ? '#15161c' : '#ffffff', [x + s * (0.3 + i * 0.4), 3.7 - j * 0.4, z], [0.4, 0.4, 0.05]]);
+    }
+  }
   // ---- Le pont : deux morceaux, le trou entre les deux
   for (const b of ponts) {
     route(solide, b.L, b.R, H, 1.5, -3.2, b.top - b.bottom);
@@ -412,9 +420,7 @@ function makeCircuit0(S) {
   for (let i = 0; i < 8; i++) solide.push([new THREE.ConeGeometry(0.34, 0.42, 4), i % 2 ? BITUME : '#6b7282', [T.L + 0.02, H - 0.24, 1.2 - i * 0.58], [0.8, 1, 0.9], [0, PI / 4, -PI / 2, 'ZYX']]);
   solide.push([BOX, '#15161c', [T.R + 0.42, H + 0.012, -0.85], [0.8, 0.03, 4.1]]);
   for (let i = 0; i < 5; i++) solide.push([BOX, '#ffd400', [T.R + 0.42, H + 0.022, 0.9 - i * 0.88], [0.8, 0.03, 0.3], [0, 0.5, 0]]);
-  // Une flèche au sol, sous le trou : c'est par là qu'on monte
   const fx = (T.L + T.R) / 2;
-  solide.push([BOX, '#ffd400', [fx, 0.02, -0.4], [0.42, 0.03, 1.5]], [new THREE.CylinderGeometry(0.75, 0.75, 0.03, 3), '#ffd400', [fx, 0.02, -1.5], 1, [0, PI, 0]]);
   // ---- Le grand virage : il part du trou, derrière, et file vers la droite
   const virage = new THREE.CatmullRomCurve3([[fx, H, -3.2], [fx - 0.4, H + 0.2, -7], [fx + 1.2, H + 0.9, -12], [7, H + 1.6, -16.5], [16, H + 1.9, -18.5], [30, H + 2, -19], [52, H + 2, -19]].map((p) => new THREE.Vector3(...p)));
   solide.push([ruban(virage, -1.9, 1.9, 0, 0.5), BITUME, [0, 0, 0]]);
@@ -472,12 +478,13 @@ function makeCircuit0(S) {
     for (let i = 0; i < 3; i++) for (const s of [-1, 1]) forme.push([BOX, '#ffffff', [i * 0.62, s * 0.2, 0], [0.16, 0.62, 0.1], [0, 0, s * 0.72]]);
     const mat = new THREE.MeshBasicMaterial({ color: COUL[k], toneMapped: false, transparent: true });
     const fl = new THREE.Mesh(merge(forme), mat);
-    fl.position.set(-v.dir * (v.bord - 0.5), v.y + 2.5, 0.4);
+    const FX = -v.dir * (Math.min(v.bord, 14.5) - 0.5);
+    fl.position.set(FX, v.y + 2.5, 0.4);
     fl.scale.set(v.dir, 1, 1);
     mat.side = THREE.DoubleSide;
     fl.visible = false;
     g.add(fl);
-    return { a, v, fl, mat };
+    return { a, v, fl, mat, FX };
   });
 
   const M4 = new THREE.Matrix4();
@@ -496,7 +503,7 @@ function makeCircuit0(S) {
       // ---- Les voitures : annoncées sur le grand virage, puis en piste
       const reste = C ? C.course.t - alpha : 1e9;
       const u = clamp(1 - reste / ANNONCE, 0, 1);
-      autos.forEach(({ a, v, fl, mat }, k) => {
+      autos.forEach(({ a, v, fl, mat, FX }, k) => {
         const A = C && C.autos[k];
         const vient = !!C && reste <= ANNONCE && C.course.qui.includes(k);
         if (A && A.on) {
@@ -522,7 +529,7 @@ function makeCircuit0(S) {
         fl.visible = vient;
         if (vient) {
           mat.opacity = REDUCED ? 1 : 0.35 + 0.65 * (sin(t * 16) > -0.2 ? 1 : 0);
-          fl.position.x = -v.dir * (v.bord - 0.5) + v.dir * (REDUCED ? 0 : 0.35 * ((t * 2) % 1));
+          fl.position.x = FX + v.dir * (REDUCED ? 0 : 0.35 * ((t * 2) % 1));
         }
       });
       // ---- La pompe

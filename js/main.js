@@ -1682,7 +1682,7 @@ function onEvent(e) {
       audio.sfx('f1passe');
       break;
     case 'f1vient':
-    case 'glou':
+    case 'pompe':
     case 'crache':
       audio.sfx(e.type);
       break;

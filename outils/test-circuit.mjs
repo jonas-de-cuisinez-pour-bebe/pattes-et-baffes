@@ -1,4 +1,4 @@
-// Contrôles du circuit : les Formule 1, la pompe, le pont troué, l'ordi.
+// Contrôles du circuit : les Formule 1, la pompe, le pont que l'on traverse, les bords sans trou, l'ordi.
 //   node outils/test-circuit.mjs [graines]
 import { Sim, NOINPUT } from '../js/sim.js';
 import { ROSTER } from '../js/roster.js';
@@ -29,24 +29,34 @@ const nb = (E, t) => E.filter((e) => e.type === t).length;
   ok(!non.length, `chaque animal va de partout à partout ${non.join(', ')}`);
 }
 {
-  // Par le trou, deux sauts suffisent ; sous le pont, on se cogne
-  const rate = [], passe = [];
-  for (const c of ROSTER) {
+  // On traverse le pont en sautant, n'importe où, et Bas le retraverse
+  const rate = [], reste = [];
+  for (const c of ROSTER) for (const x of [-8, -4, 3, 9]) {
     const s = mk(c.id);
     const f = s.fighters[0];
-    f.reset(-1.4, 0, -1, true);
-    press(s, { j: 1 }, 20); press(s, {}, 2); press(s, { j: 1, l: 1 }, 45); press(s, {}, 20); if (f.state === 'ledge') press(s, { l: 1 }, 50);
-    press(s, {}, 30);
-    if (!(f.grounded && f.y > 4.7)) rate.push(`${c.name} ${f.state} ${f.x.toFixed(1)} ${f.y.toFixed(1)}`);
-    const q = mk(c.id);
-    const h = q.fighters[0];
-    h.reset(-8, 0, 1, true);
-    let top = 0;
-    press(q, { j: 1 }, 20, () => { top = Math.max(top, h.y + h.h); }); press(q, {}, 2); press(q, { j: 1 }, 60, () => { top = Math.max(top, h.y + h.h); });
-    if (h.y > 1 || top > 4.6) passe.push(`${c.name} ${h.y.toFixed(1)} ${top.toFixed(1)}`);
+    f.reset(x, 0, 1, true);
+    s.circuit.pompe.t = -9999;
+    press(s, { j: 1 }, 20); press(s, {}, 2); press(s, { j: 1 }, 25); press(s, {}, 70);
+    if (!(f.grounded && Math.abs(f.y - 4.8) < 0.01)) rate.push(`${c.name} en ${x} : ${f.y.toFixed(1)}`);
+    for (let i = 0; i < 90 && f.y > 0.1; i++) s.step([{ ...NOINPUT, d: 1, pd: i % 20 ? 0 : 1 }, NOINPUT]);
+    if (f.y > 0.1) reste.push(`${c.name} en ${x} : ${f.y.toFixed(1)}`);
   }
-  ok(!rate.length, `par le trou, chacun monte sur le pont ${rate.join(', ')}`);
-  ok(!passe.length, `sous le pont, on se cogne sans le traverser ${passe.join(', ')}`);
+  ok(!rate.length, `chacun monte à travers le pont ${rate.join(', ')}`);
+  ok(!reste.length, `Bas fait redescendre à travers ${reste.join(', ')}`);
+}
+for (const [cote, k] of [['gauche', 'l'], ['droite', 'r']]) {
+  // Aucun trou : on marche au sol jusqu'à la sortie du décor, et c'est là qu'on perd
+  const s = mk();
+  const f = s.fighters[0];
+  f.reset(0, 0, 1, true);
+  let vole = 0, loin = 0, ko = null;
+  for (let i = 0; i < 900 && !ko; i++) {
+    s.circuit.course.t = 999; s.circuit.pompe.t = 0;
+    s.step([{ ...NOINPUT, [k]: 1 }, NOINPUT]);
+    ko = s.events.find((e) => e.type === 'ko' && e.f === 0);
+    if (!ko) { if (!f.grounded) vole++; loin = Math.max(loin, Math.abs(f.x)); }
+  }
+  ok(ko && !vole && loin > 22, `à ${cote} : au sol jusqu'à ${loin.toFixed(1)} m, puis perdu en sortant (${ko && ko.side})`);
 }
 {
   const s = mk();
@@ -102,7 +112,7 @@ for (const [nom, y] of [['le pont', 4.8], ['la route', 0]]) {
 {
   const N = +process.argv[2] || 24;
   const T = {};
-  let fini = 0, im = 0, nan = 0, haut = 0, bas = 0;
+  let fini = 0, seuls = 0, im = 0, nan = 0, haut = 0, bas = 0;
   const t0 = performance.now();
   for (let g = 0; g < N; g++) {
     const sim = new Sim(Array.from({ length: g % 3 ? 2 : 4 }, (_, i) => ({ char: ROSTER[(g + i * 3) % ROSTER.length].id })), { stage: 'circuit', seed: g * 31 + 7, items: g % 2 === 0, stocks: 3 });
@@ -110,7 +120,7 @@ for (const [nom, y] of [['le pont', 4.8], ['la route', 0]]) {
     for (let i = 0; i < 60 * 240 && !sim.over; i++) {
       sim.step(sim.fighters.map((f, k) => aiInput(ai[k], f, sim)));
       im++;
-      for (const e of sim.events) T[e.type] = (T[e.type] || 0) + 1;
+      for (const e of sim.events) { T[e.type] = (T[e.type] || 0) + 1; if (e.type === 'ko' && e.by < 0) seuls++; }
       for (const f of sim.fighters) {
         if (![f.x, f.y, f.vx, f.vy, f.pct].every(Number.isFinite)) nan++;
         if (f.grounded) f.y > 4 ? haut++ : bas++;
@@ -118,7 +128,7 @@ for (const [nom, y] of [['le pont', 4.8], ['la route', 0]]) {
     }
     if (sim.over) fini++;
   }
-  console.log(`     ${N} combats d'ordis : ${fini} finis, ${T.ko} K.-O., ${(im / N / 60).toFixed(0)} s de moyenne, ${T.f1choc} percutés, ${T.burn} brûlés, ${((100 * haut) / (haut + bas)).toFixed(0)} % du temps sur le pont, ${((performance.now() - t0) / im).toFixed(3)} ms par image`);
+  console.log(`     ${N} combats d'ordis : ${fini} finis, ${T.ko} K.-O. (${seuls} tout seuls), ${(im / N / 60).toFixed(0)} s de moyenne, ${T.f1choc} percutés, ${T.burn} brûlés, ${((100 * haut) / (haut + bas)).toFixed(0)} % du temps sur le pont, ${((performance.now() - t0) / im).toFixed(3)} ms par image`);
   ok(fini >= N * 0.9 && !nan && T.f1choc && T.burn, 'les combats d’ordis vont au bout');
 }
 {
